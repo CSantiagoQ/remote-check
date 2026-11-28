@@ -1,0 +1,128 @@
+/* ===== CONTENEDOR Y WRAPPER DE CÁMARA ===== */
+#contenedorCamara {
+  width: 100%;
+  max-width: 320px;
+  margin: auto;
+}
+
+.camara-wrapper {
+  max-height: 570px;
+  position: relative;
+  width: 100%;
+  padding-top: 177.77%;
+  border-radius: 15px;
+  overflow: hidden;
+  background: black;
+}
+
+/* ===== VIDEO Y OVERLAY ===== */
+#video,
+#overlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 320px;
+  height: 570px;
+  object-fit: cover;
+  transform: translate(-50%, -50%);
+}
+
+#video {
+  transform: translate(-50%, -50%) scaleX(-1);
+}
+
+/* ===== MÁSCARA OVALO ===== */
+.mascaraOvalo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+  visibility: hidden;
+  pointer-events: none;
+  background: rgba(0, 0, 0, 0.6);
+  -webkit-mask-image: radial-gradient(
+    ellipse 35% 30% at 50% 50%,
+    transparent 98%,
+    black 100%
+  );
+  mask-image: radial-gradient(
+    ellipse 35% 30% at 50% 50%,
+    transparent 80%,
+    black 100%
+  );
+}
+
+.mascaraOvalo::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 70%;
+  height: 60%;
+  transform: translate(-50%, -50%);
+  border-radius: 100%;
+  border: 8px solid var(--color, red);
+}
+
+/* ===== ESTADO (TEXTO SUPERIOR) ===== */
+#estado {
+  color: var(--blanco);
+  font-weight: bold;
+  backdrop-filter: blur(10px);
+  background: rgba(0, 0, 0, 0.75);
+}
+
+.linea-texto {
+  transition: opacity 0.2s;
+}
+
+.linea-texto.cambiando {
+  opacity: 0;
+}
+
+/* ===== BOTÓN DE INICIO ===== */
+#uiInicio {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 10;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+#uiInicio.oculto {
+  display: none;
+}
+
+/* ===== BARRA DE PROGRESO ===== */
+#barraCargaContainer {
+  z-index: 10;
+}
+
+/* ===== TOAST DE INTENTOS EN MÓVILES ===== */
+@media (max-width: 768px) {
+  .toast-intentos {
+    padding: 0 !important;
+    width: auto !important;
+    max-width: 75vw !important;
+  }
+
+  .swal2-popup.toast-intentos .swal2-title {
+    font-size: 13px !important;
+    margin: 0 !important;
+    padding: 0 10px !important;
+  }
+
+  .swal2-popup.toast-intentos .swal2-icon {
+    margin: 0 !important;
+    transform: scale(0.7);
+  }
+
+  .swal2-popup.toast-intentos .swal2-close {
+    font-size: 16px !important;
+  }
+}

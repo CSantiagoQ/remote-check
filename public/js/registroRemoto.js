@@ -1,0 +1,348 @@
+const BASE_URL = window.BASE_URL;
+const TOKEN = window.TOKEN;
+const NOMBRE = window.NOMBRE_PERSONA;
+const MAX_INTENTOS = window.MAX_INTENTOS;
+let intentoActual = window.INTENTO_ACTUAL;
+
+const video = document.getElementById("video");
+const boton = document.getElementById("btnAbrirCamara");
+const uiInicio = document.getElementById("uiInicio");
+const mascaraOvalo = document.querySelector(".mascaraOvalo");
+const linea1 = document.getElementById("linea1");
+const linea2 = document.getElementById("linea2");
+const barraCargaContainer = document.getElementById('barraCargaContainer');
+const barraCarga = document.getElementById('barraCarga');
+const spanNombre = document.getElementById('nombreUsuarioBarra');
+
+import { iniciarDetector } from './detectorCara.js';
+import { crearControladorInstrucciones, crearControladorBarraProgreso, actualizarUI, crearControladorToast } from './controladorUI.js';
+import { cargarModelos, iniciarCamara, esperarVideoListo, configurarOverlay, capturarBlobEstandarizado } from './utilidadesCamara.js';
+import { calcularEAR, evaluarPosicion, miradaDelante, calcularPitch } from './utilidadesGeometria.js';
+import { acercarse } from './utilidadesGeometria.js'; // asumiendo que existe
+
+const controlador = crearControladorInstrucciones(linea1, linea2);
+const barraProgreso = crearControladorBarraProgreso(barraCargaContainer, barraCarga, spanNombre);
+const toast = crearControladorToast();
+
+const Frames_para_Verificacion = 15;
+let framesVerificacion = 0;
+let EAR_BASE = null;
+let muestrasEAR = [];
+let framesParpadeo = 0;
+let verificacionEnCurso = false;
+let pasoActual = 0;
+
+boton.addEventListener("click", iniciar);
+
+async function iniciar() {
+
+    Swal.fire({
+        title: '¡ATENCIÓN!',
+        html: `
+            <div style="text-align: left; font-size: 1.25rem; line-height: 1.5;">
+                <b style="display: block; margin-bottom: 8px;">ANTES DE INICIAR:</b>
+                <ul style="padding-left: 15px; margin: 0;">
+                    <li style="margin-bottom: 8px;"><strong>Entorno:</strong> Ubiquese en un lugar con buena iluminación, sin sombras en su rostro; detrás de usted debe haber un fondo con superficie uniforme de color blanca, o mínimamente de color clara.</li>
+                    <li style="margin-bottom: 8px;"><strong>Preparación:</strong> Retirese lentes, sombreros, gorras y cualquier objeto que obstruya su rostro. Además, como requisito que se recójase el cabello hacia atrás para dejar la cara totalmente despejada.</li>
+                    <li style="margin-bottom: 8px;"><strong>Posicionamiento:</strong> Centre el rostro dentro del óvalo en pantalla hasta que este se ilumine en color verde.</li>
+                    <li><strong>Captura:</strong> Realice los movimientos indicados de forma pausada y lenta.</li>
+                </ul>
+            </div>
+        `,
+        icon: 'info',
+        showCancelButton: true,
+        cancelButtonText: 'Cancelar',
+        reverseButtons: true
+    }).then(async (result) => {
+        if (result.isConfirmed) {
+            uiInicio.classList.add("oculto");
+
+            controlador.reiniciar();
+            barraProgreso.reiniciar();
+
+            barraProgreso.establecerNombre(NOMBRE);
+
+            cargarModelos();
+            iniciarCamara(video);
+
+            Swal.fire({
+                title: "Puede Comenzar con su proceso de Registro",
+                text: "Siga las instrucciones en patanalla",
+                icon: "success"
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    mascaraOvalo.style.visibility = "visible";
+                    toast.mostrar(`${intentoActual} de ${MAX_INTENTOS}`);
+                    iniciarEvaluacion();
+                }
+            });
+        }
+    });
+}
+
+async function iniciarEvaluacion() {
+    await esperarVideoListo(video);
+    const canvas = document.getElementById('overlay');
+    const overlay = configurarOverlay(video, canvas);
+    const ctx = canvas.getContext('2d');
+
+    controlador.actualizar("Buscando Rostro", "...");
+
+    iniciarDetector(video, {
+        onDetect: async (deteccion) => {
+            if (verificacionEnCurso) {
+                controlador.actualizar("Procesando", "...");
+                return;
+            }
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (deteccion.landmarks) {
+                overlay.drawDetection(deteccion, ctx);
+
+                const distanciaActual = acercarse(deteccion.landmarks);
+                const pitch = calcularPitch(deteccion.landmarks);
+                const centrado = actualizarUI(evaluarPosicion(deteccion.landmarks, video.videoWidth, video.videoHeight), mascaraOvalo) === "verde";
+
+                if (centrado && !barraProgreso.estaIniciada()) {
+                    barraProgreso.iniciar();
+                }
+
+                // 1. Distancia
+                if (distanciaActual <= 240) {
+                    falloValidacion("Acérquese", "a la cámara");
+                    return;
+                }
+                if (distanciaActual >= 280) {
+                    falloValidacion("Aléjese", "de la cámara");
+                    return;
+                }
+                if (pasoActual < 1) {
+                    pasoActual = 1;
+                    barraProgreso.setProgresoObjetivo(20);
+                }
+
+                // 2. Centrado en el óvalo
+                if (!centrado) {
+                    falloValidacion("Coloque su cabeza", "en el centro del óvalo");
+                    return;
+                }
+                if (pasoActual < 2) {
+                    pasoActual = 2;
+                    barraProgreso.setProgresoObjetivo(40);
+                }
+
+                // 3. Mirada al frente
+                if (!miradaDelante(deteccion.landmarks)) {
+                    falloValidacion("Gire la cabeza", "hacia el frente");
+                    return;
+                }
+                if (pasoActual < 3) {
+                    pasoActual = 3;
+                    barraProgreso.setProgresoObjetivo(60);
+                }
+
+                // 4. Inclinación
+                if (pitch <= 0.5) {
+                    falloValidacion("Incline la cabeza", "hacia abajo");
+                    return;
+                }
+                if (pitch >= 0.8) {
+                    falloValidacion("Incline la cabeza", "hacia arriba");
+                    return;
+                }
+                if (pasoActual < 4) {
+                    pasoActual = 4;
+                    barraProgreso.setProgresoObjetivo(80);
+                }
+
+                // 5. Ojos abiertos
+                if (!EAR_BASE) {
+                    falloValidacion("Abra los ojos", "y mire a la cámara");
+                    evaluarOjoAbierto(deteccion.landmarks);
+                    return;
+                }
+                if (pasoActual < 5) {
+                    pasoActual = 5;
+                    barraProgreso.setProgresoObjetivo(90);
+                }
+
+                framesVerificacion++;
+
+                if (!verificacionEnCurso && framesVerificacion >= Frames_para_Verificacion) {
+                    verificacionEnCurso = true;
+                    framesVerificacion = 0;
+                    controlador.forzar("Procesando", "información...");
+                    await enviarFoto();
+                }
+            }
+        },
+        onNoDetect: () => {
+            if (verificacionEnCurso) {
+                controlador.actualizar("Procesando", "...");
+                return;
+            }
+            controlador.actualizar("Buscando", "rostro...");
+        }
+    });
+}
+
+// --- Funciones de calibración de ojos (idénticas) ---
+function evaluarOjoAbierto(landmarks) {
+    const leftEye = landmarks.getLeftEye();
+    const rightEye = landmarks.getRightEye();
+    const EAR = (calcularEAR(leftEye) + calcularEAR(rightEye)) / 2.0;
+    calibrarEAR(EAR);
+
+    if (!EAR_BASE) {
+        evaluarOjoAbierto(landmarks);
+        return;
+    }
+
+    const caida = (EAR_BASE - EAR) / EAR_BASE;
+    if (caida > 0.05) {
+        framesParpadeo++;
+    } else {
+        framesParpadeo = 0;
+    }
+    return framesParpadeo >= 3;
+}
+
+function calibrarEAR(valor) {
+    if (EAR_BASE !== null) return;
+    muestrasEAR.push(valor);
+    if (muestrasEAR.length > 25) muestrasEAR.shift();
+    if (muestrasEAR.length < 15) return;
+
+    const recientes = muestrasEAR.slice(-15);
+    const promedio = recientes.reduce((a, b) => a + b, 0) / 15;
+    const max = Math.max(...recientes);
+    const min = Math.min(...recientes);
+    const variacion = (max - min) / promedio;
+
+    if (promedio > 0.25 && variacion < 0.05) {
+        EAR_BASE = promedio;
+        muestrasEAR = [];
+    }
+}
+
+function falloValidacion(mensaje1, mensaje2) {
+    controlador.actualizar(mensaje1, mensaje2);
+    framesVerificacion = 0;
+}
+
+// --- Envío de foto al backend ---
+async function enviarFoto() {
+    try {
+        const blob = await capturarBlobEstandarizado(video);
+        const formData = new FormData();
+        formData.append('foto', blob, 'registro_remoto.png');
+        formData.append('token', TOKEN);
+
+        const url = `${BASE_URL}registro-remoto/procesar-foto`;
+        const respuesta = await fetch(url, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        });
+
+        let data;
+        try {
+            data = await respuesta.json();
+        } catch (jsonError) {
+            console.error('Respuesta no JSON:', jsonError);
+            barraProgreso.reiniciar();
+            Swal.fire({
+                title: 'Error del servidor',
+                text: 'La respuesta del servidor no es válida.',
+                icon: 'error'
+            });
+            verificacionEnCurso = false;
+            return;
+        }
+
+        barraProgreso.completar(data.success);
+        toast.ocultar();
+
+        if (data.success) {
+            // Éxito: foto enviada a revisión
+            finalizarCaptura();
+            Swal.fire({
+                title: '¡Foto enviada!',
+                text: 'Su foto ha sido enviada para revisión.',
+                icon: 'success',
+                confirmButtonText: 'Aceptar'
+            }).then(() => {
+                window.location.href = BASE_URL + 'registro-remoto/' + TOKEN;
+            });
+        } else {
+            // Fallo en validación de calidad
+            intentoActual++;
+            if (intentoActual > MAX_INTENTOS) {
+                bloquearRegistro();
+            } else {
+                Swal.fire({
+                    title: 'Registro Fallido',
+                    text: data.message || 'La imagen no cumple los requisitos.',
+                    icon: 'error',
+                    confirmButtonText: "Reintentar"
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        // Reiniciar estado para reintentar
+                        verificacionEnCurso = false;
+                        pasoActual = 0;
+                        EAR_BASE = null;
+                        muestrasEAR = [];
+                        framesParpadeo = 0;
+                        framesVerificacion = 0;
+                        barraProgreso.reiniciar();
+                        controlador.reiniciar();
+                        toast.mostrar(`${intentoActual} de ${MAX_INTENTOS}`);
+                        // No es necesario reiniciar cámara
+                    }
+                });
+            }
+        }
+    } catch (error) {
+        barraProgreso.reiniciar();
+        console.error('Error en envío:', error);
+        Swal.fire({
+            title: 'Error de conexión',
+            text: 'No se pudo contactar con el servidor. Intente más tarde.',
+            icon: 'error'
+        });
+        verificacionEnCurso = false;
+    }
+}
+
+function finalizarCaptura() {
+    mascaraOvalo.style.visibility = "hidden";
+    controlador.forzar("Completado", "✅");
+    if (video && video.srcObject) {
+        video.srcObject.getTracks().forEach(track => track.stop());
+        video.srcObject = null;
+    }
+    video.pause();
+}
+
+function bloquearRegistro() {
+    toast.ocultar();
+    verificacionEnCurso = true;
+    barraProgreso.reiniciar();
+    mascaraOvalo.style.visibility = "hidden";
+    controlador.forzar("Número Máximo de", "Intentos Agotados");
+
+    if (video && video.srcObject) {
+        video.srcObject.getTracks().forEach(track => track.stop());
+        video.srcObject = null;
+    }
+    video.pause();
+
+    Swal.fire({
+        title: 'Límite de Intentos Alcanzado',
+        html: `Ha agotado los intentos disponibles para este registro.`,
+        icon: 'error'
+    });
+}
