@@ -1,0 +1,509 @@
+:root {
+    /* Shared dark UI palette */
+    --ui-canvas: #0c100e;
+    --ui-surface: #171d19;
+    --ui-ink: #edf4ef;
+    --ui-muted: #a9b8ae;
+    --ui-border: #344139;
+    --ui-control-border: #718479;
+    --ui-accent: #4ade80;
+    --ui-accent-hover: #76eba0;
+    --ui-on-accent: #0b1b11;
+    --ui-accent-soft: #20362a;
+    --ui-danger: #ffb4b7;
+    --ui-danger-surface: #331d22;
+    --ui-danger-border: #b7717a;
+    --ui-radius: 8px;
+    --ui-gutter: clamp(1rem, 3vw, 2.5rem);
+    --ui-font: "Segoe UI", system-ui, sans-serif;
+
+    /* Existing views still use these tokens. */
+    --tinto-oscuro: #4a1f25;
+    --tinto-medio: #6c2f36;
+    --tinto-claro: #f6f4f2;
+    --gris-oscuro: #2f343a;
+    --gris-medio: #5e666d;
+    --gris-claro: #f7f7f5;
+    --blanco: #fff;
+    --borde: #d9d3cc;
+    --badge-exito: #539738;
+    --badge-fallo: #a4303c;
+    --gris-boton: #333;
+    --gris-oscuro-hover: #1a1a1a;
+}
+
+.checador-app,
+.checador-login {
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0;
+    font-family: var(--ui-font);
+}
+
+.checador-app {
+    display: flex;
+    flex-direction: column;
+    /* Keep legacy page content on its existing light palette. */
+    background: #f5f4f2;
+    color: #25282b;
+}
+
+:root:has(.checador-login, .checador-app .personal-page) {
+    color-scheme: dark;
+}
+
+.checador-login,
+.checador-app:has(.personal-page) {
+    background: var(--ui-canvas);
+    color: var(--ui-ink);
+}
+
+.ui-shell {
+    width: min(100%, 90rem);
+    margin-inline: auto;
+    padding-inline: var(--ui-gutter);
+}
+
+.checador-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.checador-content {
+    padding-block: clamp(1.25rem, 3vw, 2.5rem);
+}
+
+.checador-header,
+.checador-footer {
+    background: var(--ui-surface);
+    color: var(--ui-ink);
+}
+
+.checador-header {
+    border-top: 3px solid var(--ui-accent);
+    border-bottom: 1px solid var(--ui-border);
+}
+
+.ui-header-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    min-height: 4.25rem;
+    padding-block: 0.625rem;
+}
+
+.ui-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--ui-ink);
+    font-size: 1.125rem;
+    font-weight: 700;
+}
+
+.ui-brand-mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--ui-radius);
+    background: var(--ui-accent-soft);
+    color: var(--ui-accent);
+    font-size: 0.875rem;
+    letter-spacing: 0.04em;
+}
+
+.ui-logout {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding-inline: 0.625rem;
+    border-radius: var(--ui-radius);
+    color: var(--ui-muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.ui-logout:hover,
+.ui-nav-links a:hover {
+    background: var(--ui-accent-soft);
+    color: var(--ui-accent);
+}
+
+.ui-header-nav {
+    border-top: 1px solid var(--ui-border);
+}
+
+.ui-nav-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding-block: 0.25rem;
+}
+
+.ui-nav-links a {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 5px;
+    color: var(--ui-muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.ui-nav-links a[aria-current="page"] {
+    background: var(--ui-accent-soft);
+    color: var(--ui-accent);
+    box-shadow: inset 0 -2px var(--ui-accent);
+}
+
+.checador-footer {
+    padding-block: 0.875rem;
+    border-top: 1px solid var(--ui-border);
+    color: var(--ui-muted);
+    font-size: 0.8125rem;
+}
+
+.checador-header a:focus-visible,
+.checador-login :is(input, button):focus-visible,
+.personal-page :is(input, select, summary, button, a):focus-visible {
+    outline: 2px solid var(--ui-accent);
+    outline-offset: 2px;
+}
+
+.ui-panel {
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    background: var(--ui-surface);
+}
+
+.ui-title,
+.ui-section-title {
+    margin: 0;
+    color: var(--ui-ink);
+    font-family: var(--ui-font);
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.ui-title {
+    font-size: clamp(1.75rem, 3vw, 2.25rem);
+}
+
+.ui-section-title {
+    font-size: 1.125rem;
+}
+
+.ui-description {
+    margin: 0.5rem 0 0;
+    color: var(--ui-muted);
+}
+
+.ui-field {
+    display: grid;
+    gap: 0.375rem;
+    min-width: 0;
+}
+
+.ui-field label {
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.ui-input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--ui-control-border);
+    border-radius: var(--ui-radius);
+    background: var(--ui-canvas);
+    color: var(--ui-ink);
+    font-size: 1rem;
+}
+
+.ui-primary-button {
+    min-height: 2.75rem;
+    padding: 0.625rem 1rem;
+    border: 1px solid transparent;
+    border-radius: var(--ui-radius);
+    background: var(--ui-accent);
+    color: var(--ui-on-accent);
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.ui-primary-button:hover {
+    background: var(--ui-accent-hover);
+}
+
+/* Login */
+.checador-login {
+    display: grid;
+    place-items: center;
+    padding: 2rem var(--ui-gutter);
+}
+
+.ui-login {
+    width: min(100%, 28rem);
+}
+
+.ui-login > .ui-brand {
+    margin-bottom: 1.25rem;
+}
+
+.ui-login-panel {
+    padding: clamp(1.25rem, 5vw, 2rem);
+}
+
+.ui-login-panel .ui-title {
+    font-size: 1.75rem;
+}
+
+.ui-login-form {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+
+.ui-login-error {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin: 1rem 0 0;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--ui-danger-border);
+    border-radius: var(--ui-radius);
+    background: var(--ui-danger-surface);
+    color: var(--ui-danger);
+}
+
+/* Personal */
+.personal-page {
+    display: grid;
+    gap: 1.25rem;
+    min-width: 0;
+}
+
+.personal-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: end;
+    gap: 1rem;
+}
+
+.personal-period {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.625rem 1.5rem;
+    margin: 0;
+    padding: 0.75rem 1rem;
+}
+
+.personal-period dt {
+    color: var(--ui-muted);
+    font-size: 0.8125rem;
+}
+
+.personal-period dd {
+    margin: 0.125rem 0 0;
+    font-weight: 600;
+}
+
+.personal-directory {
+    min-width: 0;
+    padding: clamp(0.75rem, 2vw, 1.25rem);
+}
+
+.personal-filters {
+    margin-top: 1rem;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    background: var(--ui-canvas);
+}
+
+.personal-filters summary {
+    padding: 0.625rem 0.875rem;
+    border-radius: var(--ui-radius);
+    cursor: pointer;
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.personal-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: 0.75rem;
+    padding: 0 0.875rem 0.875rem;
+}
+
+#tablaPersonal_wrapper {
+    --dt-control_color: var(--ui-ink);
+    --dt-input_border: 1px solid var(--ui-control-border);
+    --dt-input_border-radius: var(--ui-radius);
+    --dt-input_padding: 0.375rem 0.625rem;
+    --dt-input_background: var(--ui-canvas);
+    --dt-input_color: var(--ui-ink);
+    --dt-header_border: 1px solid var(--ui-border);
+    --dt-body_border: 1px solid var(--ui-border);
+    --dt-row_background-stripe: 255, 255, 255;
+    --dt-row_background-hover: 255, 255, 255;
+    --dt-column-ordering_background: 255, 255, 255;
+    --dt-order-arrow_color: var(--ui-muted);
+    --dt-order-arrow_opacity: 1;
+    --dt-order-arrow_color-current: var(--ui-accent);
+    --dt-order-arrow_opacity-current: 1;
+    --dt-order-header_outline-hover: 2px solid var(--ui-control-border);
+    --dt-paging-button_color-disabled: var(--ui-muted);
+    --dt-paging-button_color-current: var(--ui-accent);
+    --dt-paging-button_color-current-hover: var(--ui-accent);
+    --dt-paging-button_background-current: var(--ui-accent-soft);
+    --dt-paging-button_background-current-hover: var(--ui-accent-soft);
+    --dt-paging-button_border-current: 1px solid var(--ui-accent);
+    --dt-paging-button_border-current-hover: 1px solid var(--ui-accent);
+    --dt-paging-button_color-hover: var(--ui-accent);
+    --dt-paging-button_border-hover: 1px solid var(--ui-control-border);
+    --dt-paging-button_background-hover: var(--ui-accent-soft);
+    --dtr-control-triangle_color: var(--ui-muted);
+    --dtr-details-list_border-bottom: 1px solid var(--ui-border);
+    font-size: 0.875rem;
+}
+
+#tablaPersonal_wrapper .dt-processing {
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    background: var(--ui-surface);
+}
+
+#tablaPersonal_wrapper .dt-processing > div:last-child > div {
+    background: var(--ui-accent);
+}
+
+#tablaPersonal {
+    width: 100%;
+}
+
+#tablaPersonal thead {
+    background: var(--ui-canvas);
+}
+
+#tablaPersonal_wrapper .dt-layout-row:not(.dt-layout-table),
+#tablaPersonal_wrapper .dt-layout-cell:is(.dt-layout-start, .dt-layout-end),
+#tablaPersonal_wrapper .dt-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+#tablaPersonal_wrapper .dt-layout-cell > * {
+    margin: 0;
+}
+
+#tablaPersonal_wrapper :is(.dt-length, .dt-search) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    max-width: 100%;
+}
+
+#tablaPersonal_wrapper .dt-search input {
+    width: min(11rem, 100%);
+    margin: 0;
+}
+
+#tablaPersonal_wrapper .dt-buttons .dt-button,
+#tablaPersonal .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    min-height: 2.25rem;
+    margin: 0;
+    padding: 0.375rem 0.625rem;
+    border: 1px solid var(--ui-control-border);
+    border-radius: var(--ui-radius);
+    background: var(--ui-surface);
+    color: var(--ui-ink);
+    font: inherit;
+    text-decoration: none;
+}
+
+#tablaPersonal_wrapper .dt-buttons .dt-button:not(.disabled):hover,
+#tablaPersonal .icon-btn:not(:disabled):hover {
+    border-color: var(--ui-accent);
+    background: var(--ui-accent-soft);
+    color: var(--ui-accent);
+}
+
+#tablaPersonal_wrapper .dt-buttons .dt-button:focus-visible,
+#tablaPersonal_wrapper .dt-paging .dt-paging-button:focus-visible,
+#tablaPersonal_wrapper .dt-column-order:focus-visible {
+    outline: 2px solid var(--ui-accent);
+    outline-offset: 2px;
+}
+
+#tablaPersonal .action-icons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+}
+
+#tablaPersonal .icon-btn {
+    width: 2.25rem;
+    cursor: pointer;
+}
+
+/* The directory renders its dialogs outside .personal-page. */
+.checador-app:has(.personal-page) .swal2-container {
+    --swal2-background: var(--ui-surface);
+    --swal2-color: var(--ui-ink);
+    --swal2-confirm-button-background-color: var(--ui-accent);
+    --swal2-confirm-button-color: var(--ui-on-accent);
+}
+
+.checador-app:has(.personal-page) .swal2-container #linkInput {
+    border: 1px solid var(--ui-control-border);
+    border-radius: var(--ui-radius);
+    background: var(--ui-canvas);
+    color: var(--ui-ink);
+}
+
+.checador-app:has(.personal-page) .swal2-container :is(input, button):focus-visible {
+    outline: 2px solid var(--ui-accent);
+    outline-offset: 2px;
+}
+
+@media (min-width: 48rem) {
+    #tablaPersonal .action-icons {
+        flex-wrap: nowrap;
+    }
+}
+
+@media (max-width: 47.99rem) {
+    .ui-nav-links a {
+        flex: 1 1 calc(50% - 0.25rem);
+    }
+
+    .personal-period {
+        width: 100%;
+    }
+
+    #tablaPersonal_wrapper .dt-layout-cell:is(.dt-layout-start, .dt-layout-end) {
+        justify-content: flex-start;
+        margin-inline: 0;
+    }
+
+    #tablaPersonal_wrapper .dt-buttons {
+        justify-content: flex-start;
+    }
+}
