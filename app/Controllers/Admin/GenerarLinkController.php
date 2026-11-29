@@ -64,7 +64,7 @@ class GenerarLinkController extends BaseController
             'id_admin'          => $idAdmin,
             'periodo_numero'    => $periodoActivo,
             'fecha_expiracion'  => null, // se calculará en el modelo
-            'estado'            => 'activo'
+            'estado'            => TokenRegistroModel::ESTADO_ACTIVO
         ]);
 
         // 7. Construir la URL y devolverla

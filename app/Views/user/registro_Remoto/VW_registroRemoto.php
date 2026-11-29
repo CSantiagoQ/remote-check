@@ -6,48 +6,49 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Captura de foto | Checador remoto</title>
     <link rel="stylesheet" href="<?= base_url('css/w3.css') ?>">
+    <link rel="stylesheet" href="<?= base_url('css/checador-ui.css') ?>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css">
     <!-- CSS reutilizados -->
     <link rel="stylesheet" href="<?= base_url('css/procesos-con-Camara.css') ?>">
     <link rel="stylesheet" href="<?= base_url('css/barra-progreso.css') ?>">
-    <style>
-        body {
-            margin: 0;
-            background: #f7f7f5;
-        }
-    </style>
 </head>
 
-<body>
-    <div class="w3-container w3-padding">
-        <div class="w3-content verificacion-shell">
-            <div class="w3-card-4 w3-padding w3-round-large w3-center">
-                <div id="estado" class="w3-padding w3-round-large w3-margin-bottom w3-xxlarge">
-                    <div id="linea1" class="linea-texto">Registro de Fotografía</div>
-                    <div id="linea2" class="linea-texto">Remoto</div>
-                </div>
-                <div id="contenedorCamara">
-                    <div class="camara-wrapper">
-                        <video id="video" autoplay playsinline></video>
-                        <canvas id="overlay"></canvas>
-                        <div class="mascaraOvalo"></div>
-                        <div id="uiInicio">
-                            <button id="btnAbrirCamara" class="w3-button w3-green w3-round-large w3-xlarge">
-                                Encender Cámara
-                            </button>
-                        </div>
-                        <!-- BARRA DE PROGRESO UNIFICADA -->
-                        <div id="barraCargaContainer" class="w3-hide barra-contenedor">
-                            <div class="w3-light-blue w3-round barra-fondo">
-                                <div id="barraCarga" class="w3-indigo barra-relleno"></div>
-                                <span id="nombreUsuarioBarra" class="w3-large barra-etiqueta"></span>
-                            </div>
+<body class="checador-remote">
+    <main class="remote-shell camera-page">
+        <div class="ui-brand">
+            <span class="ui-brand-mark" aria-hidden="true">CR</span>
+            Checador remoto
+        </div>
+        <header>
+            <h1 class="ui-title">Captura de foto</h1>
+            <p class="ui-description">Registro remoto</p>
+        </header>
+
+        <div class="ui-panel camera-panel camara-card">
+            <div id="estado" class="camera-status">
+                <div id="linea1" class="linea-texto">Registro de Fotografía</div>
+                <div id="linea2" class="linea-texto">Remoto</div>
+            </div>
+            <div id="contenedorCamara">
+                <div class="camara-wrapper">
+                    <video id="video" autoplay playsinline></video>
+                    <canvas id="overlay"></canvas>
+                    <div class="mascaraOvalo"></div>
+                    <div id="uiInicio">
+                        <button id="btnAbrirCamara" class="ui-primary-button camera-start">
+                            Encender Cámara
+                        </button>
+                    </div>
+                    <div id="barraCargaContainer" class="w3-hide barra-contenedor">
+                        <span id="nombreUsuarioBarra" class="barra-etiqueta"></span>
+                        <div class="barra-fondo">
+                            <div id="barraCarga" class="w3-indigo barra-relleno"></div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
+    </main>
 
     <script type="application/json" id="page-config"><?= json_encode([
         'BASE_URL' => base_url(),

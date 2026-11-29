@@ -6,31 +6,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Error | Checador remoto</title>
     <link rel="stylesheet" href="<?= base_url('css/w3.css') ?>">
-    <style>
-        body {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            background: #f7f7f5;
-            font-family: 'Segoe UI', sans-serif;
-        }
-
-        .mensaje {
-            text-align: center;
-            padding: 40px;
-            background: white;
-            border-radius: 16px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
-        }
-    </style>
+    <link rel="stylesheet" href="<?= base_url('css/checador-ui.css') ?>">
 </head>
 
-<body>
-    <div class="mensaje">
-        <h2 class="w3-text-red">Aviso</h2>
-        <p><?= esc($mensaje) ?></p>
-    </div>
+<body class="checador-remote">
+    <main class="remote-shell">
+        <div class="ui-brand">
+            <span class="ui-brand-mark" aria-hidden="true">CR</span>
+            Checador remoto
+        </div>
+        <section class="ui-panel remote-panel" aria-labelledby="remote-title">
+            <span class="remote-status-icon remote-status-error" aria-hidden="true">!</span>
+            <h1 class="ui-title" id="remote-title">Aviso</h1>
+            <p class="ui-description"><?= esc($mensaje) ?></p>
+        </section>
+    </main>
 </body>
 
 </html>

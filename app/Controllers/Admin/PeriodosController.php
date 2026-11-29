@@ -3,8 +3,11 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
+use App\Models\AprobacionesFotoModel;
 use App\Models\ConfAcreditacionesModel;
 use App\Models\CtrlAcreditacionesPeriodosModel;
+use App\Models\TokenRegistroModel;
+use App\Models\UsuarioModel;
 
 class PeriodosController extends BaseController
 {
@@ -18,15 +21,9 @@ class PeriodosController extends BaseController
         $periodoActivoRow = $periodoActivo ? $periodoModel->obtenerPorNumero($periodoActivo) : null;
         $siguientePeriodo = $periodoActivo ? $this->calcularSiguientePeriodo($periodoActivo) : null;
 
-        $db = \Config\Database::connect();
-        $aprobacionesPendientes = (int) $db->table('aprobaciones_fotos')
-            ->where('estado', 'pendiente')
-            ->countAllResults();
-        $tokensActivosPeriodo = $periodoActivo ? (int) $db->table('tokens_registro')
-            ->whereIn('estado', ['activo', 'intentando', 'esperando', 'fallo'])
-            ->where('periodo_numero', $periodoActivo)
-            ->countAllResults() : 0;
-        $totalUsers = (int) $db->table('cat_usuarios')->countAllResults();
+        $aprobacionesPendientes = (new AprobacionesFotoModel())->contarPendientes();
+        $tokensActivosPeriodo = $periodoActivo ? (new TokenRegistroModel())->contarExpirablesPorPeriodo($periodoActivo) : 0;
+        $totalUsers = (new UsuarioModel())->contarUsuarios();
 
         return view('admin/VW_periodos', [
             'periodoActivo' => $periodoActivo,
@@ -58,12 +55,18 @@ class PeriodosController extends BaseController
         $db->transBegin();
 
         try {
-            $config = $db->query('SELECT * FROM conf_acreditaciones ORDER BY id ASC LIMIT 1 FOR UPDATE')->getRow();
-            if (!$config || empty($config->periodo_activo)) {
+            $confModel = new ConfAcreditacionesModel($db);
+            $periodoModel = new CtrlAcreditacionesPeriodosModel($db);
+            $aprobModel = new AprobacionesFotoModel($db);
+            $tokenModel = new TokenRegistroModel($db);
+            $userModel = new UsuarioModel($db);
+
+            $config = $confModel->obtenerConfiguracionBloqueada();
+            $periodoAnterior = $config ? $confModel->obtenerPeriodoActivo($config) : null;
+            if (empty($periodoAnterior)) {
                 throw new \RuntimeException('No existe un periodo activo configurado.');
             }
 
-            $periodoAnterior = $config->periodo_activo;
             $siguientePeriodo = $this->calcularSiguientePeriodo($periodoAnterior);
             if ($siguientePeriodo === null) {
                 throw new \RuntimeException('El periodo activo actual no tiene un formato válido.');
@@ -73,19 +76,16 @@ class PeriodosController extends BaseController
                 throw new \RuntimeException('La confirmación no coincide. Debe escribir: ABRIR ' . $siguientePeriodo);
             }
 
-            $periodoActivoRow = $db->query('SELECT * FROM ctrl_acreditaciones_periodos WHERE numero_periodo = ? FOR UPDATE', [$periodoAnterior])->getRow();
+            $periodoActivoRow = $periodoModel->obtenerPorNumeroBloqueado($periodoAnterior);
             if (!$periodoActivoRow) {
                 throw new \RuntimeException('No existe el registro del periodo activo configurado.');
             }
 
-            $pendientes = (int) $db->table('aprobaciones_fotos')
-                ->where('estado', 'pendiente')
-                ->countAllResults();
-            if ($pendientes > 0) {
+            if ($aprobModel->contarPendientes() > 0) {
                 throw new \RuntimeException('No se puede abrir un nuevo periodo porque existen solicitudes de aprobación pendientes.');
             }
 
-            if ($db->table('ctrl_acreditaciones_periodos')->where('numero_periodo', $siguientePeriodo)->countAllResults() > 0) {
+            if ($periodoModel->existePorNumero($siguientePeriodo)) {
                 throw new \RuntimeException('El periodo ' . $siguientePeriodo . ' ya existe.');
             }
 
@@ -101,36 +101,24 @@ class PeriodosController extends BaseController
                 throw new \RuntimeException('El nuevo periodo no puede solaparse con el periodo activo anterior.');
             }
 
-            $resetUserCount = (int) $db->table('cat_usuarios')->countAllResults();
-            $tokensExpirados = (int) $db->table('tokens_registro')
-                ->whereIn('estado', ['activo', 'intentando', 'esperando', 'fallo'])
-                ->where('periodo_numero', $periodoAnterior)
-                ->countAllResults();
+            $resetUserCount = $userModel->contarUsuarios();
+            $tokensExpirados = $tokenModel->contarExpirablesPorPeriodo($periodoAnterior);
 
-            $db->table('ctrl_acreditaciones_periodos')->where('numero_periodo', $periodoAnterior)->update(['activo' => 0]);
+            $periodoModel->desactivarPorNumero($periodoAnterior);
+            $periodoModel->registrarApertura(
+                $siguientePeriodo,
+                $periodoAnterior,
+                $fechaInicio,
+                $fechaFin,
+                (int) session()->get('id_usuario'),
+                (string) session()->get('rol'),
+                $resetUserCount,
+                $tokensExpirados
+            );
 
-            $db->table('ctrl_acreditaciones_periodos')->insert([
-                'numero_periodo' => $siguientePeriodo,
-                'fecha_inicio' => $fechaInicio,
-                'fecha_fin' => $fechaFin,
-                'activo' => 1,
-                'periodo_anterior' => $periodoAnterior,
-                'id_usuario_apertura' => (int) session()->get('id_usuario'),
-                'rol_usuario_apertura' => (string) session()->get('rol'),
-                'usuarios_reseteados' => $resetUserCount,
-                'tokens_expirados' => $tokensExpirados,
-            ]);
-
-            $db->table('conf_acreditaciones')->where('id', $config->id)->update([
-                'periodo_activo' => $siguientePeriodo,
-            ]);
-
-            $db->query('UPDATE cat_usuarios SET periodo_numero = NULL, ya_verificado = NULL, ultima_acreditacion_id = NULL');
-
-            $db->table('tokens_registro')
-                ->whereIn('estado', ['activo', 'intentando', 'esperando', 'fallo'])
-                ->where('periodo_numero', $periodoAnterior)
-                ->update(['estado' => 'expirado']);
+            $confModel->actualizarPeriodoActivo((int) $config->id, $siguientePeriodo);
+            $userModel->reiniciarVerificacion();
+            $tokenModel->expirarPorPeriodo($periodoAnterior);
 
             if ($db->transStatus() === false) {
                 throw new \RuntimeException('No fue posible guardar los cambios.');

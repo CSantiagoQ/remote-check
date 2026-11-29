@@ -1,8 +1,8 @@
 <?= $this->extend('plantilla/VW_menu') ?>
 <?= $this->section('content') ?>
 
-<div class="personal-page">
-    <header class="personal-heading">
+<div class="ui-table-page personal-page">
+    <header class="ui-table-heading">
         <div>
             <h1 class="ui-title">Personal</h1>
             <p class="ui-description">Consulta el directorio de personal activo.</p>
@@ -26,7 +26,7 @@
         </dl>
     </header>
 
-    <section class="ui-panel personal-directory" aria-labelledby="directorio-titulo">
+    <section class="ui-panel ui-table-panel" aria-labelledby="directorio-titulo">
         <h2 class="ui-section-title" id="directorio-titulo">Directorio</h2>
 
         <details class="personal-filters">
@@ -63,7 +63,7 @@
             </div>
         </details>
 
-        <table id="tablaPersonal" class="display nowrap responsive">
+        <table id="tablaPersonal" class="ui-data-table display nowrap responsive">
             <thead>
                 <tr>
                     <th></th>

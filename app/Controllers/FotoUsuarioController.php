@@ -52,7 +52,11 @@ class FotoUsuarioController extends BaseController
             'prevalidación de registro'
         );
         if (!$validacionRostro['success']) {
-            return $this->responderJson(['success' => false, 'message' => $validacionRostro['message']]);
+            return $this->responderJson([
+                'success' => false,
+                'razon' => $validacionRostro['reason'],
+                'message' => $validacionRostro['message'],
+            ]);
         }
 
         $tokenValidacion = $this->crearComprobanteValidacion($contexto);

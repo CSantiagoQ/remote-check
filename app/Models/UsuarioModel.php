@@ -40,6 +40,20 @@ class UsuarioModel extends Model
             ->first();
     }
 
+    public function contarUsuarios(): int
+    {
+        return (int) $this->builder()->countAllResults();
+    }
+
+    public function reiniciarVerificacion(): void
+    {
+        $this->builder()->update([
+            'periodo_numero' => null,
+            'ya_verificado' => null,
+            'ultima_acreditacion_id' => null,
+        ]);
+    }
+
     public function estaVerificadoEnPeriodo(?object $usuario, ?string $periodoActivo): bool
     {
         return $usuario !== null

@@ -123,15 +123,7 @@
 }
 
 .boton-proceso {
-  background: var(--proceso-acento) !important;
-  color: var(--blanco) !important;
   font-weight: 700;
-}
-
-.boton-proceso:hover,
-.boton-proceso:focus {
-  background: var(--proceso-acento-oscuro) !important;
-  color: var(--blanco) !important;
 }
 
 .foto-contexto {

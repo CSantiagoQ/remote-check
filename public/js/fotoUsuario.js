@@ -200,9 +200,12 @@ async function iniciarEvaluacion() {
 
                         const validacion = await validarCalidadImagen(dataURL, usuarioId);
                         if (!validacion.success) {
+                            const fotoNoApta = ['no_face', 'validation'].includes(validacion.razon);
                             await Swal.fire({
-                                title: 'Fotografía no apta',
-                                text: validacion.message || 'La fotografía no cumple los requisitos de calidad.',
+                                title: fotoNoApta ? 'Fotografía no apta' : 'No se pudo validar la fotografía',
+                                text: validacion.message || (fotoNoApta
+                                    ? 'La fotografía no cumple los requisitos de calidad.'
+                                    : 'No fue posible completar la validación de calidad. Intente nuevamente.'),
                                 icon: 'error',
                                 confirmButtonText: 'Reintentar'
                             });
@@ -290,6 +293,9 @@ async function validarCalidadImagen(imagenDataURL, usuarioId) {
             usuario_id: usuarioId
         })
     });
+    if (!respuesta.ok) {
+        throw new Error(`Error HTTP ${respuesta.status} al validar la fotografía.`);
+    }
     const data = await respuesta.json();
     if (data.csrf_token) window.csrfHash = data.csrf_token;
     return data;

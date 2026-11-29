@@ -6,6 +6,10 @@ use CodeIgniter\Model;
 
 class AprobacionesFotoModel extends Model
 {
+    public const ESTADO_PENDIENTE = 'pendiente';
+    public const ESTADO_APROBADA = 'aprobada';
+    public const ESTADO_RECHAZADA = 'rechazada';
+
     protected $table            = 'aprobaciones_fotos';
     protected $primaryKey       = 'id';
     protected $returnType       = 'object';
@@ -18,13 +22,18 @@ class AprobacionesFotoModel extends Model
         'motivo_rechazo'
     ];
 
+    public function contarPendientes(): int
+    {
+        return (int) $this->builder()->where('estado', self::ESTADO_PENDIENTE)->countAllResults();
+    }
+
     /**
      * Buscar solicitud pendiente por token
      */
     public function buscarPendientePorToken(int $idToken): ?object
     {
         return $this->where('id_token', $idToken)
-            ->where('estado', 'pendiente')
+            ->where('estado', self::ESTADO_PENDIENTE)
             ->first();
     }
 
@@ -34,7 +43,7 @@ class AprobacionesFotoModel extends Model
     public function existeSolicitudPorToken(int $idToken): bool
     {
         return $this->where('id_token', $idToken)
-            ->whereIn('estado', ['pendiente', 'rechazada'])
+            ->whereIn('estado', [self::ESTADO_PENDIENTE, self::ESTADO_RECHAZADA])
             ->countAllResults() > 0;
     }
 

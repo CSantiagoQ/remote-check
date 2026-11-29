@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Models\ConfAcreditacionesModel;
 use App\Models\CtrlAcreditacionesPeriodosModel;
+use App\Models\TokenRegistroModel;
 
 class ListadoPersonalController extends BaseController
 {
@@ -144,15 +145,8 @@ class ListadoPersonalController extends BaseController
             // Tokens activos para el botón de enlace (solo ADMIN)
             $tokensActivos = [];
             if ($periodoActivo && $puedeGenerarEnlace) {
-                $tokenModel = new \App\Models\TokenRegistroModel();
-                $tokensActivos = $tokenModel
-                    ->select('id_usuario')
-                    ->where('periodo_numero', $periodoActivo)
-                    ->whereIn('estado', ['activo', 'intentando', 'esperando', 'fallo', 'aprobado'])
-                    ->where('fecha_expiracion > NOW()', null, false)
-                    ->findAll();
-                // Extraer solo los IDs
-                $tokensActivos = array_column($tokensActivos, 'id_usuario');
+                $tokenModel = new TokenRegistroModel();
+                $tokensActivos = $tokenModel->obtenerUsuariosConEnlaceVigente($periodoActivo);
             }
         }
 

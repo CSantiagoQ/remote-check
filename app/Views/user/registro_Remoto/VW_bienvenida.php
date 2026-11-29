@@ -6,46 +6,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Registro de foto | Checador remoto</title>
     <link rel="stylesheet" href="<?= base_url('css/w3.css') ?>">
+    <link rel="stylesheet" href="<?= base_url('css/checador-ui.css') ?>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css">
-    <style>
-        body {
-            background: #f7f7f5;
-            font-family: 'Segoe UI', sans-serif;
-            margin: 0;
-            padding: 2rem;
-        }
-
-        .bienvenida {
-            max-width: 500px;
-            margin: 3rem auto;
-            background: white;
-            border-radius: 16px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-            padding: 2rem;
-            text-align: center;
-        }
-
-        .btn-captura {
-            background: var(--gris-boton, #333);
-            color: white;
-            padding: 14px 28px;
-            border-radius: 50px;
-            font-weight: bold;
-            border: none;
-            font-size: 1.1rem;
-            margin-top: 1.5rem;
-            cursor: pointer;
-        }
-    </style>
 </head>
 
-<body>
-    <div class="bienvenida">
-        <h2>Registro de foto</h2>
-        <p>Hola, <strong><?= esc($user->cbennombre . ' ' . $user->cbenprimerapellido) ?></strong></p>
-        <p>Utilice el siguiente botón para capturar su fotografía. Siga las instrucciones en pantalla.</p>
-        <button id="btnComenzar" class="btn-captura">Comenzar captura</button>
-    </div>
+<body class="checador-remote">
+    <main class="remote-shell">
+        <div class="ui-brand">
+            <span class="ui-brand-mark" aria-hidden="true">CR</span>
+            Checador remoto
+        </div>
+        <section class="ui-panel remote-panel" aria-labelledby="remote-title">
+            <h1 class="ui-title" id="remote-title">Registro de foto</h1>
+            <p>Hola, <strong><?= esc($user->cbennombre . ' ' . $user->cbenprimerapellido) ?></strong></p>
+            <p class="ui-description">Utilice el siguiente botón para capturar su fotografía. Siga las instrucciones en pantalla.</p>
+            <button id="btnComenzar" class="ui-primary-button remote-action">Comenzar captura</button>
+        </section>
+    </main>
 
     <script type="application/json" id="page-config"><?= json_encode([
         'registroRemotoBienvenidaConfig' => [

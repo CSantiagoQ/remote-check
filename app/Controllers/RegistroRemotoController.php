@@ -56,7 +56,7 @@ class RegistroRemotoController extends BaseController
             return view('user/registro_Remoto/VW_error', ['mensaje' => 'El enlace pertenece a un periodo cerrado.']);
         }
 
-        if ($registroToken->estado === 'aprobado' || $userModel->estaVerificadoEnPeriodo($user, $periodoActivo)) {
+        if ($registroToken->estado === TokenRegistroModel::ESTADO_APROBADO || $userModel->estaVerificadoEnPeriodo($user, $periodoActivo)) {
             // Mostrar mensaje de éxito (ya verificado)
             return view('user/registro_Remoto/VW_estado', [
                 'titulo' => '¡Verificación exitosa!',
@@ -66,7 +66,7 @@ class RegistroRemotoController extends BaseController
             ]);
         }
 
-        if ($registroToken->estado === 'esperando') {
+        if ($registroToken->estado === TokenRegistroModel::ESTADO_ESPERANDO) {
             return view('user/registro_Remoto/VW_estado', [
                 'titulo' => 'Foto pendiente de revisión',
                 'mensaje' => 'Su foto está siendo revisada por el administrador.',
@@ -75,7 +75,7 @@ class RegistroRemotoController extends BaseController
             ]);
         }
 
-        if ($registroToken->estado === 'fallo') {
+        if ($registroToken->estado === TokenRegistroModel::ESTADO_FALLO) {
             return view('user/registro_Remoto/VW_estado', [
                 'titulo' => 'Verificación no completada',
                 'mensaje' => 'Ha agotado sus intentos o su foto fue rechazada.',
@@ -84,7 +84,7 @@ class RegistroRemotoController extends BaseController
             ]);
         }
 
-        if ($registroToken->estado === 'expirado') {
+        if ($registroToken->estado === TokenRegistroModel::ESTADO_EXPIRADO) {
             return view('user/registro_Remoto/VW_error', ['mensaje' => 'El enlace ha expirado.']);
         }
 
@@ -105,11 +105,15 @@ class RegistroRemotoController extends BaseController
         // Verificar si existe solicitud rechazada o pendiente para este token
         $aprobModel = new AprobacionesFotoModel();
         $solicitudExistente = $aprobModel->where('id_token', $registroToken->id)
-            ->whereIn('estado', ['pendiente', 'rechazada', 'aprobada'])
+            ->whereIn('estado', [
+                AprobacionesFotoModel::ESTADO_PENDIENTE,
+                AprobacionesFotoModel::ESTADO_RECHAZADA,
+                AprobacionesFotoModel::ESTADO_APROBADA,
+            ])
             ->first();
 
         if ($solicitudExistente) {
-            if ($solicitudExistente->estado === 'aprobada') {
+            if ($solicitudExistente->estado === AprobacionesFotoModel::ESTADO_APROBADA) {
                 return view('user/registro_Remoto/VW_estado', [
                     'titulo' => '¡Verificación exitosa!',
                     'mensaje' => 'Su foto fue aprobada y usted fue verificado correctamente.',
@@ -118,7 +122,7 @@ class RegistroRemotoController extends BaseController
                 ]);
             }
 
-            if ($solicitudExistente->estado === 'rechazada') {
+            if ($solicitudExistente->estado === AprobacionesFotoModel::ESTADO_RECHAZADA) {
                 return view('user/registro_Remoto/VW_estado', [
                     'titulo' => 'Foto rechazada',
                     'mensaje' => 'Su foto fue rechazada.',
@@ -263,7 +267,7 @@ class RegistroRemotoController extends BaseController
                 'id_usuario'     => $user->id_usuario,
                 'id_admin_generador'  => $registroToken->id_admin,
                 'foto_nombre'         => $nombreArchivo,
-                'estado'              => 'pendiente'
+                'estado'              => AprobacionesFotoModel::ESTADO_PENDIENTE
             ]);
             $tokenModel->marcarEsperando((int) $registroToken->id);
 
@@ -302,16 +306,16 @@ class RegistroRemotoController extends BaseController
 
     private function tokenPuedeProcesar(object $registroToken): bool
     {
-        return in_array($registroToken->estado, ['activo', 'intentando'], true);
+        return in_array($registroToken->estado, TokenRegistroModel::ESTADOS_PROCESABLES, true);
     }
 
     private function mensajeEstadoToken(string $estado): string
     {
         return match ($estado) {
-            'esperando' => 'La foto ya fue enviada y está pendiente de revisión',
-            'aprobado' => 'La verificación ya fue aprobada',
-            'fallo' => 'Se agotaron los intentos de verificación remota',
-            'expirado' => 'El enlace ha expirado',
+            TokenRegistroModel::ESTADO_ESPERANDO => 'La foto ya fue enviada y está pendiente de revisión',
+            TokenRegistroModel::ESTADO_APROBADO => 'La verificación ya fue aprobada',
+            TokenRegistroModel::ESTADO_FALLO => 'Se agotaron los intentos de verificación remota',
+            TokenRegistroModel::ESTADO_EXPIRADO => 'El enlace ha expirado',
             default => 'El enlace no permite realizar este proceso',
         };
     }
@@ -339,7 +343,7 @@ class RegistroRemotoController extends BaseController
                 'titulo' => 'Proceso no disponible',
                 'mensaje' => $this->mensajeEstadoToken($registroToken->estado),
                 'user' => null,
-                'tipo' => $registroToken->estado === 'esperando' ? 'info' : 'error'
+                'tipo' => $registroToken->estado === TokenRegistroModel::ESTADO_ESPERANDO ? 'info' : 'error'
             ]);
         }
 

@@ -19,7 +19,7 @@ class App extends BaseConfig
     // public string $baseURL = 'http://localhost:8080/';
 
     // La raíz pública real del sitio expuesta por el servidor web.
-    public string $baseURL = 'https://localhost/remote-check/';
+    public string $baseURL = 'https://remote-check/';
 
     /**
      * Allowed Hostnames in the Site URL other than the hostname in the baseURL.

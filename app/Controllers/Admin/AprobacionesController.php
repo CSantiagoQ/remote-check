@@ -46,7 +46,7 @@ class AprobacionesController extends BaseController
         $length = (int)($this->request->getGet('length') ?? 10);
         $orderColumn = (int)($this->request->getGet('order[0][column]') ?? 0);
         $orderDir = strtolower($this->request->getGet('order[0][dir]') ?? 'asc');
-        $estado = $this->request->getGet('estado') ?? 'pendiente'; // por defecto pendiente
+        $estado = $this->request->getGet('estado') ?? AprobacionesFotoModel::ESTADO_PENDIENTE; // por defecto pendiente
 
         // Validar
         if ($length > 100) $length = 100;
@@ -98,7 +98,7 @@ class AprobacionesController extends BaseController
         $data = [];
         foreach ($solicitudes as $s) {
             $acciones = '<div class="action-icons">';
-            if ($s['estado'] !== 'rechazada') {
+            if ($s['estado'] !== AprobacionesFotoModel::ESTADO_RECHAZADA) {
                 $acciones .= '<button class="icon-btn btn-visualizar" title="Visualizar foto" data-id="' . $s['id'] . '"><i class="fa-solid fa-eye"></i></button>';
             }
             $acciones .= '</div>';
@@ -135,7 +135,7 @@ class AprobacionesController extends BaseController
             return $this->response->setStatusCode(404)->setBody('No encontrado');
         }
 
-        if ($solicitud->estado === 'aprobada') {
+        if ($solicitud->estado === AprobacionesFotoModel::ESTADO_APROBADA) {
             $ruta = RutasArchivos::rutaFotoPerfil((int) $solicitud->id_usuario);
         } else {
             $ruta = RutasArchivos::rutaFotoPendiente((int) $solicitud->id_token, $solicitud->foto_nombre);
@@ -159,7 +159,7 @@ class AprobacionesController extends BaseController
         $aprobModel = new AprobacionesFotoModel();
         $solicitud = $aprobModel->find($idSolicitud);
 
-        if (!$solicitud || $solicitud->estado !== 'pendiente' || $solicitud->id_admin_generador != session()->get('id_usuario')) {
+        if (!$solicitud || $solicitud->estado !== AprobacionesFotoModel::ESTADO_PENDIENTE || $solicitud->id_admin_generador != session()->get('id_usuario')) {
             return $this->response->setJSON(['success' => false, 'message' => 'Solicitud no válida']);
         }
 
@@ -274,7 +274,7 @@ class AprobacionesController extends BaseController
             ]);
 
             // Actualizar estado de solicitud y marcar token como aprobado
-            $aprobModel->actualizarEstado($solicitud->id, 'aprobada');
+            $aprobModel->actualizarEstado($solicitud->id, AprobacionesFotoModel::ESTADO_APROBADA);
             $tokenModel->marcarAprobado($token->id);
 
             return $this->response->setJSON(['success' => true, 'message' => 'Foto aprobada correctamente']);
@@ -298,7 +298,7 @@ class AprobacionesController extends BaseController
         $aprobModel = new AprobacionesFotoModel();
         $solicitud = $aprobModel->find($idSolicitud);
 
-        if (!$solicitud || $solicitud->estado !== 'pendiente' || $solicitud->id_admin_generador != session()->get('id_usuario')) {
+        if (!$solicitud || $solicitud->estado !== AprobacionesFotoModel::ESTADO_PENDIENTE || $solicitud->id_admin_generador != session()->get('id_usuario')) {
             return $this->response->setJSON(['success' => false, 'message' => 'Solicitud no válida']);
         }
 
@@ -306,7 +306,7 @@ class AprobacionesController extends BaseController
         $ruta = RutasArchivos::rutaFotoPendiente((int) $solicitud->id_token, $solicitud->foto_nombre);
         if (file_exists($ruta)) unlink($ruta);
 
-        $aprobModel->actualizarEstado($solicitud->id, 'rechazada', $motivo);
+        $aprobModel->actualizarEstado($solicitud->id, AprobacionesFotoModel::ESTADO_RECHAZADA, $motivo);
         $tokenModel = new TokenRegistroModel();
         $tokenModel->marcarFallo((int) $solicitud->id_token);
 

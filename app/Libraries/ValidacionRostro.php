@@ -17,8 +17,12 @@ class ValidacionRostro
     //
     // TODOS los registros faciales se manejan con un Brillo Minimo de 80%, mientras que las verificaciones se permiten con 60% de brillo minimo.
     //
-    public static function detectarYValidar($rekognition, string $imagenBytes, int $brilloMinimoRequerido = 80, string $contextoLog = 'captura'): array
-    {
+    public static function detectarYValidar(
+        $rekognition,
+        #[\SensitiveParameter] string $imagenBytes,
+        int $brilloMinimoRequerido = 80,
+        string $contextoLog = 'captura'
+    ): array {
         try {
             $detectResult = $rekognition->detectFaces([
                 'Image'      => ['Bytes' => $imagenBytes],

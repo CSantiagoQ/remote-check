@@ -23,43 +23,8 @@
         border: none;
     }
 
-    .btn-iniciar-liveness {
-        font-size: 1.2rem;
-        padding: 14px 28px;
-        border-radius: 50px;
-        font-weight: bold;
-        background-color: var(--gris-boton) !important;
-        color: white;
-        border: none;
-        transition: background-color 0.3s;
-        width: fit-content;
-        margin: 1rem auto;
-        display: block;
-    }
-
-    .btn-iniciar-liveness:active {
-        background-color: #004d40;
-    }
-
-    .liveness-page {
-        padding: 1rem;
-    }
-
-    .liveness-title {
-        color: #1a237e;
-        margin-bottom: 0.5rem;
-    }
-
-    .liveness-text {
-        margin-bottom: 1rem;
-    }
-
     .liveness-hidden {
         display: none;
-    }
-
-    .liveness-status {
-        margin-top: 0.8rem;
     }
 
     /* ===== TEMPORIZADOR ===== */
@@ -111,32 +76,29 @@
     }
 </style>
 
-<section class="liveness-page">
-    <h2 class="w3-center liveness-title">
-        Verificación de Vivacidad
-    </h2>
-    <p class="w3-center w3-text-grey liveness-text">
-        Siga las instrucciones en pantalla para confirmar su identidad.
-    </p>
+<section class="camera-page camera-self-service liveness-page">
+    <header>
+        <h1 class="ui-title">Verificación de Vivacidad</h1>
+        <p class="ui-description">Siga las instrucciones en pantalla para confirmar su identidad.</p>
+    </header>
 
-    <!-- Contenedor del iframe (inicialmente vacío) -->
-    <div id="liveness-container" class="liveness-wrapper liveness-hidden">
-        <!-- Temporizador (oculto hasta que el detector esté listo) -->
-        <div id="liveness-timer" class="liveness-timer" style="display: none;">30s</div>
+    <div class="ui-panel camera-panel liveness-panel">
+        <!-- Contenedor del iframe (inicialmente vacío) -->
+        <div id="liveness-container" class="liveness-wrapper liveness-hidden">
+            <div id="liveness-timer" class="liveness-timer" style="display: none;">30s</div>
+            <iframe id="liveness-iframe"
+                title="Verificación con prueba de vida"
+                allow="camera; microphone"
+                allowfullscreen>
+            </iframe>
+        </div>
 
-        <iframe id="liveness-iframe"
-            allow="camera; microphone"
-            allowfullscreen>
-        </iframe>
+        <button id="btnIniciarLiveness" class="ui-primary-button camera-start">
+            Iniciar Verificación de Vivacidad
+        </button>
+
+        <p id="liveness-status" class="liveness-status" role="status"></p>
     </div>
-
-    <!-- Botón para iniciar -->
-    <button id="btnIniciarLiveness" class="btn-iniciar-liveness">
-        Iniciar Verificación de Vivacidad
-    </button>
-
-    <!-- Mensaje de estado -->
-    <p id="liveness-status" class="w3-center w3-text-grey liveness-status"></p>
 </section>
 
 <script type="application/json" id="page-config">

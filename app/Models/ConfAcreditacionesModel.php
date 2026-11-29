@@ -29,6 +29,18 @@ class ConfAcreditacionesModel extends Model
         return $this->first();
     }
 
+    public function obtenerConfiguracionBloqueada(): ?object
+    {
+        $sql = $this->builder()->orderBy('id', 'ASC')->limit(1)->getCompiledSelect();
+
+        return $this->db->query($sql . ' FOR UPDATE')->getRow();
+    }
+
+    public function actualizarPeriodoActivo(int $id, string $periodo): void
+    {
+        $this->builder()->where('id', $id)->update(['periodo_activo' => $periodo]);
+    }
+
     /**
      * Obtiene el periodo activo desde la configuración global.
      *
