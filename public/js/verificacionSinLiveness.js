@@ -386,7 +386,7 @@ async function verificarIdentidad() {
 
 function finalizarVerificacionRemota() {
     mascaraOvalo.style.visibility = "hidden";
-    controlador.forzar("Completado", "✅");
+    controlador.forzar("Verificación", "completada");
     if (video && video.srcObject) {
         video.srcObject.getTracks().forEach(track => track.stop());
         video.srcObject = null;

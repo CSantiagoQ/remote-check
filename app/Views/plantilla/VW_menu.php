@@ -40,6 +40,10 @@
       color: var(--gris-oscuro);
     }
 
+    body.w3-container {
+      padding-inline: 0;
+    }
+
     .checador-header {
       background: linear-gradient(90deg, var(--gris-oscuro), var(--tinto-oscuro));
       color: #fff;

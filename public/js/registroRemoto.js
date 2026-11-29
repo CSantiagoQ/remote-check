@@ -319,7 +319,7 @@ async function enviarFoto() {
 
 function finalizarCaptura() {
     mascaraOvalo.style.visibility = "hidden";
-    controlador.forzar("Completado", "✅");
+    controlador.forzar("Foto enviada", "a revisión");
     if (video && video.srcObject) {
         video.srcObject.getTracks().forEach(track => track.stop());
         video.srcObject = null;

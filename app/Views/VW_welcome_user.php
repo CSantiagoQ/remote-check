@@ -262,11 +262,6 @@
         font-size: 1.05rem;
     }
 
-    .tarjeta-paso .emoji-paso {
-        font-size: 3.2rem;
-        margin-bottom: 0.3rem;
-    }
-
     .nota-accesible {
         background-color: var(--tinto-claro);
         color: var(--gris-oscuro);
@@ -389,7 +384,6 @@
                 <!-- Preparación del Ambiente -->
                 <div class="w3-col s12 m4 l4">
                     <div class="tarjeta-paso w3-center">
-                        <div class="emoji-paso">💡</div>
                         <h3>Paso 1: Prepárese</h3>
                         <p>
                             • Busque un lugar <strong>bien iluminado</strong>, preferiblemente con <strong>luz blanca</strong>. No use luces de colores ni se coloque frente a una ventana con luz directa detrás de usted.<br><br>
@@ -403,7 +397,6 @@
                 <!-- Configuración del dispositivo -->
                 <div class="w3-col s12 m4 l4">
                     <div class="tarjeta-paso w3-center">
-                        <div class="emoji-paso">📷</div>
                         <h3>Paso 2: Active la cámara</h3>
                         <p>
                             • Cuando esté listo, <strong>toque el botón verde grande</strong> que dice "INICIAR".<br><br>
@@ -417,7 +410,6 @@
                 <!-- Instrucciones de Uso -->
                 <div class="w3-col s12 m4 l4">
                     <div class="tarjeta-paso w3-center">
-                        <div class="emoji-paso">✅</div>
                         <h3>Paso 3: Siga las instrucciones</h3>
                         <p>
                             • En la parte Superior de la pantalla aparecerán <strong>mensajes grandes y claros</strong> que le dirán qué hacer: <em>"Acérquese", "Aléjese", "Mantente Quieto".</em><br><br>
@@ -432,10 +424,10 @@
             <!-- Información sobre intentos y bloqueos -->
             <div class="w3-panel nota-accesible w3-leftbar w3-round-large w3-margin-top welcome-note">
                 <p class="w3-large">
-                    <strong>⏱️ Duración total:</strong> Menos de 1 minuto &nbsp;|&nbsp;
-                    <strong>🔄 Intentos permitidos:</strong> 5 intentos.<br>
-                    <strong>⚠️ Si se equivoca o falla:</strong> No se preocupe, puede intentarlo de nuevo hasta completar los 5 intentos.<br>
-                    <strong>🔒 Privacidad:</strong> Los datos personales serán tratados conforme a lo dispuesto en la Ley Federal de Protección de Datos Personales en Posesión de los Particulares y la Ley de Protección de Datos Personales en Posesión de Sujetos Obligados del Estado de Sinaloa.
+                    <strong>Duración total:</strong> Menos de 1 minuto &nbsp;|&nbsp;
+                    <strong>Intentos permitidos:</strong> 5 intentos.<br>
+                    <strong>Si se equivoca o falla:</strong> No se preocupe, puede intentarlo de nuevo hasta completar los 5 intentos.<br>
+                    <strong>Privacidad:</strong> Los datos personales serán tratados conforme a lo dispuesto en la Ley Federal de Protección de Datos Personales en Posesión de los Particulares y la Ley de Protección de Datos Personales en Posesión de Sujetos Obligados del Estado de Sinaloa.
                 </p>
             </div>
 

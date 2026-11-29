@@ -262,11 +262,6 @@
         font-size: 1.05rem;
     }
 
-    .tarjeta-paso .emoji-paso {
-        font-size: 3.2rem;
-        margin-bottom: 0.3rem;
-    }
-
     .nota-accesible {
         background-color: var(--tinto-claro);
         color: var(--gris-oscuro);
@@ -389,7 +384,6 @@
                 <!-- Preparación del Ambiente -->
                 <div class="w3-col s12 m4 l4">
                     <div class="tarjeta-paso w3-center">
-                        <div class="emoji-paso">‼️</div>
                         <h3>Paso 1: Preparación</h3>
                         <p>
                             • <strong>Pida a la persona trabajadora que se siente.</strong> Detrás debe haber una <strong>superficie de color blanco, ya sea, un panel, biombo, mampara, telón, lona, cortina, sábana, o pared.</strong> De no ser posible colocar alguno de estos objetos de color blanco, es requisito mínimanente un fondo de color claro.<br><br>
@@ -402,7 +396,6 @@
                 <!-- Configuración del dispositivo -->
                 <div class="w3-col s12 m4 l4">
                     <div class="tarjeta-paso w3-center">
-                        <div class="emoji-paso">📷</div>
                         <h3>Paso 2: Active la cámara</h3>
                         <p>
                             • Cuando todo lo anterior esté listo, <strong>haga click en el botón verde</strong> que dice "INICIAR".<br><br>
@@ -416,7 +409,6 @@
                 <!-- Instrucciones de Uso -->
                 <div class="w3-col s12 m4 l4">
                     <div class="tarjeta-paso w3-center">
-                        <div class="emoji-paso">✅</div>
                         <h3>Paso 3: Guíe a la persona trabajadora</h3>
                         <p>
                             • Usted puede mover la cámara lentamente y con calma para <strong>mantener el rostro de la persona dentro del óvalo hasta que este se ilumine de color verde.</strong><br><br>
@@ -432,8 +424,8 @@
             <!-- Información sobre intentos y bloqueos -->
             <div class="w3-panel nota-accesible w3-leftbar w3-round-large w3-margin-top welcome-note">
                 <p class="w3-large">
-                    <strong>⏱️ Duración total de procesos de verificación y registro:</strong> Menos de 1 minuto por persona.<br>
-                    <strong>⚠️ Si se equivoca o falla:</strong> Usted posee hasta 3 intentos para verificar a una persona. Para registros o cambios de foto no existen límites de intento.<br>
+                    <strong>Duración total de procesos de verificación y registro:</strong> Menos de 1 minuto por persona.<br>
+                    <strong>Si se equivoca o falla:</strong> Usted posee hasta 3 intentos para verificar a una persona. Para registros o cambios de foto no existen límites de intento.<br>
                 </p>
             </div>
 
