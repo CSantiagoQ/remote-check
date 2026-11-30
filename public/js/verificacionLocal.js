@@ -14,7 +14,7 @@ const spanNombre = document.getElementById('nombreUsuarioBarra');
 import { iniciarDetector } from './detectorCara.js';
 import { crearControladorInstrucciones, crearControladorBarraProgreso, actualizarUI, crearControladorToast, obtenerNombreUsuario } from './controladorUI.js';
 import { cargarModelos, iniciarCamara, esperarVideoListo, configurarOverlay, capturarBlobEstandarizado } from './utilidadesCamara.js';
-import { calcularEAR, distancia, evaluarPosicion, obtenerCentroRostro, puntoDentroDelOvalo, acercarse, calcularPitch, miradaDelante, estimarYaw, centro } from './utilidadesGeometria.js';
+import { calcularEAR, evaluarPosicion, acercarse, calcularPitch, miradaDelante } from './utilidadesGeometria.js';
 
 // Controladores e instancias
 const controlador = crearControladorInstrucciones(linea1, linea2);
@@ -87,7 +87,7 @@ async function iniciar() {
             <div style="text-align: left; font-size: 1.25rem; line-height: 1.5;">
                 <b style="display: block; margin-bottom: 8px;">ANTES DE INICIAR:</b>
                 <ul style="padding-left: 15px; margin: 0;">
-                    <li style="margin-bottom: 8px;"><strong>Entorno:</strong> Ubique a la persona trabajadora en un lugar bien iluminado, sin sombras en el rostro y con un fondo uniforme de color blanco o claro.</li>
+                    <li style="margin-bottom: 8px;"><strong>Entorno:</strong> Ubique al trabajador en un lugar bien iluminado, sin sombras en el rostro y con un fondo uniforme de color blanco o claro.</li>
                     <li style="margin-bottom: 8px;"><strong>Preparación:</strong> Pídale que se retire lentes, sombreros, gorras y cualquier objeto que obstruya su rostro. Además, como requisito que se recoja el cabello hacia atrás para dejar la cara totalmente despejada.</li>
                     <li style="margin-bottom: 8px;"><strong>Posicionamiento:</strong> Centre el rostro del trabajador dentro del óvalo en pantalla hasta que este se ilumine en color verde.</li>
                     <li><strong>Captura:</strong> Pídale que realice los movimientos indicados de forma pausada y lenta.</li>

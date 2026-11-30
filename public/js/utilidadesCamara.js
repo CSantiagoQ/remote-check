@@ -5,7 +5,6 @@ export async function cargarModelos() {
     const modelsUrl = window.MODELS_URL;
     await faceapi.nets.tinyFaceDetector.loadFromUri(modelsUrl);
     await faceapi.nets.faceLandmark68Net.loadFromUri(modelsUrl);
-    await faceapi.nets.faceRecognitionNet.loadFromUri(modelsUrl);
 }
 
 export async function iniciarCamara(video) {

@@ -8,7 +8,6 @@ use App\Models\TokenRegistroModel;
 use App\Models\UsuarioModel;
 use App\Models\ConfAcreditacionesModel;
 use App\Models\CtrlAcreditacionesModel;
-use App\Libraries\ValidacionRostro;
 use App\Libraries\GeneradorPDF;
 use App\Libraries\RutasArchivos;
 use App\Libraries\RekognitionFactory;

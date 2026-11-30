@@ -24,7 +24,7 @@
                 <li>
                     <h3>Preparación</h3>
                     <ul>
-                        <li>Pida a la persona trabajadora que se siente con un fondo blanco detrás, como una pared o una mampara. Si no hay un fondo blanco, use uno claro.</li>
+                        <li>Pida al trabajador que se siente con un fondo blanco detrás, como una pared o una mampara. Si no hay un fondo blanco, use uno claro.</li>
                         <li>Pídale que se retire lentes, gorras, cubrebocas y cualquier otro objeto que cubra su cara. El rostro debe verse de la frente a la barbilla.</li>
                         <li>Si el cabello le cubre los ojos o las cejas, pídale que se lo recoja.</li>
                     </ul>
@@ -37,7 +37,7 @@
                     </ul>
                 </li>
                 <li>
-                    <h3>Guíe a la persona trabajadora</h3>
+                    <h3>Guíe al trabajador</h3>
                     <ul>
                         <li>Si necesita ajustar la cámara, muévala despacio para mantener el rostro dentro del óvalo.</li>
                         <li>Pídale que mire a la cámara con los ojos abiertos y siga con calma las indicaciones en pantalla, como acercarse, alejarse o quedarse quieta.</li>

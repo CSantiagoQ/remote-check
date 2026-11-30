@@ -16,8 +16,7 @@ export function iniciarDetector(video, { onDetect, onNoDetect }) {
 
         const deteccion = await faceapi
             .detectSingleFace(video, opciones)
-            .withFaceLandmarks()
-            .withFaceDescriptor();
+            .withFaceLandmarks();
 
         if (deteccion) {
 

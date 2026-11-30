@@ -98,7 +98,7 @@
                     <li><span>4</span> Guardado</li>
                 </ol>
                 <ul class="camera-list">
-                    <li><span class="paso-numero">1.</span> <strong>Prepare a la persona trabajadora:</strong> Detrás de ella debe haber una <strong>superficie de color blanco,</strong> ya sea, un panel, biombo, mampara, telón, lona, cortina, sábana, o pared. De no ser posible colocar alguno de estos objetos de color blanco, es <strong>requisito mínimanente un fondo de color claro.</strong><br>Asegúrese de que se quite lentes de sol, lentes de graduación, gorra, cubrebocas y cualquier objeto que cubra su rostro. El cabello debe estar recogido, con todo el rostro visible, de frente a barbilla.</li>
+                    <li><span class="paso-numero">1.</span> <strong>Prepare al trabajador:</strong> Detrás de ella debe haber una <strong>superficie de color blanco,</strong> ya sea, un panel, biombo, mampara, telón, lona, cortina, sábana, o pared. De no ser posible colocar alguno de estos objetos de color blanco, es <strong>requisito mínimanente un fondo de color claro.</strong><br>Asegúrese de que se quite lentes de sol, lentes de graduación, gorra, cubrebocas y cualquier objeto que cubra su rostro. El cabello debe estar recogido, con todo el rostro visible, de frente a barbilla.</li>
                     <li><span class="paso-numero">2.</span> <strong>Iluminación:</strong> Recuerde <strong>encender el aro de luz</strong> para una iluminación uniforme, sin sombras en la cara. Evite que la luz directa de una ventana quede detrás de la persona.</li>
                     <li><span class="paso-numero">3.</span> <strong>Active la cámara:</strong> Presione el botón <strong><em>"INICIAR"</em></strong> y conceda los permisos de cámara cuando el navegador lo solicite.</li>
                     <li><span class="paso-numero">4.</span> <strong>Centrado del rostro:</strong> Pídale que mire directamente a la cámara y <strong>centre su cara dentro del óvalo hasta que este se ilumine de color verde.</strong> Debe ser la única persona en pantalla, no deben verse otros rostros.</li>
@@ -114,7 +114,6 @@
 
 <script type="application/json" id="page-config">
     <?= json_encode([
-        'csrfTokenName' => csrf_token(),
         'csrfHash' => csrf_hash(),
         'currentUserId' => $userId ?? '',
         'BASE_URL' => base_url(),

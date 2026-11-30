@@ -23,11 +23,6 @@ class CtrlAcreditacionesPeriodosModel extends Model
         'tokens_expirados',
     ];
 
-    public function obtenerActivo(): ?object
-    {
-        return $this->where('activo', 1)->first();
-    }
-
     public function obtenerPorNumero(string $numeroPeriodo): ?object
     {
         return $this->where('numero_periodo', $numeroPeriodo)->first();

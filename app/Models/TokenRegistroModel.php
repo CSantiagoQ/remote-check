@@ -41,16 +41,6 @@ class TokenRegistroModel extends Model
     }
 
     /**
-     * Buscar un token que todavía puede iniciar/procesar captura.
-     */
-    public function buscarProcesablePorToken(string $token): ?object
-    {
-        return $this->where('token', $token)
-            ->whereIn('estado', self::ESTADOS_PROCESABLES)
-            ->first();
-    }
-
-    /**
      * Verificar si ya existe un token vigente/no terminal para un usuario en el periodo actual.
      */
     public function existeTokenActivo(int $idUsuario, string $periodo): bool
@@ -147,15 +137,5 @@ class TokenRegistroModel extends Model
     public function marcarFallo(int $idToken): void
     {
         $this->update($idToken, ['estado' => self::ESTADO_FALLO]);
-    }
-
-    /**
-     * Obtener tokens expirados no terminales.
-     */
-    public function obtenerExpirados(): array
-    {
-        return $this->whereIn('estado', self::ESTADOS_EXPIRABLES)
-            ->where('fecha_expiracion < NOW()', null, false)
-            ->findAll();
     }
 }

@@ -103,7 +103,6 @@
 
 <script type="application/json" id="page-config">
     <?= json_encode([
-        'csrfTokenName' => csrf_token(),
         'csrfHash' => csrf_hash(),
         'currentUserId' => session()->get('id_usuario'),
         'BASE_URL' => base_url(),

@@ -4,14 +4,14 @@
 <div class="actualizar-page">
     <header>
         <h1 class="ui-title">Actualizar datos</h1>
-        <p class="ui-description">Seleccione a una persona trabajadora para consultar su fotografía y sus datos.</p>
+        <p class="ui-description">Seleccione a un trabajador para consultar su fotografía y sus datos.</p>
     </header>
 
     <div class="ui-panel actualizar-panel">
         <div class="ui-field actualizar-selector">
-            <label for="selectPersona">Persona trabajadora</label>
+            <label for="selectPersona">Trabajador</label>
             <select class="ui-input" name="persona_id" id="selectPersona">
-                <option value="">Seleccione a una persona trabajadora</option>
+                <option value="">Seleccione a un trabajador</option>
                 <?php if (!empty($personas)): ?>
                     <?php foreach ($personas as $persona): ?>
                         <option value="<?= $persona->id_usuario ?>">

@@ -23,32 +23,6 @@ class CtrlAcreditacionesModel extends Model
     ];
 
     /**
-     * Registra un intento de verificación.
-     *
-     * @param array $datos
-     * @return int|false  ID del registro insertado o false en error.
-     */
-    public function registrarIntento(array $datos)
-    {
-        return $this->insert($datos);
-    }
-
-    /**
-     * Obtiene el último intento (éxito o fallo) de un usuario en un periodo.
-     *
-     * @param int    $usuarioId
-     * @param string $periodoNumero  Número de periodo (YYYY-NN).
-     * @return object|null
-     */
-    public function obtenerUltimoIntento($usuarioId, $periodoNumero)
-    {
-        return $this->where('usuario_id', $usuarioId)
-            ->where('periodo_numero', $periodoNumero)
-            ->orderBy('fec_alta', 'DESC')
-            ->first();
-    }
-
-    /**
      * Cuenta los fallos consecutivos de un usuario en un periodo,
      * posteriores al último intento exitoso (o todos si no hay éxitos).
      *

@@ -22,10 +22,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         const ruta = BASE_URL + "uploads/fotos/" + id + ".png";
-        const urlRegistro = BASE_URL + "registro";
-
-        img.onload = function () {
-        };
 
         img.onerror = function () {
             img.onerror = null;
@@ -60,7 +56,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
 document.addEventListener('DOMContentLoaded', function () {
     const selectPersona = document.getElementById('selectPersona');
-    const preview = document.getElementById('previewImagen');
     const inputNombre = document.getElementById('nombre');
     const inputTelefono = document.getElementById('telefono');
     const inputCorreo = document.getElementById('correo');
@@ -87,7 +82,6 @@ document.addEventListener('DOMContentLoaded', function () {
                         if (inputTelefono) inputTelefono.value = data.benetelefono;
                         if (inputCorreo) inputCorreo.value = data.benecorreo;
                         if (inputRfc) inputRfc.value = data.benerfc;
-                        if (preview && data.foto_url) preview.src = data.foto_url;
                     } else {
                         console.error('Error:', data.message);
                     }

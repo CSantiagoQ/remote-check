@@ -14,7 +14,7 @@ const spanNombre = document.getElementById('nombreUsuarioBarra');
 import { iniciarDetector } from './detectorCara.js';
 import { crearControladorInstrucciones, crearControladorBarraProgreso, actualizarUI, crearControladorToast, obtenerNombreUsuario } from './controladorUI.js';
 import { cargarModelos, iniciarCamara, esperarVideoListo, configurarOverlay, capturarBlobEstandarizado } from './utilidadesCamara.js';
-import { calcularEAR, distancia, evaluarPosicion, obtenerCentroRostro, puntoDentroDelOvalo, acercarse, calcularPitch, miradaDelante, estimarYaw, centro } from './utilidadesGeometria.js';
+import { calcularEAR, evaluarPosicion, acercarse, calcularPitch, miradaDelante } from './utilidadesGeometria.js';
 
 const controlador = crearControladorInstrucciones(linea1, linea2);
 const barraProgreso = crearControladorBarraProgreso(barraCargaContainer, barraCarga, spanNombre);

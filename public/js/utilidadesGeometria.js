@@ -8,7 +8,7 @@ export function calcularEAR(eye) {
     return (v1 + v2) / (2.0 * h);
 }
 
-export function distancia(a, b) {
+function distancia(a, b) {
     return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
@@ -20,12 +20,12 @@ export function evaluarPosicion(landmarks, width, height) {
     return "rojo";
 }
 
-export function obtenerCentroRostro(landmarks) {
+function obtenerCentroRostro(landmarks) {
     const nariz = landmarks.getNose();
     return nariz[1];
 }
 
-export function puntoDentroDelOvalo(punto, width, height) {
+function puntoDentroDelOvalo(punto, width, height) {
     const h = width / 2, k = height / 2;
     const a = width * 0.35, b = height * 0.45;
     return ((punto.x - h) ** 2) / (a ** 2) + ((punto.y - k) ** 2) / (b ** 2);
@@ -53,7 +53,7 @@ export function miradaDelante(landmarks) {
     return Math.abs(estimarYaw(landmarks)) < 0.05;
 }
 
-export function estimarYaw(landmarks) {
+function estimarYaw(landmarks) {
     const nariz = landmarks.getNose()[3];
     const ojoIzq = centro(landmarks.getLeftEye());
     const ojoDer = centro(landmarks.getRightEye());
@@ -61,7 +61,7 @@ export function estimarYaw(landmarks) {
     return (nariz.x - centroOjos.x) / (ojoDer.x - ojoIzq.x);
 }
 
-export function centro(puntos) {
+function centro(puntos) {
     const x = puntos.reduce((sum, p) => sum + p.x, 0) / puntos.length;
     const y = puntos.reduce((sum, p) => sum + p.y, 0) / puntos.length;
     return { x, y };

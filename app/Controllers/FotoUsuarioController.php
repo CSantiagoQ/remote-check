@@ -84,7 +84,6 @@ class FotoUsuarioController extends BaseController
         }
 
         $usuarioId = $contexto['usuario_id'];
-        $user = $contexto['user'];
         $periodoActivo = $contexto['periodo_activo'];
         $anioPeriodo = $contexto['anio_periodo'];
         $numPeriodo = $contexto['numero_periodo'];
@@ -216,7 +215,6 @@ class FotoUsuarioController extends BaseController
             return $elegibilidad;
         }
 
-        $user = $elegibilidad['user'];
         $periodoActivo = $elegibilidad['periodo_activo'];
         $faceIdExistente = $elegibilidad['face_id_existente'];
         $tipo = $elegibilidad['tipo'];
@@ -240,7 +238,6 @@ class FotoUsuarioController extends BaseController
         return [
             'success' => true,
             'usuario_id' => $usuarioId,
-            'user' => $user,
             'periodo_activo' => $periodoActivo,
             'anio_periodo' => $partesPeriodo[0],
             'numero_periodo' => $partesPeriodo[1],
@@ -286,7 +283,6 @@ class FotoUsuarioController extends BaseController
 
         return [
             'success' => true,
-            'user' => $user,
             'periodo_activo' => $periodoActivo,
             'face_id_existente' => $faceIdExistente,
             'tipo' => $tipo,

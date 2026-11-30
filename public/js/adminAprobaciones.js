@@ -85,7 +85,7 @@ $(function () {
                 btnAprobar?.addEventListener('click', async function () {
                     const confirmacion = await Swal.fire({
                         title: '¿Aprobar foto?',
-                        text: 'Se verificará a la persona trabajadora en el periodo actual.',
+                        text: 'Se verificará al trabajador en el periodo actual.',
                         icon: 'question',
                         showCancelButton: true,
                         confirmButtonText: 'Sí, aprobar',

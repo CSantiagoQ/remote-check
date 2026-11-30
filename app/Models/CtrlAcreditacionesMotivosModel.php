@@ -17,15 +17,4 @@ class CtrlAcreditacionesMotivosModel extends Model
 
     protected $returnType = 'object';
     protected $useTimestamps = false;
-
-    /**
-     * Registra un motivo de fallo para un intento fallido.
-     *
-     * @param array $datos
-     * @return int|false
-     */
-    public function registrarMotivo(array $datos)
-    {
-        return $this->insert($datos);
-    }
 }
