@@ -78,6 +78,10 @@ user_guide_src/cilexer/pycilexer.egg-info/*
 # Test Files
 #-------------------------
 tests/coverage*
+/node_modules/
+/playwright-report/
+/playwright/.cache/
+/test-results/
 
 # Don't save phpunit under version control.
 phpunit
