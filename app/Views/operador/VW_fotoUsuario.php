@@ -14,16 +14,8 @@
         <div class="proceso-resumen">
             <span class="proceso-etiqueta">Registro o cambio de foto</span>
             <h1 id="titulo-proceso" class="ui-title">Registro facial</h1>
-            <p class="ui-description">Capture y guarde una nueva fotografía de referencia.</p>
         </div>
     </section>
-
-    <ol class="proceso-etapas" aria-label="Etapas del registro facial">
-        <li><span>1</span> Preparación</li>
-        <li><span>2</span> Captura</li>
-        <li><span>3</span> Confirmación</li>
-        <li><span>4</span> Guardado</li>
-    </ol>
 
     <div class="camera-grid">
 
@@ -59,7 +51,7 @@
 
         <div>
             <div class="ui-panel camera-panel camera-profile">
-                <h2 class="ui-section-title card-titulo"><i class="fa-solid fa-address-card" aria-hidden="true"></i> Ⅰ. Datos de la persona trabajadora</h2>
+                <h2 class="ui-section-title card-titulo"><i class="fa-solid fa-address-card" aria-hidden="true"></i> Ⅰ. Datos del trabajador</h2>
                 <?php
                 $userId = $userId ?? null;
                 $fotoPath = FCPATH . 'uploads/fotos/' . $userId . '.png';
@@ -98,6 +90,13 @@
         <div>
             <div class="ui-panel camera-panel camera-guide">
                 <h2 class="ui-section-title card-titulo"><i class="fa-solid fa-camera-retro" aria-hidden="true"></i> Ⅱ. Requisitos de la fotografía</h2>
+                <p class="ui-description">Capture y guarde una nueva fotografía de referencia.</p>
+                <ol class="proceso-etapas" aria-label="Etapas del registro facial">
+                    <li><span>1</span> Preparación</li>
+                    <li><span>2</span> Captura</li>
+                    <li><span>3</span> Confirmación</li>
+                    <li><span>4</span> Guardado</li>
+                </ol>
                 <ul class="camera-list">
                     <li><span class="paso-numero">1.</span> <strong>Prepare a la persona trabajadora:</strong> Detrás de ella debe haber una <strong>superficie de color blanco,</strong> ya sea, un panel, biombo, mampara, telón, lona, cortina, sábana, o pared. De no ser posible colocar alguno de estos objetos de color blanco, es <strong>requisito mínimanente un fondo de color claro.</strong><br>Asegúrese de que se quite lentes de sol, lentes de graduación, gorra, cubrebocas y cualquier objeto que cubra su rostro. El cabello debe estar recogido, con todo el rostro visible, de frente a barbilla.</li>
                     <li><span class="paso-numero">2.</span> <strong>Iluminación:</strong> Recuerde <strong>encender el aro de luz</strong> para una iluminación uniforme, sin sombras en la cara. Evite que la luz directa de una ventana quede detrás de la persona.</li>

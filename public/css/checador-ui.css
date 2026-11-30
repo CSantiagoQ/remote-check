@@ -1,6 +1,8 @@
+@import url("button-press.css");
+
 :root {
     /* Shared dark UI palette */
-    --ui-canvas: #0c100e;
+    --ui-canvas: #040506;
     --ui-surface: #171d19;
     --ui-ink: #edf4ef;
     --ui-muted: #a9b8ae;
@@ -110,13 +112,18 @@
     display: grid;
     flex: none;
     place-items: center;
+    box-sizing: border-box;
     width: 2.5rem;
     height: 2.5rem;
+    border: 1px solid #262728;
     border-radius: var(--ui-radius);
-    background: var(--ui-accent-soft);
-    color: var(--ui-accent);
-    font-size: 0.875rem;
-    letter-spacing: 0.04em;
+    background: #151617;
+    color: #ff6363;
+}
+
+.ui-brand-mark svg {
+    width: 1.25rem;
+    height: 1.25rem;
 }
 
 .ui-logout {
@@ -325,7 +332,285 @@
     min-width: 0;
 }
 
-/* Inicio */
+.worker-welcome {
+    width: min(100%, 76rem);
+    margin-inline: auto;
+    gap: 0;
+}
+
+.worker-welcome__hero {
+    display: grid;
+    align-items: center;
+    gap: clamp(1.5rem, 5vw, 4.5rem);
+    margin-block-start: clamp(0.5rem, 3vw, 2.5rem);
+}
+
+.worker-welcome__title {
+    max-width: 13ch;
+    margin: 0;
+    font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    font-size: clamp(2.75rem, 6vw, 4.75rem);
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+}
+
+.worker-welcome__greeting {
+    margin: 0.875rem 0 0;
+    font-weight: 600;
+}
+
+.worker-welcome__description {
+    max-width: 36ch;
+    margin: 0.5rem 0 1.25rem;
+    color: var(--ui-muted);
+    font-size: 1.0625rem;
+}
+
+.worker-welcome__start {
+    min-height: 3rem;
+    padding: 0.625rem 1rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background-color: rgb(255 255 255 / 81.5%);
+    color: #121314;
+    font-weight: 600;
+    line-height: 1.3;
+    touch-action: manipulation;
+}
+
+.worker-welcome__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.625rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    color: var(--ui-muted);
+    font-size: 0.875rem;
+    list-style: none;
+}
+
+.worker-welcome__facts li + li {
+    padding-inline-start: 0.625rem;
+    border-inline-start: 1px solid var(--ui-control-border);
+}
+
+.worker-welcome__frame {
+    --worker-frame-ink: #f4f4f6;
+    --worker-frame-muted: #b0b0b2;
+    --worker-frame-border: #262728;
+    --worker-frame-glow: #2c171a;
+    --worker-frame-edge: #0c0d0e;
+    --worker-frame-guide: #ff6363;
+
+    width: min(100%, 34rem);
+    min-width: 0;
+    padding: 0.6875rem 0.6875rem 0;
+    border: 1px solid var(--worker-frame-border);
+    border-radius: 1.5rem;
+    background: #151617;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 6%);
+    color: var(--worker-frame-ink);
+}
+
+.worker-welcome__frame[data-scene="centered"] {
+    --worker-frame-glow: #0d3d2a;
+    --worker-frame-guide: #5fc992;
+}
+
+.worker-welcome__illustration {
+    overflow: hidden;
+    border: 1px solid var(--worker-frame-border);
+    border-radius: 1rem;
+}
+
+.worker-welcome__illustration svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.worker-welcome__face {
+    transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.worker-welcome__frame[data-scene="off-center"] .worker-welcome__face {
+    transform: translateX(68px);
+}
+
+.worker-welcome__controls {
+    padding: 0.875rem 0.5rem;
+}
+
+.worker-welcome__frame-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+}
+
+.worker-welcome__frame-heading h2,
+.worker-welcome__guide h3 {
+    margin: 0;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 650;
+}
+
+.worker-welcome__frame-heading span,
+.worker-welcome__hint,
+.worker-welcome__help p {
+    font-size: 0.875rem;
+}
+
+.worker-welcome__frame-heading span,
+.worker-welcome__hint {
+    color: var(--worker-frame-muted);
+}
+
+.worker-welcome__choices:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-block-start: 0.75rem;
+}
+
+.worker-welcome__choices button {
+    min-height: 3rem;
+    padding: 0.5rem 0.875rem;
+    border: 1px solid #8e8e90;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font: 600 0.875rem/1.3 var(--ui-font);
+    touch-action: manipulation;
+}
+
+.worker-welcome__choices button[aria-pressed="true"] {
+    border-color: var(--worker-frame-guide);
+    background: var(--worker-frame-guide);
+    color: var(--ui-canvas);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .worker-welcome__start:hover {
+        background-color: #fff;
+    }
+
+    .worker-welcome__choices button[aria-pressed="false"]:hover {
+        background: var(--worker-frame-border);
+    }
+}
+
+.worker-welcome summary:focus-visible {
+    outline: 2px solid var(--ui-accent);
+    outline-offset: 3px;
+}
+
+.worker-welcome :is(.worker-welcome__start, .worker-welcome__choices button):focus-visible {
+    outline: 2px solid #55b3ff;
+    outline-offset: 3px;
+}
+
+.worker-welcome__hint {
+    margin: 0.625rem 0 0;
+}
+
+.worker-welcome__guide,
+.worker-welcome__help {
+    border-block-start: 1px solid var(--ui-border);
+}
+
+.worker-welcome__guide {
+    margin-block-start: clamp(2.5rem, 6vw, 4.5rem);
+    padding-block-start: 1.5rem;
+}
+
+.worker-welcome__guide h2 {
+    margin: 0;
+    font-family: inherit;
+    font-size: clamp(1.5rem, 3vw, 1.875rem);
+    font-weight: 650;
+}
+
+.worker-welcome__guide > ol {
+    display: grid;
+    gap: 1rem;
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: inside decimal-leading-zero;
+}
+
+.worker-welcome__guide > ol > li {
+    min-width: 0;
+    padding: 1.125rem;
+    border: 1px solid var(--ui-border);
+    border-radius: 1rem;
+}
+
+.worker-welcome__guide > ol > li::marker,
+.worker-welcome__guide ul {
+    color: var(--ui-muted);
+}
+
+.worker-welcome__guide h3 {
+    display: inline;
+    margin-inline-start: 0.375rem;
+}
+
+.worker-welcome__guide ul {
+    margin: 0.625rem 0 0;
+    padding-inline-start: 1.25rem;
+}
+
+.worker-welcome__guide ul li + li {
+    margin-block-start: 0.5rem;
+}
+
+.worker-welcome__help {
+    margin-block-start: 1.5rem;
+}
+
+.worker-welcome__help summary {
+    min-height: 3rem;
+    padding-block: 0.6875rem;
+    cursor: pointer;
+    font-weight: 600;
+    touch-action: manipulation;
+}
+
+.worker-welcome__help p {
+    max-width: 65ch;
+    margin: 0 0 0.625rem;
+    color: var(--ui-muted);
+}
+
+@media (min-width: 44rem) {
+    .worker-welcome__hero {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .worker-welcome__frame {
+        justify-self: end;
+    }
+}
+
+@media (min-width: 55rem) {
+    .worker-welcome__guide > ol {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .worker-welcome__face {
+        transition: none;
+    }
+}
+
+/* Inicio compartido y del operador */
 .welcome-name {
     color: var(--ui-accent);
     overflow-wrap: anywhere;
@@ -710,6 +995,18 @@
 }
 
 /* Camera pages. Keep capture geometry and script hooks unchanged. */
+.camera-operator {
+    --camera-space-reserved: 22rem;
+}
+
+.camera-self-service:has(> .camara-card) {
+    --camera-space-reserved: 19rem;
+}
+
+.remote-shell.camera-page:has(> .camara-card) {
+    --camera-space-reserved: 17rem;
+}
+
 .camera-panel,
 .camera-operator .proceso-encabezado {
     min-width: 0;
@@ -846,6 +1143,7 @@
 }
 
 .camera-profile .foto-ayuda,
+.camera-guide .ui-description,
 .camera-page .liveness-status {
     margin: 0;
     color: var(--ui-muted);
@@ -897,6 +1195,10 @@
     overflow-wrap: anywhere;
 }
 
+.camara-card .camera-start {
+    min-height: max(44px, 2.75rem);
+}
+
 .camera-start:disabled {
     background: var(--ui-border);
     color: var(--ui-muted);
@@ -939,6 +1241,87 @@
 .camera-self-service {
     width: min(100%, 34rem);
     margin-inline: auto;
+}
+
+@media (max-width: 43.99rem) {
+    .camera-operator {
+        --camera-space-reserved: 23.5rem;
+    }
+
+    /* The longer self-service navigation wraps on narrow screens. */
+    .camera-self-service:has(> .camara-card) {
+        --camera-space-reserved: 24rem;
+    }
+}
+
+@media (max-height: 54rem) {
+    .checador-app:has(.camera-operator, .camera-self-service > .camara-card) .checador-content,
+    .checador-remote:has(.remote-shell.camera-page > .camara-card) {
+        padding-block: 0.75rem;
+    }
+
+    :is(.camera-operator, .camera-page:has(> .camara-card)) {
+        gap: 0.75rem;
+    }
+
+    :is(.camera-operator, .camera-page:has(> .camara-card)) .ui-title {
+        font-size: 1.5rem;
+    }
+
+    .camera-page:has(> .camara-card) > header .ui-description {
+        margin-top: 0.25rem;
+    }
+
+    .camera-operator .proceso-encabezado {
+        gap: 0.625rem;
+        padding: 0.75rem;
+    }
+
+    .camera-operator .proceso-icono {
+        width: 2.25rem;
+        height: 2.25rem;
+    }
+
+    .camera-page .camara-card {
+        padding: 0.75rem;
+    }
+
+    .camera-page .camara-card .camera-status {
+        margin-bottom: 0.5rem;
+        padding-block: 0.375rem;
+        font-size: 1rem;
+    }
+}
+
+@media (max-width: 43.99rem) and (max-height: 54rem) {
+    .checador-app:has(.camera-operator, .camera-self-service > .camara-card) .ui-header-bar {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 0.5rem;
+    }
+
+    .checador-app:has(.camera-operator, .camera-self-service > .camara-card) .ui-header-bar .ui-brand {
+        gap: 0.5rem;
+        overflow-wrap: anywhere;
+    }
+
+    .checador-app:has(.camera-operator, .camera-self-service > .camara-card) .ui-header-bar .ui-brand-mark {
+        width: 2rem;
+        height: 2rem;
+    }
+
+    .checador-app:has(.camera-operator, .camera-self-service > .camara-card) .ui-logout,
+    .checador-app:has(.camera-operator) .ui-nav-links a {
+        padding-inline: 0.375rem;
+    }
+
+    .checador-app:has(.camera-operator) .ui-nav-links a {
+        flex: 0 1 auto;
+    }
+
+    .camera-operator .proceso-icono {
+        display: none;
+    }
 }
 
 .liveness-panel .camera-start {

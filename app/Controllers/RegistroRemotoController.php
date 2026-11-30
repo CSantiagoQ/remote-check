@@ -45,7 +45,7 @@ class RegistroRemotoController extends BaseController
         $userModel = new UsuarioModel();
         $user = $userModel->find($registroToken->id_usuario);
         if (!$user) {
-            return view('user/registro_Remoto/VW_error', ['mensaje' => 'No se encontró el registro de la persona trabajadora.']);
+            return view('user/registro_Remoto/VW_error', ['mensaje' => 'No se encontró el registro del trabajador.']);
         }
 
         // Verificar si ya está verificado en el periodo actual
@@ -176,7 +176,7 @@ class RegistroRemotoController extends BaseController
         $userModel = new UsuarioModel();
         $user = $userModel->find($registroToken->id_usuario);
         if (!$user) {
-            return $this->response->setJSON(['success' => false, 'message' => 'No se encontró el registro de la persona trabajadora.']);
+            return $this->response->setJSON(['success' => false, 'message' => 'No se encontró el registro del trabajador.']);
         }
 
         $confModel = new ConfAcreditacionesModel();
@@ -351,7 +351,7 @@ class RegistroRemotoController extends BaseController
         $userModel = new UsuarioModel();
         $user = $userModel->find($registroToken->id_usuario);
         if (!$user) {
-            return view('user/registro_Remoto/VW_error', ['mensaje' => 'No se encontró el registro de la persona trabajadora.']);
+            return view('user/registro_Remoto/VW_error', ['mensaje' => 'No se encontró el registro del trabajador.']);
         }
 
         $confModel = new ConfAcreditacionesModel();

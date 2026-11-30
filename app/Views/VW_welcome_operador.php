@@ -1,65 +1,58 @@
 <?= $this->extend('plantilla/VW_menu') ?>
 <?= $this->section('content') ?>
 
-<section class="welcome-page">
+<section class="welcome-page worker-welcome">
     <?php if (session()->get('logged_in') && in_array(session()->get('rol'), ['OPERADOR', 'ADMIN'])): ?>
-        <header>
-            <h1 class="ui-title">Bienvenido, <span class="welcome-name"><?= esc(session()->get('nombre')) ?></span></h1>
-            <p class="ui-description">Siga estas instrucciones para usar la cámara en los procesos de <strong>registro de foto y verificación facial</strong> del personal.</p>
-        </header>
+        <div class="worker-welcome__hero">
+            <header class="worker-welcome__intro">
+                <h1 class="worker-welcome__title">Registro y verificación</h1>
+                <p class="worker-welcome__greeting">Bienvenido, <span class="welcome-name"><?= esc(session()->get('nombre')) ?></span></p>
+                <p class="worker-welcome__description">Prepare la cámara para registrar o cambiar la foto del personal, o para realizar una verificación facial.</p>
+                <a href="<?= base_url('listado-personal') ?>" class="welcome-action worker-welcome__start">Gestionar personal</a>
+                <ul class="worker-welcome__facts" role="list">
+                    <li>Menos de 1 minuto por persona</li>
+                    <li>Hasta 3 intentos de verificación</li>
+                </ul>
+            </header>
 
-        <section class="welcome-guide" aria-labelledby="welcome-guide-title">
-            <h2 class="ui-section-title" id="welcome-guide-title">Instrucciones paso a paso</h2>
-            <ol class="welcome-steps" role="list">
-                <li class="ui-panel welcome-step">
-                    <span class="welcome-step-number" aria-hidden="true">01</span>
-                    <div>
-                        <h3 class="ui-section-title">Preparación</h3>
-                        <ul class="welcome-instructions">
-                            <li><strong>Pida a la persona trabajadora que se siente.</strong> Detrás debe haber una <strong>superficie de color blanco, ya sea, un panel, biombo, mampara, telón, lona, cortina, sábana, o pared.</strong> De no ser posible colocar alguno de estos objetos de color blanco, es requisito mínimanente un fondo de color claro.</li>
-                            <li><strong>Pídale que se retire lentes de sol, lentes de graduación, gorras, cubrebocas, bufandas o cualquier cosa que tape su cara</strong>. Debe verse completamente su rostro, desde la frente hasta la barbilla.</li>
-                            <li>Si tiene el <strong>cabello suelto, indíquele que se lo recoja hacia atrás</strong> para que no cubra los ojos ni las cejas.</li>
-                        </ul>
-                    </div>
+            <?= $this->include('plantilla/VW_framing_demo') ?>
+        </div>
+
+        <section class="worker-welcome__guide" aria-labelledby="operator-welcome-guide-title">
+            <h2 id="operator-welcome-guide-title">Instrucciones paso a paso</h2>
+            <ol>
+                <li>
+                    <h3>Preparación</h3>
+                    <ul>
+                        <li>Pida a la persona trabajadora que se siente con un fondo blanco detrás, como una pared o una mampara. Si no hay un fondo blanco, use uno claro.</li>
+                        <li>Pídale que se retire lentes, gorras, cubrebocas y cualquier otro objeto que cubra su cara. El rostro debe verse de la frente a la barbilla.</li>
+                        <li>Si el cabello le cubre los ojos o las cejas, pídale que se lo recoja.</li>
+                    </ul>
                 </li>
-                <li class="ui-panel welcome-step">
-                    <span class="welcome-step-number" aria-hidden="true">02</span>
-                    <div>
-                        <h3 class="ui-section-title">Active la cámara</h3>
-                        <ul class="welcome-instructions">
-                            <li>Cuando todo lo anterior esté listo, <strong>haga click en el botón verde</strong> que dice "INICIAR".</li>
-                            <li>La computadora le preguntará: <em>"¿Permitir que esta página use su cámara?"</em>. Debe <strong>elegir "Permitir" o "Sí"</strong>. Si elige "Bloquear", no podrá continuar.</li>
-                            <li>En este punto se prenderá la cámara, deberá <strong>centrar el rostro de la persona trabajadora</strong> dentro del <strong>óvalo hasta que este se ilumine de color verde</strong>.</li>
-                            <li><strong>Solo debe verse en pantalla el rostro de la persona trabajadora.</strong></li>
-                        </ul>
-                    </div>
+                <li>
+                    <h3>Active la cámara</h3>
+                    <ul>
+                        <li>En la pantalla de captura, haga clic en el botón verde «INICIAR». Cuando el navegador solicite acceso a la cámara, seleccione «Permitir» o «Sí» para continuar.</li>
+                        <li>Centre el rostro del trabajador dentro del óvalo hasta que se ilumine en verde. No debe verse ningún otro rostro en la imagen.</li>
+                    </ul>
                 </li>
-                <li class="ui-panel welcome-step">
-                    <span class="welcome-step-number" aria-hidden="true">03</span>
-                    <div>
-                        <h3 class="ui-section-title">Guíe a la persona trabajadora</h3>
-                        <ul class="welcome-instructions">
-                            <li>Usted puede mover la cámara lentamente y con calma para <strong>mantener el rostro de la persona dentro del óvalo hasta que este se ilumine de color verde.</strong></li>
-                            <li>En la parte superior de la cámara aparecerán <strong>indicaciones en letra grande.</strong> Pídale que las siga. Por ejemplo: <em>"Acérquese", "Aléjese", "Mantente Quieto".</em></li>
-                            <li>Indíquele que realice los movimientos <strong>despacio y con calma</strong>. Además, que mantenga los ojos abiertos y mire directamente a la cámara.</li>
-                            <li>Cuando todas las indicaciones se cumplan, el <strong>sistema lo verificará o registrará automáticamente.</strong> En caso de Registro, usted tendrá que confirmar que la foto fue tomada correctamente, si no fue así, puede volver a intentarlo.</li>
-                        </ul>
-                    </div>
+                <li>
+                    <h3>Guíe a la persona trabajadora</h3>
+                    <ul>
+                        <li>Si necesita ajustar la cámara, muévala despacio para mantener el rostro dentro del óvalo.</li>
+                        <li>Pídale que mire a la cámara con los ojos abiertos y siga con calma las indicaciones en pantalla, como acercarse, alejarse o quedarse quieta.</li>
+                        <li>La verificación o el registro comienza automáticamente al cumplirse las indicaciones. Si está registrando una foto, confirme que se tomó correctamente o vuelva a intentarlo.</li>
+                    </ul>
                 </li>
             </ol>
         </section>
 
-        <aside class="ui-panel welcome-note" aria-label="Información importante">
-            <p>
-                <strong>Duración total de procesos de verificación y registro:</strong> Menos de 1 minuto por persona.<br>
-                <strong>Si se equivoca o falla:</strong> Usted posee hasta 3 intentos para verificar a una persona. Para registros o cambios de foto no existen límites de intento.<br>
-            </p>
-        </aside>
-
-        <div class="welcome-actions">
-            <p class="ui-description">Si tiene dudas o preguntas, pida ayuda al área de sistemas.</p>
-            <a href="<?= base_url('listado-personal') ?>" class="ui-primary-button welcome-action">Gestionar personal</a>
-        </div>
+        <details class="worker-welcome__help">
+            <summary>Ayuda y límites de intentos</summary>
+            <p>Tiene hasta 3 intentos para verificar a cada persona. No hay límite de intentos para registrar o cambiar la foto.</p>
+            <p>Si tiene dudas, pida ayuda al área de sistemas.</p>
+        </details>
+        <script src="<?= base_url('js/workerWelcome.js') ?>" defer></script>
     <?php else: ?>
         <div class="welcome-actions">
             <a href="<?= base_url('login') ?>" class="ui-primary-button welcome-action">Iniciar sesión</a>

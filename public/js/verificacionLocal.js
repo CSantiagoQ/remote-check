@@ -89,7 +89,7 @@ async function iniciar() {
                 <ul style="padding-left: 15px; margin: 0;">
                     <li style="margin-bottom: 8px;"><strong>Entorno:</strong> Ubique a la persona trabajadora en un lugar bien iluminado, sin sombras en el rostro y con un fondo uniforme de color blanco o claro.</li>
                     <li style="margin-bottom: 8px;"><strong>Preparación:</strong> Pídale que se retire lentes, sombreros, gorras y cualquier objeto que obstruya su rostro. Además, como requisito que se recoja el cabello hacia atrás para dejar la cara totalmente despejada.</li>
-                    <li style="margin-bottom: 8px;"><strong>Posicionamiento:</strong> Centre el rostro de la persona trabajadora dentro del óvalo en pantalla hasta que este se ilumine en color verde.</li>
+                    <li style="margin-bottom: 8px;"><strong>Posicionamiento:</strong> Centre el rostro del trabajador dentro del óvalo en pantalla hasta que este se ilumine en color verde.</li>
                     <li><strong>Captura:</strong> Pídale que realice los movimientos indicados de forma pausada y lenta.</li>
                 </ul>
             </div>

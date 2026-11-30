@@ -12,7 +12,7 @@
 <body class="checador-remote">
     <main class="remote-shell">
         <div class="ui-brand">
-            <span class="ui-brand-mark" aria-hidden="true">CR</span>
+            <?= $this->include('plantilla/VW_brand_mark') ?>
             Checador remoto
         </div>
         <section class="ui-panel remote-panel" aria-labelledby="remote-title">

@@ -24,7 +24,7 @@ class NombreUsuarioController extends BaseController
 
         if (!$user) {
             return $this->response
-                ->setJSON(['success' => false, 'message' => 'No se encontró el registro de la persona trabajadora.']);
+                ->setJSON(['success' => false, 'message' => 'No se encontró el registro trabajador.']);
         }
 
         return $this->response->setJSON([

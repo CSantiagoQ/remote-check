@@ -1,0 +1,30 @@
+@media (prefers-reduced-motion: no-preference) {
+  :is(
+      button,
+      input:is(
+        [type="button"],
+        [type="submit"],
+        [type="reset"],
+        [type="image"]
+      ),
+      [role="button"],
+      a:is(
+        .welcome-action,
+        .ui-primary-button,
+        .ui-primary-action,
+        .w3-button,
+        .w3-btn,
+        .icon-btn,
+        .dt-button,
+        .dt-paging-button
+      )
+    ):active:not(
+      :disabled,
+      [disabled],
+      [aria-disabled="true"],
+      .disabled,
+      .w3-disabled
+    ) {
+    scale: 0.97;
+  }
+}

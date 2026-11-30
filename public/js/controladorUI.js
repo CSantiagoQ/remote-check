@@ -154,15 +154,19 @@ export function crearControladorBarraProgreso(barraCargaContainer, barraCarga, s
 }
 
 // ----------------------------------------------------------
-// Actualizar color del óvalo
+// Actualizar el óvalo y el fondo exterior según el encuadre
 // ----------------------------------------------------------
 export function actualizarUI(estado, mascaraOvalo) {
+    if (mascaraOvalo.dataset.estadoEncuadre !== estado) {
+        mascaraOvalo.dataset.estadoEncuadre = estado;
+    }
+
     if (estado === 'verde') {
-        mascaraOvalo.style.setProperty('--color', 'lime');
+        mascaraOvalo.style.setProperty('--color', '#5fc992');
     } else if (estado === 'amarillo') {
         mascaraOvalo.style.setProperty('--color', 'yellow');
     } else {
-        mascaraOvalo.style.setProperty('--color', 'red');
+        mascaraOvalo.style.setProperty('--color', '#ff6363');
     }
     return estado;
 }

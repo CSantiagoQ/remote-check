@@ -172,7 +172,7 @@ class AprobacionesController extends BaseController
         $usuarioModel = new UsuarioModel();
         $user = $usuarioModel->find($solicitud->id_usuario);
         if (!$user) {
-            return $this->response->setJSON(['success' => false, 'message' => 'No se encontró el registro de la persona trabajadora.']);
+            return $this->response->setJSON(['success' => false, 'message' => 'No se encontró el registro del trabajador.']);
         }
 
         $confModel = new ConfAcreditacionesModel();

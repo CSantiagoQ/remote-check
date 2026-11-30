@@ -14,16 +14,8 @@
         <div class="proceso-resumen">
             <span class="proceso-etiqueta">Verificación presencial</span>
             <h1 id="titulo-proceso" class="ui-title">Verificación de identidad</h1>
-            <p class="ui-description">Compare el rostro de la persona trabajadora con su fotografía registrada.</p>
         </div>
     </section>
-
-    <ol class="proceso-etapas" aria-label="Etapas de la verificación">
-        <li><span>1</span> Preparación</li>
-        <li><span>2</span> Captura</li>
-        <li><span>3</span> Comparación</li>
-        <li><span>4</span> Resultado</li>
-    </ol>
 
     <div class="camera-grid">
 
@@ -96,6 +88,13 @@
         <div>
             <div class="ui-panel camera-panel camera-guide">
                 <h2 class="ui-section-title card-titulo"><i class="fa-solid fa-list-check" aria-hidden="true"></i> Ⅱ. Instrucciones de verificación</h2>
+                <p class="ui-description">Compare el rostro del trabajador con su fotografía registrada.</p>
+                <ol class="proceso-etapas" aria-label="Etapas de la verificación">
+                    <li><span>1</span> Preparación</li>
+                    <li><span>2</span> Captura</li>
+                    <li><span>3</span> Comparación</li>
+                    <li><span>4</span> Resultado</li>
+                </ol>
                 <ul class="camera-list">
                     <li><span class="paso-numero">1.</span> <strong>Prepare a la persona trabajadora:</strong> Detrás de ella debe haber una <strong>superficie de color blanco,</strong> ya sea, un panel, biombo, mampara, telón, lona, cortina, sábana, o pared. De no ser posible colocar alguno de estos objetos de color blanco, es <strong>requisito mínimanente un fondo de color claro.</strong><br>Asegúrese de que se quite lentes de sol, lentes de graduación, gorra, cubrebocas y cualquier objeto que cubra su rostro. El cabello debe estar recogido, con todo el rostro visible, de frente a barbilla.</li>
                     <li><span class="paso-numero">2.</span> <strong>Iluminación:</strong> Recuerde <strong>encender el aro de luz</strong> para una iluminación uniforme, sin sombras en la cara. Evite que la luz directa de una ventana quede detrás de la persona.</li>

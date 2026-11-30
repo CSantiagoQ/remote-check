@@ -21,7 +21,7 @@ class GenerarLinkController extends BaseController
         if (!$user) {
             return $this->response->setJSON([
                 'success' => false,
-                'message' => 'No se encontró el registro de la persona trabajadora.'
+                'message' => 'No se encontró el registro del trabajador.'
             ]);
         }
 
