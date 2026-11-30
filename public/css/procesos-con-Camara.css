@@ -58,20 +58,21 @@
   );
   background: radial-gradient(
     ellipse at 50% 44%,
-    var(--brillo-ovalo, #2c171a) 40%,
+    var(--brillo-ovalo, #752e3a) 40%,
     #0c0d0e 85%
   );
-  opacity: 0.6;
+  opacity: 0.4;
   -webkit-mask-image: var(--recorte-ovalo);
   mask-image: var(--recorte-ovalo);
 }
 
 .mascaraOvalo[data-estado-encuadre="verde"]::before {
   --brillo-ovalo: #0d3d2a;
+  opacity: 0.6;
 }
 
 .mascaraOvalo[data-estado-encuadre="amarillo"]::before {
-  background: #000;
+  --brillo-ovalo: #78652c;
 }
 
 .mascaraOvalo::after {
