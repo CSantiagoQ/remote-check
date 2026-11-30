@@ -107,6 +107,7 @@
         'csrfHash' => csrf_hash(),
         'currentUserId' => session()->get('id_usuario'),
         'BASE_URL' => base_url(),
+        'mensajeServicioFacialNoDisponible' => \App\Libraries\RekognitionFactory::MENSAJE_SERVICIO_NO_DISPONIBLE,
     ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>
 </script>
 <script src="<?= base_url('js/pageConfig.js') ?>"></script>

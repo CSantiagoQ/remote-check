@@ -278,13 +278,13 @@ async function enviarFoto() {
                 window.location.href = BASE_URL + 'registro-remoto/' + TOKEN;
             });
         } else {
-            // Fallo en validación de calidad
+            const falloServicio = data.razon === 'aws';
             intentoActual++;
             if (intentoActual > MAX_INTENTOS) {
-                bloquearRegistro();
+                bloquearRegistro(falloServicio ? data.message : undefined);
             } else {
                 Swal.fire({
-                    title: 'Registro Fallido',
+                    title: falloServicio ? 'Servicio no disponible' : 'Registro Fallido',
                     text: data.message || 'La imagen no cumple los requisitos.',
                     icon: 'error',
                     confirmButtonText: "Reintentar"
@@ -327,7 +327,7 @@ function finalizarCaptura() {
     video.pause();
 }
 
-function bloquearRegistro() {
+function bloquearRegistro(mensajeServicio) {
     toast.ocultar();
     verificacionEnCurso = true;
     barraProgreso.reiniciar();
@@ -342,7 +342,7 @@ function bloquearRegistro() {
 
     Swal.fire({
         title: 'Límite de Intentos Alcanzado',
-        html: `Ha agotado los intentos disponibles para este registro.`,
+        text: mensajeServicio || 'Ha agotado los intentos disponibles para este registro.',
         icon: 'error'
     });
 }

@@ -6,6 +6,8 @@ use Aws\Rekognition\RekognitionClient;
 
 class RekognitionFactory
 {
+    public const MENSAJE_SERVICIO_NO_DISPONIBLE = 'No se pudo validar la fotografía porque el servicio de verificación facial no está disponible. Intente nuevamente o contacte al administrador.';
+
     public static function crearCliente(): RekognitionClient
     {
         return new RekognitionClient([

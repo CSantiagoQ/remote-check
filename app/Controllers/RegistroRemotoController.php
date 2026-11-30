@@ -248,6 +248,7 @@ class RegistroRemotoController extends BaseController
                 return $this->response->setJSON([
                     'success' => false,
                     'message' => $validacionRostro['message'],
+                    'razon' => $validacionRostro['reason'],
                     'intentosRestantes' => $intentosRestantes,
                 ]);
             }

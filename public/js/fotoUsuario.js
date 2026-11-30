@@ -293,12 +293,7 @@ async function validarCalidadImagen(imagenDataURL, usuarioId) {
             usuario_id: usuarioId
         })
     });
-    if (!respuesta.ok) {
-        throw new Error(`Error HTTP ${respuesta.status} al validar la fotografía.`);
-    }
-    const data = await respuesta.json();
-    if (data.csrf_token) window.csrfHash = data.csrf_token;
-    return data;
+    return leerRespuestaRegistro(respuesta, 'No fue posible validar la fotografía. Intente más tarde o contacte al administrador.');
 }
 
 async function mostrarFotoCapturada(imagenDataURL, tokenValidacion) {
@@ -361,8 +356,29 @@ async function enviarImagenParaProcesar(imagenDataURL, usuarioId, tokenValidacio
             token_validacion: tokenValidacion
         })
     });
-    const data = await respuesta.json();
-    if (data.csrf_token) window.csrfHash = data.csrf_token;
+    return leerRespuestaRegistro(respuesta, 'No fue posible guardar la fotografía. Intente más tarde o contacte al administrador.');
+}
+
+async function leerRespuestaRegistro(respuesta, mensajeError) {
+    if (!respuesta.ok) {
+        const mensajesAcceso = {
+            401: 'Debe iniciar sesión nuevamente.',
+            403: 'No tiene permiso para realizar esta acción.'
+        };
+        return { success: false, message: mensajesAcceso[respuesta.status] || mensajeError };
+    }
+
+    const data = await respuesta.json().catch(() => null);
+    if (typeof data?.success !== 'boolean') {
+        return { success: false, message: mensajeError };
+    }
+
+    if (typeof data.csrf_token === 'string' && data.csrf_token) {
+        window.csrfHash = data.csrf_token;
+    }
+    if (!data.success && typeof data.message !== 'string') {
+        return { ...data, message: mensajeError };
+    }
     return data;
 }
 

@@ -33,7 +33,7 @@ class ValidacionRostro
             return [
                 'success' => false,
                 'reason'  => 'aws',
-                'message' => 'Error al analizar la imagen.',
+                'message' => RekognitionFactory::MENSAJE_SERVICIO_NO_DISPONIBLE,
             ];
         }
 

@@ -352,6 +352,16 @@ async function verificarIdentidad() {
                     window.location.href = BASE_URL + 'listado-personal';
                 }
             });
+        } else if (data.razon === 'aws') {
+            await Swal.fire({
+                title: 'Servicio no disponible',
+                text: data.message,
+                icon: 'error',
+                confirmButtonText: 'Reintentar'
+            });
+            verificacionEnCurso = false;
+            barraProgreso.reiniciar();
+            toast.mostrar(`${intentoActual} de ${maxIntentos}`);
         } else {
             const quedanIntentos = intentoActual < maxIntentos;
             const mensajeCompleto = `Se recomienda <strong>actualizar la foto de referencia</strong>, ya que la imagen actual podría tener defectos.<br><br>${data.message || 'No se pudo verificar la identidad.'}`;

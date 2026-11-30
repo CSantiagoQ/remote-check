@@ -173,10 +173,14 @@ class RekognitionController extends BaseController
                 ]);
             }
 
-            return $this->response->setJSON([
+            $respuesta = [
                 'success' => false,
-                'message' => $resultado['message']
-            ]);
+                'message' => $resultado['message'],
+            ];
+            if (isset($resultado['razon'])) {
+                $respuesta['razon'] = $resultado['razon'];
+            }
+            return $this->response->setJSON($respuesta);
         } catch (\Throwable $e) {
             log_message('error', 'Excepción en verificación: ' . $e->getMessage() . ' en ' . $e->getFile() . ':' . $e->getLine());
             return $this->response->setJSON([
@@ -216,11 +220,12 @@ class RekognitionController extends BaseController
         //
         $validacionRostro = ValidacionRostro::detectarYValidar($this->rekognition, $imagenCapturada, 60, 'captura');
         if (!$validacionRostro['success']) {
-            $motivo = $validacionRostro['reason'] === 'no_face' ? 'No hay rostros en la imagen' : $validacionRostro['message'];
-            if ($validacionRostro['reason'] !== 'aws') {
-                $this->registrarIntentoFallido($targetId, $periodoActivo, $motivo, $operarioId);
+            if ($validacionRostro['reason'] === 'aws') {
+                return ['success' => false, 'razon' => 'aws', 'message' => $validacionRostro['message']];
             }
-            return ['success' => false, 'message' => $validacionRostro['reason'] === 'aws' ? 'Error al analizar la imagen capturada.' : $validacionRostro['message']];
+            $motivo = $validacionRostro['reason'] === 'no_face' ? 'No hay rostros en la imagen' : $validacionRostro['message'];
+            $this->registrarIntentoFallido($targetId, $periodoActivo, $motivo, $operarioId);
+            return ['success' => false, 'message' => $validacionRostro['message']];
         }
 
         $faceDetail = $validacionRostro['faceDetail'];
@@ -236,7 +241,7 @@ class RekognitionController extends BaseController
             ]);
         } catch (AwsException $e) {
             log_message('error', 'Error AWS compareFaces: ' . $e->getAwsErrorMessage());
-            return ['success' => false, 'message' => 'Error en el servicio de comparación facial.'];
+            return ['success' => false, 'razon' => 'aws', 'message' => RekognitionFactory::MENSAJE_SERVICIO_NO_DISPONIBLE];
         }
 
         // Buscar coincidencia

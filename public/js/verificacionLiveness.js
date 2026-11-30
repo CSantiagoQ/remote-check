@@ -104,7 +104,15 @@ window.addEventListener('message', async (event) => {
         }
     } else if (data.type === 'LIVENESS_ERROR') {
         detenerTemporizador();
-        Swal.fire({ title: 'Error', text: data.payload || 'Error en el detector', icon: 'error' });
+        // El detector incrustado entrega texto, no el código de estado del SDK.
+        const falloServicio = data.payload === 'Problema del servidor. Inténtalo de nuevo más tarde.'
+            || data.payload === 'Invalid region in FaceLivenessDetector or credentials are scoped to the wrong region.'
+            || (typeof data.payload === 'string' && /^The security token included in the request is (invalid|expired)/i.test(data.payload));
+        Swal.fire({
+            title: falloServicio ? 'Servicio no disponible' : 'Error',
+            text: (falloServicio ? window.mensajeServicioFacialNoDisponible : data.payload) || 'Error en el detector',
+            icon: 'error'
+        });
         resetLivenessUI();
     }
 });

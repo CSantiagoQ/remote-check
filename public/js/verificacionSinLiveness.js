@@ -334,6 +334,16 @@ async function verificarIdentidad() {
                     window.open(data.pdf_url, '_blank');
                 }
             });
+        } else if (data.razon === 'aws') {
+            await Swal.fire({
+                title: 'Servicio no disponible',
+                text: data.message,
+                icon: 'error',
+                confirmButtonText: 'Reintentar'
+            });
+            verificacionEnCurso = false;
+            barraProgreso.reiniciar();
+            toast.mostrar(`${intentoActual} de ${maxIntentos}`);
         } else {
             intentoActual++;
             if (intentoActual > maxIntentos) {

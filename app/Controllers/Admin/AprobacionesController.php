@@ -280,7 +280,10 @@ class AprobacionesController extends BaseController
             return $this->response->setJSON(['success' => true, 'message' => 'Foto aprobada correctamente']);
         } catch (AwsException $e) {
             log_message('error', 'Error AWS en aprobación: ' . $e->getAwsErrorMessage());
-            return $this->response->setJSON(['success' => false, 'message' => 'Error al procesar la imagen']);
+            return $this->response->setJSON([
+                'success' => false,
+                'message' => RekognitionFactory::MENSAJE_SERVICIO_NO_DISPONIBLE,
+            ]);
         } catch (\Exception $e) {
             log_message('error', 'Error en aprobación: ' . $e->getMessage());
             return $this->response->setJSON(['success' => false, 'message' => 'Error interno']);

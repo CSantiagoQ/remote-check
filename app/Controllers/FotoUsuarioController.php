@@ -93,7 +93,16 @@ class FotoUsuarioController extends BaseController
         $imagenBytes = $contexto['imagen_bytes'];
 
         // ================= 1. Indexar en Rekognition (sin haber guardado archivo) =================
-        $nuevoFaceId = $this->indexarEnRekognition($imagenBytes, (string) $usuarioId);
+        try {
+            $nuevoFaceId = $this->indexarEnRekognition($imagenBytes, (string) $usuarioId);
+        } catch (AwsException $e) {
+            log_message('error', 'Error al indexar en Rekognition: ' . $e->getAwsErrorMessage());
+            return $this->responderJson([
+                'success' => false,
+                'razon' => 'aws',
+                'message' => RekognitionFactory::MENSAJE_SERVICIO_NO_DISPONIBLE,
+            ]);
+        }
         if (!$nuevoFaceId) {
             return $this->responderJson(['success' => false, 'message' => 'No se pudo indexar el rostro en el servicio de verificación. Intente de nuevo.']);
         }
@@ -437,20 +446,13 @@ class FotoUsuarioController extends BaseController
 
     private function indexarEnRekognition(string $imageData, string $externalId): ?string
     {
-        try {
-            $result = $this->rekognition->indexFaces([
-                'CollectionId'        => $this->collectionId,
-                'DetectionAttributes' => ['ALL'],
-                'ExternalImageId'     => $externalId,
-                'Image'               => ['Bytes' => $imageData],
-            ]);
-            if (!empty($result['FaceRecords'])) {
-                return $result['FaceRecords'][0]['Face']['FaceId'] ?? null;
-            }
-        } catch (AwsException $e) {
-            log_message('error', 'Error al indexar en Rekognition: ' . $e->getAwsErrorMessage());
-        }
-        return null;
+        $result = $this->rekognition->indexFaces([
+            'CollectionId'        => $this->collectionId,
+            'DetectionAttributes' => ['ALL'],
+            'ExternalImageId'     => $externalId,
+            'Image'               => ['Bytes' => $imageData],
+        ]);
+        return $result['FaceRecords'][0]['Face']['FaceId'] ?? null;
     }
 
     private function eliminarFaceDeRekognition(string $faceId): bool

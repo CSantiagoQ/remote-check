@@ -58,9 +58,10 @@ class VerificacionLivenessController extends BaseController
                 'csrf_token' => csrf_hash(),
             ]);
         } catch (AwsException $e) {
+            log_message('error', 'Error AWS al crear sesión de vivacidad: ' . $e->getAwsErrorMessage());
             return $this->response->setJSON([
                 'success' => false,
-                'error'   => $e->getAwsErrorMessage()
+                'error'   => RekognitionFactory::MENSAJE_SERVICIO_NO_DISPONIBLE,
             ]);
         }
     }
@@ -87,9 +88,10 @@ class VerificacionLivenessController extends BaseController
 
             return $this->response->setJSON($respuesta);
         } catch (AwsException $e) {
+            log_message('error', 'Error AWS al obtener resultados de vivacidad: ' . $e->getAwsErrorMessage());
             return $this->response->setJSON([
                 'success' => false,
-                'error'   => $e->getAwsErrorMessage()
+                'error'   => RekognitionFactory::MENSAJE_SERVICIO_NO_DISPONIBLE,
             ]);
         }
     }
