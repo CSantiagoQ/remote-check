@@ -33,14 +33,14 @@ class AuthController extends Controller
 
         // Validación básica
         if (!$correo || !$password) {
-            return redirect()->back()->with('error', 'Datos incompletos');
+            return $this->loginError('Datos incompletos', 'incomplete_data');
         }
 
         // DEMO: comparación directa
         $usuario = $this->usuarioModel->validarCredenciales($correo, $password);
 
         if (!$usuario) {
-            return redirect()->back()->with('error', 'Credenciales inválidas');
+            return $this->loginError('Credenciales inválidas', 'invalid_credentials');
         }
 
         // Regenerar sesión (importante)
@@ -57,11 +57,29 @@ class AuthController extends Controller
             'logged_in'    => true
         ]);
 
-        if ($usuario->rol === 'USER') {
-            return redirect()->to('/');
-        } else {
-            return redirect()->to('/Panel');
+        $destino = $usuario->rol === 'USER' ? '/' : '/Panel';
+
+        if ($this->request->isAJAX()) {
+            return $this->response->setJSON([
+                'success'  => true,
+                'redirect' => site_url($destino),
+            ]);
         }
+
+        return redirect()->to($destino);
+    }
+
+    private function loginError(string $mensaje, string $codigo)
+    {
+        if ($this->request->isAJAX()) {
+            return $this->response->setJSON([
+                'success' => false,
+                'code'    => $codigo,
+                'message' => $mensaje,
+            ]);
+        }
+
+        return redirect()->back()->with('error', $mensaje);
     }
 
     /*

@@ -2,6 +2,8 @@
     const form = document.getElementById('login-form');
     const correo = form.elements.namedItem('correo');
     const password = form.elements.namedItem('password');
+    const submit = document.getElementById('btnEntrar');
+    const error = document.getElementById('login-error');
 
     function correoError() {
         if (correo.validity.valueMissing) return 'Escribe tu correo electrónico.';
@@ -19,14 +21,60 @@
         return 'Revisa el dominio después del signo «@».';
     }
 
-    for (const campo of [correo, password]) {
-        campo.addEventListener('input', () => campo.setCustomValidity(''));
+    function clearFeedback() {
+        error.textContent = '';
+        password.removeAttribute('aria-invalid');
     }
 
-    form.addEventListener('submit', (event) => {
+    for (const campo of [correo, password]) {
+        campo.addEventListener('input', () => {
+            campo.setCustomValidity('');
+            clearFeedback();
+        });
+    }
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (submit.disabled) return;
+
         correo.setCustomValidity(correoError());
         password.setCustomValidity(password.validity.valueMissing ? 'Escribe tu contraseña.' : '');
-        if (!form.reportValidity()) event.preventDefault();
+        if (!form.reportValidity()) return;
+
+        clearFeedback();
+        const body = new FormData(form);
+        submit.disabled = true;
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body,
+            });
+            if (!response.ok) throw new Error('Login request failed');
+
+            const result = await response.json();
+            if (result.success === true && typeof result.redirect === 'string') {
+                window.location.assign(result.redirect);
+                return;
+            }
+            if (result.success !== false || typeof result.message !== 'string') {
+                throw new Error('Unexpected login response');
+            }
+
+            if (result.code === 'invalid_credentials') {
+                // A late response should not clear a new attempt the user is typing.
+                if (correo.value !== body.get('correo') || password.value !== body.get('password')) return;
+                password.value = '';
+                password.setAttribute('aria-invalid', 'true');
+                password.focus({ preventScroll: true });
+            }
+            error.textContent = result.message;
+        } catch {
+            error.textContent = 'No se pudo iniciar sesión. Inténtalo de nuevo.';
+        } finally {
+            submit.disabled = false;
+        }
     });
 
     // Let the submit handler set Spanish messages before reporting native validity.

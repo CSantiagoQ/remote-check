@@ -6,7 +6,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Iniciar sesión | Checador remoto</title>
     <link rel="stylesheet" href="<?= base_url('css/w3.css') ?>">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css">
     <link rel="stylesheet" href="<?= base_url('css/checador-ui.css') ?>">
     <script src="<?= base_url('js/login-validation.js') ?>" defer></script>
 </head>
@@ -24,12 +23,7 @@
                 <p class="ui-description">Ingresa tus credenciales para acceder al sistema.</p>
             </div>
 
-            <?php if ($error = session()->getFlashdata('error')): ?>
-                <p class="ui-login-error" role="alert">
-                    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
-                    <?= esc($error) ?>
-                </p>
-            <?php endif; ?>
+            <p id="login-error" class="ui-login-error" role="alert"><?= esc(session()->getFlashdata('error') ?? '') ?></p>
 
             <form id="login-form" class="ui-login-form" method="post" action="<?= base_url('login') ?>">
                 <div class="ui-field">
@@ -39,7 +33,7 @@
 
                 <div class="ui-field">
                     <label for="password">Contraseña</label>
-                    <input class="ui-input" id="password" type="password" name="password" autocomplete="current-password" required>
+                    <input class="ui-input" id="password" type="password" name="password" autocomplete="current-password" aria-describedby="login-error" required>
                 </div>
 
                 <button class="ui-primary-button" type="submit" id="btnEntrar">Iniciar sesión</button>

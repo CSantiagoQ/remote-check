@@ -266,13 +266,14 @@
 
 /* Login */
 .checador-login {
-    display: grid;
-    place-items: center;
+    display: flex;
+    flex-direction: column;
     padding: 2rem var(--ui-gutter);
 }
 
 .ui-login {
     width: min(100%, 28rem);
+    margin: auto;
 }
 
 .ui-login > .ui-brand {
@@ -290,19 +291,34 @@
 .ui-login-form {
     display: grid;
     gap: 1rem;
-    margin-top: 1.5rem;
+    margin-top: 0.5rem;
 }
 
 .ui-login-error {
-    display: flex;
-    align-items: baseline;
-    gap: 0.5rem;
-    margin: 1rem 0 0;
-    padding: 0.625rem 0.75rem;
-    border: 1px solid var(--ui-danger-border);
-    border-radius: var(--ui-radius);
-    background: var(--ui-danger-surface);
+    min-block-size: 2.6em;
+    margin: 0.5rem 0 0;
     color: var(--ui-danger);
+    font-size: 0.875rem;
+    line-height: 1.3;
+}
+
+.ui-login-form #password[aria-invalid="true"] {
+    border-color: var(--ui-danger-border);
+    outline-color: var(--ui-danger-border);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .ui-login-form #password[aria-invalid="true"] {
+        animation: ui-login-password-shake 240ms ease-out;
+    }
+}
+
+@keyframes ui-login-password-shake {
+    0%, 100% { transform: translateX(0); }
+    22% { transform: translateX(-5px); }
+    45% { transform: translateX(4px); }
+    65% { transform: translateX(-2px); }
+    82% { transform: translateX(1px); }
 }
 
 .ui-table-page,
