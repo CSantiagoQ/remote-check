@@ -28,7 +28,7 @@
             <form id="login-form" class="ui-login-form" method="post" action="<?= base_url('login') ?>">
                 <div class="ui-field">
                     <label for="correo">Correo electrónico</label>
-                    <input class="ui-input" id="correo" type="email" name="correo" autocomplete="username" required>
+                    <input class="ui-input" id="correo" type="email" name="email" autocomplete="username" required>
                 </div>
 
                 <div class="ui-field">

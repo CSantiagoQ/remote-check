@@ -215,7 +215,7 @@ export async function obtenerNombreUsuario(BASE_URL, usuarioId) {
         const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
         if (!response.ok) return '';
         const data = await response.json();
-        return data.success && data.cbennombre ? data.cbennombre : '';
+        return data.success && data.user_names ? data.user_names : '';
     } catch (error) {
         return '';
     }

@@ -286,7 +286,7 @@ async function verificarFacialConLiveness(imagenBase64) {
     // 2. Enviar directamente a verificación 1:1
     const formData = new FormData();
     formData.append('foto_test', blob, 'liveness_referencia.png');
-    formData.append('target_id', usuarioId);
+    formData.append('user_id', usuarioId);
 
     try {
         const resp = await fetch(`${BASE_URL}rekognition/verificar-1a1`, {

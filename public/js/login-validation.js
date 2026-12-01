@@ -1,6 +1,6 @@
 (() => {
     const form = document.getElementById('login-form');
-    const correo = form.elements.namedItem('correo');
+    const correo = form.elements.namedItem('email');
     const password = form.elements.namedItem('password');
     const submit = document.getElementById('btnEntrar');
     const error = document.getElementById('login-error');
@@ -64,7 +64,7 @@
 
             if (result.code === 'invalid_credentials') {
                 // A late response should not clear a new attempt the user is typing.
-                if (correo.value !== body.get('correo') || password.value !== body.get('password')) return;
+                if (correo.value !== body.get('email') || password.value !== body.get('password')) return;
                 password.value = '';
                 password.setAttribute('aria-invalid', 'true');
                 password.focus({ preventScroll: true });

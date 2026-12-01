@@ -53,7 +53,7 @@ class AprobacionesController extends BaseController
         if (!in_array($orderDir, ['asc', 'desc'])) $orderDir = 'asc';
 
         // Mapeo de columnas (0->Acciones, 1->Nombre, 2->Primer Apellido, 3->Segundo Apellido, 4->Fecha Solicitud, 5->Estado)
-        $columns = ['', 'cbennombre', 'cbenprimerapellido', 'cbensegundoapellido', 'aprobaciones_fotos.fec_alta', 'estado'];
+        $columns = ['', 'users.user_names', 'users.first_last_name', 'users.second_last_name', 'aprobaciones_fotos.fec_alta', 'aprobaciones_fotos.estado'];
         $orderCol = $columns[$orderColumn] ?? 'aprobaciones_fotos.fec_alta';
         if ($orderCol === '') $orderCol = 'aprobaciones_fotos.fec_alta'; // no ordenar por acciones
 
@@ -64,12 +64,12 @@ class AprobacionesController extends BaseController
             'aprobaciones_fotos.estado',
             'aprobaciones_fotos.fec_alta',
             'aprobaciones_fotos.foto_nombre',
-            'cat_usuarios.cbennombre',
-            'cat_usuarios.cbenprimerapellido',
-            'cat_usuarios.cbensegundoapellido',
-            'cat_usuarios.id_usuario'
+            'users.user_names',
+            'users.first_last_name',
+            'users.second_last_name',
+            'users.user_id'
         ]);
-        $builder->join('cat_usuarios', 'cat_usuarios.id_usuario = aprobaciones_fotos.id_usuario', 'left');
+        $builder->join('users', 'users.user_id = aprobaciones_fotos.id_usuario', 'left');
         $builder->where('aprobaciones_fotos.id_admin_generador', $idAdmin);
 
         // Filtro de estado
@@ -81,9 +81,9 @@ class AprobacionesController extends BaseController
         $searchValue = $this->request->getGet('search[value]');
         if (!empty($searchValue)) {
             $builder->groupStart()
-                ->like('cat_usuarios.cbennombre', $searchValue)
-                ->orLike('cat_usuarios.cbenprimerapellido', $searchValue)
-                ->orLike('cat_usuarios.cbensegundoapellido', $searchValue)
+                ->like('users.user_names', $searchValue)
+                ->orLike('users.first_last_name', $searchValue)
+                ->orLike('users.second_last_name', $searchValue)
                 ->groupEnd();
         }
 
@@ -104,9 +104,9 @@ class AprobacionesController extends BaseController
 
             $data[] = [
                 $acciones,
-                $s['cbennombre'] ?? '',
-                $s['cbenprimerapellido'] ?? '',
-                $s['cbensegundoapellido'] ?? '',
+                $s['user_names'] ?? '',
+                $s['first_last_name'] ?? '',
+                $s['second_last_name'] ?? '',
                 date('d/m/Y H:i', strtotime($s['fec_alta'])),
                 $s['estado']
             ];
@@ -185,7 +185,7 @@ class AprobacionesController extends BaseController
 
         // Mover imagen de pendientes a perfil
         $rutaPendiente = RutasArchivos::rutaFotoPendiente((int) $token->id, $solicitud->foto_nombre);
-        $nuevaRutaPerfil = RutasArchivos::rutaFotoPerfil((int) $user->id_usuario);
+        $nuevaRutaPerfil = RutasArchivos::rutaFotoPerfil((int) $user->user_id);
 
         if (!file_exists($rutaPendiente)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Archivo de imagen no encontrado']);
@@ -197,7 +197,7 @@ class AprobacionesController extends BaseController
             $indexResult = $this->rekognition->indexFaces([
                 'CollectionId' => $this->collectionId,
                 'Image' => ['Bytes' => $imagenBytes],
-                'ExternalImageId' => $user->id_usuario,
+                'ExternalImageId' => $user->user_id,
                 'DetectionAttributes' => ['ALL']
             ]);
 
@@ -227,18 +227,18 @@ class AprobacionesController extends BaseController
             $dirAntecedentes = RutasArchivos::directorioAntecedentes($anio, $numPeriodo);
             if (!is_dir($dirAntecedentes)) mkdir($dirAntecedentes, 0777, true);
 
-            $nombreAntecedente = GeneradorPDF::generarNombreFotoAntecedente($user->id_usuario);
+            $nombreAntecedente = GeneradorPDF::generarNombreFotoAntecedente($user->user_id);
             $rutaRelativaAntecedente = RutasArchivos::rutaAntecedenteRelativa($anio, $numPeriodo, $nombreAntecedente);
             copy($rutaPendiente, $dirAntecedentes . $nombreAntecedente);
 
             // Generar comprobante PDF
             $directorioPDF = 'uploads/comprobantesVerificaciones/' . $anio . '/' . $numPeriodo . '/';
-            $pdfNombre = GeneradorPDF::generarNombreComprobante($user->id_usuario);
+            $pdfNombre = GeneradorPDF::generarNombreComprobante($user->user_id);
             $pdfGenerado = GeneradorPDF::generarComprobantePDF([
                 'ruta_foto'       => $rutaRelativaAntecedente,
-                'nombre_completo' => trim($user->cbennombre . ' ' . $user->cbenprimerapellido . ' ' . $user->cbensegundoapellido),
-                'curp'            => $user->benecurp ?? 'N/A',
-                'rfc'             => $user->benerfc ?? 'N/A',
+                'nombre_completo' => trim($user->user_names . ' ' . $user->first_last_name . ' ' . $user->second_last_name),
+                'curp'            => $user->curp ?? 'N/A',
+                'rfc'             => $user->rfc ?? 'N/A',
                 'face_id'         => $nuevoFaceId,
                 'periodo'         => $periodoActivo,
                 'fecha_hora'      => date('d/m/Y H:i:s'),
@@ -246,7 +246,7 @@ class AprobacionesController extends BaseController
                 'nombre_archivo'  => $pdfNombre,
             ]);
             if (!$pdfGenerado) {
-                log_message('error', 'No se pudo generar el PDF para la aprobación remota de ' . $user->id_usuario);
+                log_message('error', 'No se pudo generar el PDF para la aprobación remota de ' . $user->user_id);
             }
 
             // Mover foto a perfil (sobrescribir)
@@ -255,7 +255,7 @@ class AprobacionesController extends BaseController
             // Insertar en ctrl_acreditaciones (éxito especial)
             $ctrlModel = new CtrlAcreditacionesModel();
             $idAcreditacion = $ctrlModel->insert([
-                'usuario_id' => $user->id_usuario,
+                'usuario_id' => $user->user_id,
                 'periodo_numero'  => $periodoActivo,
                 'exito'           => 'E',
                 'foto_nombre'     => $nombreAntecedente,
@@ -264,12 +264,12 @@ class AprobacionesController extends BaseController
                 'fec_alta'        => date('Y-m-d H:i:s')
             ], true);
 
-            // Actualizar cat_usuarios
-            $usuarioModel->update($user->id_usuario, [
+            // Actualizar users
+            $usuarioModel->update($user->user_id, [
                 'face_id' => $nuevoFaceId,
-                'ya_verificado' => 'S',
-                'periodo_numero' => $periodoActivo,
-                'ultima_acreditacion_id' => $idAcreditacion
+                'verified' => 'S',
+                'verified_period' => $periodoActivo,
+                'last_attendance_id' => $idAcreditacion
             ]);
 
             // Actualizar estado de solicitud y marcar token como aprobado

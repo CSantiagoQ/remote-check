@@ -28,7 +28,7 @@ class AuthController extends Controller
     */
     public function login()
     {
-        $correo   = $this->request->getPost('correo');
+        $correo   = $this->request->getPost('email');
         $password = $this->request->getPost('password');
 
         // Validación básica
@@ -46,18 +46,18 @@ class AuthController extends Controller
         // Regenerar sesión (importante)
         $this->session->regenerate();
 
-        $nombre = $usuario->cbennombre ?? null;
+        $nombre = $usuario->user_names ?? null;
 
         // Crear sesión con tipos normalizados
         $this->session->set([
-            'id_usuario'   => $usuario->id_usuario,
-            'correo'       => $usuario->benecorreo,
+            'id_usuario'   => $usuario->user_id,
+            'correo'       => $usuario->email,
             'nombre'       => $nombre,
-            'rol'          => $usuario->rol,
+            'rol'          => $usuario->role,
             'logged_in'    => true
         ]);
 
-        $destino = $usuario->rol === 'USER' ? '/' : '/Panel';
+        $destino = $usuario->role === 'USER' ? '/' : '/Panel';
 
         if ($this->request->isAJAX()) {
             return $this->response->setJSON([

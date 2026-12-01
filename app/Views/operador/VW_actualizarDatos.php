@@ -14,8 +14,8 @@
                 <option value="">Seleccione a un trabajador</option>
                 <?php if (!empty($personas)): ?>
                     <?php foreach ($personas as $persona): ?>
-                        <option value="<?= $persona->id_usuario ?>">
-                            <?= esc((string) $persona->cbennombre) ?>
+                        <option value="<?= $persona->user_id ?>">
+                            <?= esc((string) $persona->user_names) ?>
                         </option>
                     <?php endforeach; ?>
                 <?php else: ?>

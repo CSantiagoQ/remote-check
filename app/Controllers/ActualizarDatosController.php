@@ -25,10 +25,10 @@ class ActualizarDatosController extends BaseController
             // Devuelve los campos que necesitas
             return $this->response->setJSON([
                 'success' => true,
-                'cbennombre' => $persona->cbennombre ?? '',
-                'benetelefono' => $persona->benetelefono ?? '',
-                'benecorreo' => $persona->benecorreo ?? '',
-                'benerfc' => $persona->benerfc ?? ''
+                'user_names' => $persona->user_names ?? '',
+                'phone_number' => $persona->phone_number ?? '',
+                'email' => $persona->email ?? '',
+                'rfc' => $persona->rfc ?? ''
             ]);
         } else {
             return $this->response->setJSON([

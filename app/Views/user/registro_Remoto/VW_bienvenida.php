@@ -18,7 +18,7 @@
         </div>
         <section class="ui-panel remote-panel" aria-labelledby="remote-title">
             <h1 class="ui-title" id="remote-title">Registro de foto</h1>
-            <p>Hola, <strong><?= esc($user->cbennombre . ' ' . $user->cbenprimerapellido) ?></strong></p>
+            <p>Hola, <strong><?= esc($user->user_names . ' ' . $user->first_last_name) ?></strong></p>
             <p class="ui-description">Utilice el siguiente botón para capturar su fotografía. Siga las instrucciones en pantalla.</p>
             <button id="btnComenzar" class="ui-primary-button remote-action">Comenzar captura</button>
         </section>

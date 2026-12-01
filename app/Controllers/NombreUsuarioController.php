@@ -14,11 +14,11 @@ class NombreUsuarioController extends BaseController
         }
 
         $user = \Config\Database::connect()
-            ->table('cat_usuarios')
-            ->select('cbennombre')
-            ->where('id_usuario', $userId)
-            ->where('rol', 'USER')
-            ->where('edo_usuario', 'A')
+            ->table('users')
+            ->select('user_names')
+            ->where('user_id', $userId)
+            ->where('role', 'USER')
+            ->where('user_state', 'A')
             ->get()
             ->getRowArray();
 
@@ -29,7 +29,7 @@ class NombreUsuarioController extends BaseController
 
         return $this->response->setJSON([
             'success' => true,
-            'cbennombre' => $user['cbennombre'] ?? '',
+            'user_names' => $user['user_names'] ?? '',
         ]);
     }
 }

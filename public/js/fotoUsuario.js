@@ -287,7 +287,7 @@ async function validarCalidadImagen(imagenDataURL, usuarioId) {
         },
         body: JSON.stringify({
             imagen: imagenDataURL,
-            usuario_id: usuarioId
+            user_id: usuarioId
         })
     });
     return leerRespuestaRegistro(respuesta, 'No fue posible validar la fotografía. Intente más tarde o contacte al administrador.');
@@ -349,7 +349,7 @@ async function enviarImagenParaProcesar(imagenDataURL, usuarioId, tokenValidacio
         },
         body: JSON.stringify({
             imagen: imagenDataURL,
-            usuario_id: usuarioId,
+            user_id: usuarioId,
             token_validacion: tokenValidacion
         })
     });

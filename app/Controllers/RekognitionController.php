@@ -104,7 +104,7 @@ class RekognitionController extends BaseController
     private function _verificar(bool $esPresencial)
     {
         $file = $this->request->getFile('foto_test');
-        $targetId = $this->request->getPost('target_id');
+        $targetId = $this->request->getPost('user_id');
 
         if (!$esPresencial && (string) session()->get('rol') === 'USER' && (int) $targetId !== (int) session()->get('id_usuario')) {
             return $this->response->setJSON([
@@ -165,7 +165,7 @@ class RekognitionController extends BaseController
                     'success'   => true,
                     'resultado' => 'MATCH_EXITOSO',
                     'similitud' => $resultado['similitud'],
-                    'empleado'  => $targetId,
+                    'user_id'   => $targetId,
                     'ruta_foto' => $resultado['ruta_foto'],
                     'pdf_url'   => $resultado['pdf_url'],
                     'csrf_token' => csrf_hash(),
@@ -291,9 +291,9 @@ class RekognitionController extends BaseController
 
         $pdfGenerado = GeneradorPDF::generarComprobantePDF([
             'ruta_foto'       => $rutaGuardado,
-            'nombre_completo' => trim($user->cbennombre . ' ' . $user->cbenprimerapellido . ' ' . $user->cbensegundoapellido),
-            'curp'            => $user->benecurp ?? 'N/A',
-            'rfc'             => $user->benerfc ?? 'N/A',
+            'nombre_completo' => trim($user->user_names . ' ' . $user->first_last_name . ' ' . $user->second_last_name),
+            'curp'            => $user->curp ?? 'N/A',
+            'rfc'             => $user->rfc ?? 'N/A',
             'face_id'         => $user->face_id ?? 'N/A',
             'periodo'         => $periodoActivo,
             'fecha_hora'      => date('d/m/Y H:i:s'),
@@ -324,11 +324,11 @@ class RekognitionController extends BaseController
             return ['success' => false, 'message' => 'Error al registrar el intento exitoso.'];
         }
 
-        // Actualizar la tabla de verdad (cat_usuarios)
+        // Actualizar la tabla de verdad (users)
         $usuarioModel->update($targetId, [
-            'ya_verificado'         => 'S',
-            'ultima_acreditacion_id' => $intentoId,
-            'periodo_numero'        => $periodoActivo,
+            'verified'           => 'S',
+            'last_attendance_id' => $intentoId,
+            'verified_period'    => $periodoActivo,
         ]);
 
         $db->transComplete();

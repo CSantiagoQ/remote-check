@@ -140,11 +140,11 @@ class HistoricoIntentosVerificacionController extends BaseController
                 return null;
             }
 
-            $user = $db->table('cat_usuarios')
-                ->select('id_usuario, benenombre, benerfc, benecurp')
-                ->where('id_usuario', $userId)
-                ->where('rol', 'USER')
-                ->where('edo_usuario', 'A')
+            $user = $db->table('users')
+                ->select('user_id, full_name, rfc, curp')
+                ->where('user_id', $userId)
+                ->where('role', 'USER')
+                ->where('user_state', 'A')
                 ->get()
                 ->getRowArray();
 
@@ -154,9 +154,9 @@ class HistoricoIntentosVerificacionController extends BaseController
 
             return [
                 'userId'     => $userId,
-                'userName' => $user['benenombre'] ?? '',
-                'userRfc'    => $user['benerfc'] ?? 'N/A',
-                'userCurp'   => $user['benecurp'] ?? 'N/A',
+                'userName' => $user['full_name'] ?? '',
+                'userRfc'    => $user['rfc'] ?? 'N/A',
+                'userCurp'   => $user['curp'] ?? 'N/A',
                 'modoAcceso'         => 'USER',
             ];
         }
@@ -167,11 +167,11 @@ class HistoricoIntentosVerificacionController extends BaseController
                 return null;
             }
 
-            $user = $db->table('cat_usuarios')
-                ->select('id_usuario, benenombre, benerfc, benecurp')
-                ->where('id_usuario', $userId)
-                ->where('rol', 'USER')
-                ->where('edo_usuario', 'A')
+            $user = $db->table('users')
+                ->select('user_id, full_name, rfc, curp')
+                ->where('user_id', $userId)
+                ->where('role', 'USER')
+                ->where('user_state', 'A')
                 ->get()
                 ->getRowArray();
 
@@ -181,9 +181,9 @@ class HistoricoIntentosVerificacionController extends BaseController
 
             return [
                 'userId'     => $userId,
-                'userName' => $user['benenombre'] ?? '',
-                'userRfc'    => $user['benerfc'] ?? 'N/A',
-                'userCurp'   => $user['benecurp'] ?? 'N/A',
+                'userName' => $user['full_name'] ?? '',
+                'userRfc'    => $user['rfc'] ?? 'N/A',
+                'userCurp'   => $user['curp'] ?? 'N/A',
                 'modoAcceso'         => 'OPERADOR',
             ];
         }

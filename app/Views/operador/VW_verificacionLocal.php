@@ -12,12 +12,12 @@ $userId = $userId ?? null;
 $rutaFoto = 'uploads/fotos/' . $userId . '.png';
 $tieneFoto = $userId && is_file(FCPATH . $rutaFoto);
 $fotoSrc = base_url($tieneFoto ? $rutaFoto : 'assets/imagenes/user-icon-holder.webp');
-$nombreCompleto = trim((string) ($user->benenombre ?? $userName ?? ''));
+$nombreCompleto = trim((string) ($user->full_name ?? $userName ?? ''));
 if ($nombreCompleto === '') {
     $nombreCompleto = $userId ? 'ID ' . $userId : 'Persona sin identificar';
 }
-$rfc = $user->benerfc ?? 'N/A';
-$curp = $user->benecurp ?? 'N/A';
+$rfc = $user->rfc ?? 'N/A';
+$curp = $user->curp ?? 'N/A';
 $estadoFoto = $tieneFoto ? 'Fotografía de referencia' : 'Sin foto de referencia';
 ?>
 

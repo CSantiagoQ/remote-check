@@ -48,13 +48,13 @@ $(function () {
                     });
                 }
 
-                d.search_id = $('#search_id').val();
-                d.search_nombre = $('#search_nombre').val();
-                d.search_primer_apellido = $('#search_primer_apellido').val();
-                d.search_segundo_apellido = $('#search_segundo_apellido').val();
+                d.search_user_id = $('#search_id').val();
+                d.search_user_names = $('#search_nombre').val();
+                d.search_first_last_name = $('#search_primer_apellido').val();
+                d.search_second_last_name = $('#search_segundo_apellido').val();
                 d.search_rfc = $('#search_rfc').val();
                 d.search_curp = $('#search_curp').val();
-                d.search_correo = $('#search_correo').val();
+                d.search_email = $('#search_correo').val();
             }
         },
         columns: [

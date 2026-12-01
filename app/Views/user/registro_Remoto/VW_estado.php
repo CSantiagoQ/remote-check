@@ -34,7 +34,7 @@
             <h1 class="ui-title" id="remote-title"><?= esc($titulo) ?></h1>
             <p class="ui-description"><?= esc($mensaje) ?></p>
             <?php if (isset($user)): ?>
-                <p><strong>Nombre:</strong> <?= esc($user->cbennombre . ' ' . $user->cbenprimerapellido) ?></p>
+                <p><strong>Nombre:</strong> <?= esc($user->user_names . ' ' . $user->first_last_name) ?></p>
             <?php endif; ?>
         </section>
     </main>

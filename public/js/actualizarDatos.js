@@ -78,10 +78,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 .then(response => response.json())
                 .then(data => {
                     if (data.success) {
-                        if (inputNombre) inputNombre.value = data.cbennombre;
-                        if (inputTelefono) inputTelefono.value = data.benetelefono;
-                        if (inputCorreo) inputCorreo.value = data.benecorreo;
-                        if (inputRfc) inputRfc.value = data.benerfc;
+                        if (inputNombre) inputNombre.value = data.user_names;
+                        if (inputTelefono) inputTelefono.value = data.phone_number;
+                        if (inputCorreo) inputCorreo.value = data.email;
+                        if (inputRfc) inputRfc.value = data.rfc;
                     } else {
                         console.error('Error:', data.message);
                     }

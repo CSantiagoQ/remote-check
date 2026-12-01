@@ -274,7 +274,7 @@ async function verificarIdentidad() {
         const blob = await capturarBlobEstandarizado(video);
         const formData = new FormData();
         formData.append('foto_test', blob, 'verificacion.png');
-        formData.append('target_id', usuarioId);
+        formData.append('user_id', usuarioId);
 
         const url = `${BASE_URL}rekognition/verificar-1a1`;
         const respuesta = await fetch(url, {
@@ -311,7 +311,7 @@ async function verificarIdentidad() {
             if (data.detalles_rostro) {
                 detallesHtml = `
                     <p><strong>Similitud:</strong> ${data.similitud}</p>
-                    <p><strong>Empleado:</strong> ${data.empleado}</p>
+                    <p><strong>Empleado:</strong> ${data.user_id}</p>
                     <hr>
                     <small>
                         Edad estimada: ${data.detalles_rostro.edad_estimada}<br>

@@ -89,7 +89,7 @@ class RegistroRemotoController extends BaseController
         }
 
         // Verificar límite de intentos especiales (exito='X')
-        $intentosFallidos = $this->contarIntentosFallidosEspeciales((int) $user->id_usuario, (string) $periodoActivo);
+        $intentosFallidos = $this->contarIntentosFallidosEspeciales((int) $user->user_id, (string) $periodoActivo);
 
         $maxIntentos = (int) ($config->max_intentos ?? 5);
         if ($intentosFallidos >= $maxIntentos) {
@@ -192,7 +192,7 @@ class RegistroRemotoController extends BaseController
         }
 
         // Límite de intentos
-        $intentosFallidos = $this->contarIntentosFallidosEspeciales((int) $user->id_usuario, (string) $periodoActivo);
+        $intentosFallidos = $this->contarIntentosFallidosEspeciales((int) $user->user_id, (string) $periodoActivo);
         $maxIntentos = (int) ($config->max_intentos ?? 5);
         if ($intentosFallidos >= $maxIntentos) {
             $tokenModel->marcarFallo((int) $registroToken->id);
@@ -231,7 +231,7 @@ class RegistroRemotoController extends BaseController
                     : (string) $validacionRostro['message'];
 
                 RegistroIntentosAcreditacion::registrarFallo(
-                    (int) $user->id_usuario,
+                    (int) $user->user_id,
                     (string) $periodoActivo,
                     $motivo,
                     'X'
@@ -258,14 +258,14 @@ class RegistroRemotoController extends BaseController
             if (!is_dir($directorio)) {
                 mkdir($directorio, 0777, true);
             }
-            $nombreArchivo = 'pendiente_' . $user->id_usuario . '_' . date('Y') . '_' . date('m') . '_' . date('d') . '.jpg';
+            $nombreArchivo = 'pendiente_' . $user->user_id . '_' . date('Y') . '_' . date('m') . '_' . date('d') . '.jpg';
             $rutaCompleta = $directorio . $nombreArchivo;
             file_put_contents($rutaCompleta, base64_decode($imagenBase64));
 
             // Insertar en aprobaciones_fotos
             $aprobModel->crearSolicitud([
                 'id_token'            => $registroToken->id,
-                'id_usuario'     => $user->id_usuario,
+                'id_usuario'     => $user->user_id,
                 'id_admin_generador'  => $registroToken->id_admin,
                 'foto_nombre'         => $nombreArchivo,
                 'estado'              => AprobacionesFotoModel::ESTADO_PENDIENTE
@@ -372,12 +372,12 @@ class RegistroRemotoController extends BaseController
         }
 
         // Los fallos especiales ('X') se cuentan solo en el periodo activo.
-        $fallos = $this->contarIntentosFallidosEspeciales((int) $user->id_usuario, (string) $periodoActivo);
+        $fallos = $this->contarIntentosFallidosEspeciales((int) $user->user_id, (string) $periodoActivo);
 
         $maxIntentos = (int)($config->max_intentos ?? 5);
         $intentoActual = $fallos + 1;
 
-        $nombreCompleto = trim($user->cbennombre . ' ' . $user->cbenprimerapellido . ' ' . $user->cbensegundoapellido);
+        $nombreCompleto = trim($user->user_names . ' ' . $user->first_last_name . ' ' . $user->second_last_name);
 
         return view('user/registro_Remoto/VW_registroRemoto', [
             'token'        => $token,

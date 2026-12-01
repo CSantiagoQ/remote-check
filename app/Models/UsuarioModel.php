@@ -6,22 +6,21 @@ use CodeIgniter\Model;
 
 class UsuarioModel extends Model
 {
-    protected $table = 'cat_usuarios';
-    protected $primaryKey = 'id_usuario';
+    protected $table = 'users';
+    protected $primaryKey = 'user_id';
 
     protected $allowedFields = [
-        'benerfc',
-        'cbennombre',
-        'benecorreo',
-        'benetelefono',
+        'rfc',
+        'user_names',
+        'email',
+        'phone_number',
         'password',
-        'edo_usuario',
-        'rol',
-        'periodo_numero',
+        'user_state',
+        'role',
+        'verified_period',
         'face_id',
-        'ya_verificado',
-        'ultima_acreditacion_id',
-        'benenombre'
+        'verified',
+        'last_attendance_id',
     ];
 
     protected $returnType = 'object';
@@ -34,9 +33,9 @@ class UsuarioModel extends Model
     */
     public function validarCredenciales(string $correo, string $password)
     {
-        return $this->where('benecorreo', $correo)
+        return $this->where('email', $correo)
             ->where('password', $password) // SOLO DEMO
-            ->where('edo_usuario', 'A')
+            ->where('user_state', 'A')
             ->first();
     }
 
@@ -48,9 +47,9 @@ class UsuarioModel extends Model
     public function reiniciarVerificacion(): void
     {
         $this->builder()->update([
-            'periodo_numero' => null,
-            'ya_verificado' => null,
-            'ultima_acreditacion_id' => null,
+            'verified_period' => null,
+            'verified' => null,
+            'last_attendance_id' => null,
         ]);
     }
 
@@ -58,7 +57,7 @@ class UsuarioModel extends Model
     {
         return $usuario !== null
             && $periodoActivo !== null
-            && $usuario->ya_verificado === 'S'
-            && $usuario->periodo_numero === $periodoActivo;
+            && $usuario->verified === 'S'
+            && $usuario->verified_period === $periodoActivo;
     }
 }

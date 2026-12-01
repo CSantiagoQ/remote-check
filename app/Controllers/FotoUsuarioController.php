@@ -195,14 +195,14 @@ class FotoUsuarioController extends BaseController
         }
 
         $json = $this->request->getJSON();
-        if (!$json || !isset($json->imagen) || !isset($json->usuario_id)) {
-            return ['success' => false, 'message' => 'Faltan datos: imagen o usuario_id.'];
+        if (!$json || !isset($json->imagen) || !isset($json->user_id)) {
+            return ['success' => false, 'message' => 'Faltan datos: imagen o user_id.'];
         }
 
-        if (!is_int($json->usuario_id) && !is_string($json->usuario_id)) {
+        if (!is_int($json->user_id) && !is_string($json->user_id)) {
             return ['success' => false, 'message' => 'ID de usuario inválido.'];
         }
-        $usuarioIdEntrada = trim((string) $json->usuario_id);
+        $usuarioIdEntrada = trim((string) $json->user_id);
         $usuarioId = filter_var($usuarioIdEntrada, FILTER_VALIDATE_INT, [
             'options' => ['min_range' => 1],
         ]);
@@ -252,7 +252,7 @@ class FotoUsuarioController extends BaseController
     {
         $usuarioModel = new UsuarioModel();
         $user = $usuarioModel->find($usuarioId);
-        if (!$user || $user->edo_usuario !== 'A') {
+        if (!$user || $user->user_state !== 'A') {
             return [
                 'success' => false,
                 'razon' => 'usuario_invalido',
@@ -357,7 +357,7 @@ class FotoUsuarioController extends BaseController
     }
 
     /**
-     * Realiza la inserción en ctrl_acreditaciones, genera el PDF y actualiza cat_usuarios.
+     * Realiza la inserción en ctrl_acreditaciones, genera el PDF y actualiza users.
      *
      * @return array Éxito o fallo con mensaje y url del PDF.
      */
@@ -372,9 +372,9 @@ class FotoUsuarioController extends BaseController
         // Generar PDF (usa ruta relativa)
         $pdfGenerado = GeneradorPDF::generarComprobantePDF([
             'ruta_foto'       => $rutaRelativaAntecedente,
-            'nombre_completo' => trim($user->cbennombre . ' ' . $user->cbenprimerapellido . ' ' . $user->cbensegundoapellido),
-            'curp'            => $user->benecurp ?? 'N/A',
-            'rfc'             => $user->benerfc ?? 'N/A',
+            'nombre_completo' => trim($user->user_names . ' ' . $user->first_last_name . ' ' . $user->second_last_name),
+            'curp'            => $user->curp ?? 'N/A',
+            'rfc'             => $user->rfc ?? 'N/A',
             'face_id'         => $faceId,
             'periodo'         => $periodoActivo,
             'fecha_hora'      => date('d/m/Y H:i:s'),
@@ -407,10 +407,10 @@ class FotoUsuarioController extends BaseController
         }
 
         $usuarioModel->update($usuarioId, [
-            'face_id'               => $faceId,
-            'ya_verificado'         => 'S',
-            'ultima_acreditacion_id' => $intentoId,
-            'periodo_numero'        => $periodoActivo,
+            'face_id'            => $faceId,
+            'verified'           => 'S',
+            'last_attendance_id' => $intentoId,
+            'verified_period'    => $periodoActivo,
         ]);
 
         $db->transComplete();

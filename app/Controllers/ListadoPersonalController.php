@@ -40,31 +40,31 @@ class ListadoPersonalController extends BaseController
 
         // Mapeo de columnas (sin contar acciones)
         if ($columnIndex < 0) $columnIndex = 0;
-        $columns = ['id_usuario', 'cbennombre', 'cbenprimerapellido', 'cbensegundoapellido', 'benerfc', 'benecurp', 'benecorreo'];
-        $orderCol = $columns[$columnIndex] ?? 'id_usuario';
+        $columns = ['user_id', 'user_names', 'first_last_name', 'second_last_name', 'rfc', 'curp', 'email'];
+        $orderCol = $columns[$columnIndex] ?? 'user_id';
 
         $rol = (string) session()->get('rol');
         $puedeGenerarEnlace = config(\Config\Permissions::class)->roleHasPermission($rol, 'admin.remote_links.create');
 
         // Base de datos
         $db = \Config\Database::connect();
-        $builder = $db->table('cat_usuarios');
+        $builder = $db->table('users');
 
         // Filtros obligatorios: solo USER activos
-        $builder->where('rol', 'USER')->where('edo_usuario', 'A');
-        $builder->select(['id_usuario', 'cbennombre', 'cbenprimerapellido', 'cbensegundoapellido', 'benerfc', 'benecurp', 'benecorreo']);
+        $builder->where('role', 'USER')->where('user_state', 'A');
+        $builder->select(['user_id', 'user_names', 'first_last_name', 'second_last_name', 'rfc', 'curp', 'email']);
 
         // Contar total sin filtros
         $totalRecords = $builder->countAllResults(false);
 
         // Búsqueda individual por columna (realtime)
-        $searchId = trim($this->request->getGet('search_id') ?? '');
-        $searchNombre = trim($this->request->getGet('search_nombre') ?? '');
-        $searchPrimerApellido = trim($this->request->getGet('search_primer_apellido') ?? '');
-        $searchSegundoApellido = trim($this->request->getGet('search_segundo_apellido') ?? '');
+        $searchId = trim($this->request->getGet('search_user_id') ?? '');
+        $searchNombre = trim($this->request->getGet('search_user_names') ?? '');
+        $searchPrimerApellido = trim($this->request->getGet('search_first_last_name') ?? '');
+        $searchSegundoApellido = trim($this->request->getGet('search_second_last_name') ?? '');
         $searchRFC = trim($this->request->getGet('search_rfc') ?? '');
         $searchCURP = trim($this->request->getGet('search_curp') ?? '');
-        $searchCorreo = trim($this->request->getGet('search_correo') ?? '');
+        $searchCorreo = trim($this->request->getGet('search_email') ?? '');
         $globalSearch = '';
         $searchParam = $this->request->getGet('search');
         if (is_array($searchParam) && isset($searchParam['value'])) {
@@ -75,36 +75,36 @@ class ListadoPersonalController extends BaseController
 
         // Aplicar filtros individuales
         if (!empty($searchId)) {
-            $builder->like('id_usuario', $searchId);
+            $builder->like('user_id', $searchId);
         }
         if (!empty($searchNombre)) {
-            $builder->like('cbennombre', $searchNombre);
+            $builder->like('user_names', $searchNombre);
         }
         if (!empty($searchPrimerApellido)) {
-            $builder->like('cbenprimerapellido', $searchPrimerApellido);
+            $builder->like('first_last_name', $searchPrimerApellido);
         }
         if (!empty($searchSegundoApellido)) {
-            $builder->like('cbensegundoapellido', $searchSegundoApellido);
+            $builder->like('second_last_name', $searchSegundoApellido);
         }
         if (!empty($searchRFC)) {
-            $builder->like('benerfc', $searchRFC);
+            $builder->like('rfc', $searchRFC);
         }
         if (!empty($searchCURP)) {
-            $builder->like('benecurp', $searchCURP);
+            $builder->like('curp', $searchCURP);
         }
         if (!empty($searchCorreo)) {
-            $builder->like('benecorreo', $searchCorreo);
+            $builder->like('email', $searchCorreo);
         }
 
         if (!empty($globalSearch)) {
             $builder->groupStart()
-                ->like('id_usuario', $globalSearch)
-                ->orLike('cbennombre', $globalSearch)
-                ->orLike('cbenprimerapellido', $globalSearch)
-                ->orLike('cbensegundoapellido', $globalSearch)
-                ->orLike('benerfc', $globalSearch)
-                ->orLike('benecurp', $globalSearch)
-                ->orLike('benecorreo', $globalSearch)
+                ->like('user_id', $globalSearch)
+                ->orLike('user_names', $globalSearch)
+                ->orLike('first_last_name', $globalSearch)
+                ->orLike('second_last_name', $globalSearch)
+                ->orLike('rfc', $globalSearch)
+                ->orLike('curp', $globalSearch)
+                ->orLike('email', $globalSearch)
                 ->groupEnd();
         }
 
@@ -121,13 +121,13 @@ class ListadoPersonalController extends BaseController
         $fallosLocales = [];
 
         if ($periodoActivo) {
-            $verifiedUserIds = $db->table('cat_usuarios')
-                ->select('id_usuario')
-                ->where('periodo_numero', $periodoActivo)
-                ->where('ya_verificado', 'S')
+            $verifiedUserIds = $db->table('users')
+                ->select('user_id')
+                ->where('verified_period', $periodoActivo)
+                ->where('verified', 'S')
                 ->get()
                 ->getResultArray();
-            $verifiedUserIds = array_column($verifiedUserIds, 'id_usuario');
+            $verifiedUserIds = array_column($verifiedUserIds, 'user_id');
 
 
             // Contar los fallos locales (exito = 'I') de cada persona en el periodo activo.
@@ -157,7 +157,7 @@ class ListadoPersonalController extends BaseController
         // Construir filas con iconos de acción
         $aData = [];
         foreach ($datos as $row) {
-            $id = $row['id_usuario'];
+            $id = $row['user_id'];
 
             // Iconos de acción (izquierda)
             $acciones = '<div class="action-icons">';
@@ -190,13 +190,13 @@ class ListadoPersonalController extends BaseController
 
             $aData[] = [
                 $acciones,
-                $row['id_usuario'],
-                $row['cbennombre'] ?? '',
-                $row['cbenprimerapellido'] ?? '',
-                $row['cbensegundoapellido'] ?? '',
-                $row['benerfc'] ?? '',
-                $row['benecurp'] ?? '',
-                $row['benecorreo'] ?? ''
+                $row['user_id'],
+                $row['user_names'] ?? '',
+                $row['first_last_name'] ?? '',
+                $row['second_last_name'] ?? '',
+                $row['rfc'] ?? '',
+                $row['curp'] ?? '',
+                $row['email'] ?? ''
             ];
         }
 
