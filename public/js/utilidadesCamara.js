@@ -30,6 +30,56 @@ export async function esperarVideoListo(video) {
     }
 }
 
+function esperarConLimite(tarea, milisegundos) {
+    let temporizador;
+    const limite = new Promise((_, reject) => {
+        temporizador = setTimeout(() => reject(new Error('Tiempo de espera agotado')), milisegundos);
+    });
+    return Promise.race([tarea, limite]).finally(() => clearTimeout(temporizador));
+}
+
+export async function prepararCamaraLocal(video) {
+    if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error('La cámara no está disponible en este navegador o conexión. Abra el sistema en un navegador compatible y mediante una conexión segura.');
+    }
+
+    // Cargar los modelos antes de solicitar la cámara evita abrirla si la carga falla.
+    try {
+        await esperarConLimite(cargarModelos(), 15000);
+    } catch (error) {
+        throw new Error('No se pudieron cargar los recursos de la cámara. Verifique la conexión y reintente.', { cause: error });
+    }
+
+    try {
+        await iniciarCamara(video);
+    } catch (error) {
+        const mensajes = {
+            NotAllowedError: 'Permita el acceso a la cámara en la configuración del sitio y reintente.',
+            SecurityError: 'Permita el acceso a la cámara en la configuración del sitio y reintente.',
+            NotFoundError: 'No se encontró una cámara. Conecte una y reintente.',
+            NotReadableError: 'La cámara no está disponible. Cierre otras aplicaciones que puedan estar usándola y reintente.'
+        };
+        throw new Error(mensajes[error.name] || 'No se pudo abrir la cámara. Revise que esté conectada y reintente.', { cause: error });
+    }
+
+    try {
+        await esperarConLimite(video.play(), 10000);
+        if (!video.videoWidth || !video.videoHeight) throw new Error('Video sin imagen');
+    } catch (error) {
+        detenerCamara(video);
+        throw new Error('La cámara se abrió, pero no mostró imagen. Revise la conexión de la cámara y reintente.', { cause: error });
+    }
+}
+
+export function detenerCamara(video) {
+    const stream = video.srcObject;
+    if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        video.srcObject = null;
+    }
+    video.pause();
+}
+
 export function configurarOverlay(video, canvas) {
     const containerWidth = video.clientWidth;
     const containerHeight = video.clientHeight;

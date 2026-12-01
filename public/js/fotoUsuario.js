@@ -13,7 +13,7 @@ const spanNombre = document.getElementById('nombreUsuarioBarra');
 
 import { iniciarDetector } from './detectorCara.js';
 import { crearControladorInstrucciones, crearControladorBarraProgreso, actualizarUI, obtenerNombreUsuario } from './controladorUI.js';
-import { cargarModelos, iniciarCamara, esperarVideoListo, configurarOverlay, capturarDataURL } from './utilidadesCamara.js';
+import { prepararCamaraLocal, detenerCamara, configurarOverlay, capturarDataURL } from './utilidadesCamara.js';
 import { calcularEAR, evaluarPosicion, acercarse, calcularPitch, miradaDelante } from './utilidadesGeometria.js';
 
 const controlador = crearControladorInstrucciones(linea1, linea2);
@@ -25,12 +25,12 @@ let EAR_BASE = null;
 let muestrasEAR = [];
 let framesParpadeo = 0;
 let registroEnCurso = false;
-let nombreUsuarioActual = '';
 let pasoActual = 0;
 
 boton.addEventListener("click", iniciar);
 
 async function iniciar() {
+    if (boton.disabled) return;
     if (!usuarioId) {
         Swal.fire({
             title: 'Falta seleccionar a una persona',
@@ -40,71 +40,69 @@ async function iniciar() {
         return;
     }
 
-    // Verificar si puede cambiar/registrar foto
-    const urlPermiso = `${BASE_URL}puede-cambiar-foto/${usuarioId}`;
-    const respPermiso = await fetch(urlPermiso);
-    const permiso = await respPermiso.json();
+    boton.disabled = true;
+    controlador.forzar('Consultando disponibilidad', 'Preparando el registro facial');
+    let preparandoCamara = false;
+    let reintentar = false;
 
-    if (!permiso.permitido) {
-        Swal.fire({
-            title: 'Registro facial no disponible',
-            text: permiso.mensaje,
-            icon: 'error'
+    try {
+        const respuesta = await fetch(`${BASE_URL}puede-cambiar-foto/${usuarioId}`);
+        // El manejador global ya muestra los avisos de acceso.
+        if (respuesta.status === 401 || respuesta.status === 403) return;
+        if (!respuesta.ok) throw new Error('No se pudo consultar la disponibilidad del registro');
+
+        const permiso = await respuesta.json();
+        if (typeof permiso?.permitido !== 'boolean') throw new Error('Respuesta de disponibilidad no válida');
+        if (!permiso.permitido) {
+            await Swal.fire({
+                title: 'Registro facial no disponible',
+                text: permiso.mensaje,
+                icon: 'warning'
+            });
+            return;
+        }
+
+        preparandoCamara = true;
+        controlador.forzar('Activando cámara…', 'Permita el acceso si el navegador lo solicita.');
+        await prepararCamaraLocal(video);
+        uiInicio.classList.add('oculto');
+        mascaraOvalo.style.visibility = 'visible';
+        barraProgreso.reiniciar();
+        obtenerNombreUsuario(BASE_URL, usuarioId).then(barraProgreso.establecerNombre);
+        iniciarEvaluacion();
+    } catch (error) {
+        detenerCamara(video);
+        mascaraOvalo.style.visibility = 'hidden';
+        uiInicio.classList.remove('oculto');
+        controlador.forzar('No se pudo iniciar el registro', 'Revise el aviso para continuar.');
+        const resultado = await Swal.fire({
+            title: preparandoCamara ? 'No se pudo activar la cámara' : 'No se pudo iniciar el registro',
+            text: preparandoCamara ? error.message : 'No se pudo consultar si el registro está disponible. Verifique la conexión y reintente.',
+            icon: 'error',
+            confirmButtonText: 'Reintentar',
+            showCancelButton: true,
+            cancelButtonText: 'Volver al listado',
+            allowOutsideClick: false
         });
-        return;
+
+        reintentar = resultado.isConfirmed;
+        if (resultado.dismiss === Swal.DismissReason.cancel) window.location.href = BASE_URL + 'listado-personal';
+    } finally {
+        if (!video.srcObject) {
+            boton.disabled = false;
+            controlador.forzar('Nueva fotografía', 'Lista para capturar');
+        }
     }
 
-    Swal.fire({
-        title: '¡ATENCIÓN!',
-        html: `
-            <div style="text-align: left; font-size: 1.25rem; line-height: 1.5;">
-                <b style="display: block; margin-bottom: 8px;">ANTES DE INICIAR:</b>
-                <ul style="padding-left: 15px; margin: 0;">
-                    <li style="margin-bottom: 8px;"><strong>Entorno:</strong> Ubique al trabajador en un lugar bien iluminado, sin sombras en el rostro y con un fondo uniforme de color blanco o claro.</li>
-                    <li style="margin-bottom: 8px;"><strong>Preparación:</strong> Pídale que se retire lentes, sombreros, gorras y cualquier objeto que obstruya su rostro. Además, como requisito que se recoja el cabello hacia atrás para dejar la cara totalmente despejada.</li>
-                    <li style="margin-bottom: 8px;"><strong>Posicionamiento:</strong> Centre el rostro del trabajador dentro del óvalo en pantalla hasta que este se ilumine en color verde.</li>
-                    <li><strong>Captura:</strong> Pídale que realice los movimientos indicados de forma pausada y lenta.</li>
-                </ul>
-            </div>
-        `,
-        icon: 'info',
-        showCancelButton: true,
-        cancelButtonText: 'Cancelar',
-        reverseButtons: true
-    }).then(async (result) => {
-        if (result.isConfirmed) {
-            uiInicio.classList.add("oculto");
-
-            controlador.reiniciar();
-            barraProgreso.reiniciar();
-
-            nombreUsuarioActual = await obtenerNombreUsuario(BASE_URL, usuarioId);
-            barraProgreso.establecerNombre(nombreUsuarioActual);
-
-            cargarModelos();
-            iniciarCamara(video);
-
-            Swal.fire({
-                title: "Puede comenzar el registro facial",
-                text: "Pídale que siga las instrucciones en pantalla",
-                icon: "success"
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    mascaraOvalo.style.visibility = "visible";
-                    iniciarEvaluacion();
-                }
-            });
-        }
-    });
+    if (reintentar) void iniciar();
 }
 
-async function iniciarEvaluacion() {
-    await esperarVideoListo(video);
+function iniciarEvaluacion() {
     const canvas = document.getElementById('overlay');
     const overlay = configurarOverlay(video, canvas);
     const ctx = canvas.getContext('2d');
 
-    controlador.actualizar("Buscando Rostro", "...");
+    controlador.forzar('Encuadre el rostro', 'Coloque el rostro dentro del óvalo.');
 
     iniciarDetector(video, {
         onDetect: async (deteccion) => {
@@ -385,11 +383,7 @@ function finalizarVerificacion() {
     mascaraOvalo.style.visibility = "hidden";
     controlador.forzar("Registro completado", "Fotografía guardada");
 
-    if (video && video.srcObject) {
-        video.srcObject.getTracks().forEach(track => track.stop());
-        video.srcObject = null;
-    }
-    video.pause();
+    detenerCamara(video);
 
     Swal.fire({
         title: "Registro facial completado",
