@@ -3,6 +3,7 @@
 
 <section class="welcome-page worker-welcome">
     <?php if (session()->get('logged_in') && in_array(session()->get('rol'), ['OPERADOR', 'ADMIN'])): ?>
+        <?php $intentosLocales = $maxIntentosLocales === 1 ? 'intento' : 'intentos'; ?>
         <div class="worker-welcome__hero">
             <header class="worker-welcome__intro">
                 <h1 class="worker-welcome__title">Registro y verificación</h1>
@@ -11,7 +12,9 @@
                 <a href="<?= base_url('listado-personal') ?>" class="welcome-action worker-welcome__start">Gestionar personal</a>
                 <ul class="worker-welcome__facts" role="list">
                     <li>Menos de 1 minuto por persona</li>
-                    <li>Hasta 3 intentos de verificación</li>
+                    <?php if ($maxIntentosLocales !== null): ?>
+                        <li>Hasta <?= esc($maxIntentosLocales) ?> <?= esc($intentosLocales) ?> de verificación</li>
+                    <?php endif; ?>
                 </ul>
             </header>
 
@@ -48,8 +51,10 @@
         </section>
 
         <details class="worker-welcome__help">
-            <summary>Ayuda y límites de intentos</summary>
-            <p>Tiene hasta 3 intentos para verificar a cada persona. No hay límite de intentos para registrar o cambiar la foto.</p>
+            <summary><?= $maxIntentosLocales !== null ? 'Ayuda y límites de intentos' : 'Ayuda' ?></summary>
+            <?php if ($maxIntentosLocales !== null): ?>
+                <p>Tiene hasta <?= esc($maxIntentosLocales) ?> <?= esc($intentosLocales) ?> para verificar a cada persona. No hay límite de intentos para registrar o cambiar la foto.</p>
+            <?php endif; ?>
             <p>Si tiene dudas, pida ayuda al área de sistemas.</p>
         </details>
         <script src="<?= base_url('js/workerWelcome.js') ?>" defer></script>

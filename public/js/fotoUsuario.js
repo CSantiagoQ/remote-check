@@ -10,6 +10,16 @@ const linea2 = document.getElementById("linea2");
 const barraCargaContainer = document.getElementById('barraCargaContainer');
 const barraCarga = document.getElementById('barraCarga');
 const spanNombre = document.getElementById('nombreUsuarioBarra');
+const registro = document.querySelector('[data-registro-facial]');
+const paneles = [...registro.querySelectorAll('[data-registro-paso]')];
+const pasos = [...registro.querySelectorAll('.registro-facial__steps li')];
+const botonVolver = document.getElementById('registro-volver');
+const botonRepetir = document.getElementById('registro-repetir');
+const botonGuardar = document.getElementById('registro-guardar');
+const fotoCapturada = document.getElementById('registro-foto-capturada');
+const estadoGuardado = document.getElementById('registro-guardando');
+const revision = document.getElementById('registro-revision-contenido');
+const exito = document.getElementById('registro-exito-contenido');
 
 import { iniciarDetector } from './detectorCara.js';
 import { crearControladorInstrucciones, crearControladorBarraProgreso, actualizarUI, obtenerNombreUsuario } from './controladorUI.js';
@@ -26,11 +36,36 @@ let muestrasEAR = [];
 let framesParpadeo = 0;
 let registroEnCurso = false;
 let pasoActual = 0;
+let pasoPantalla = 1;
+let detenerDetector = null;
+let capturaPendiente = null;
 
-boton.addEventListener("click", iniciar);
+document.getElementById('registro-confirmar')?.addEventListener('click', () => mostrarPaso(2));
+boton.addEventListener('click', iniciar);
+botonVolver.addEventListener('click', () => {
+    cerrarCaptura();
+    mostrarPaso(1);
+});
+botonRepetir.addEventListener('click', () => {
+    volverACapturar();
+    void iniciar();
+});
+botonGuardar.addEventListener('click', guardarFoto);
+
+function mostrarPaso(numPaso) {
+    pasoPantalla = numPaso;
+    paneles.forEach((panel, index) => { panel.hidden = index + 1 !== numPaso; });
+    pasos.forEach((paso, index) => {
+        const actual = index + 1 === numPaso;
+        paso.classList.toggle('registro-facial__step--done', index + 1 < numPaso);
+        if (actual) paso.setAttribute('aria-current', 'step');
+        else paso.removeAttribute('aria-current');
+    });
+    paneles[numPaso - 1].querySelector('h2').focus();
+}
 
 async function iniciar() {
-    if (boton.disabled) return;
+    if (pasoPantalla !== 2 || boton.disabled) return;
     if (!usuarioId) {
         Swal.fire({
             title: 'Falta seleccionar a una persona',
@@ -41,6 +76,7 @@ async function iniciar() {
     }
 
     boton.disabled = true;
+    botonVolver.disabled = true;
     controlador.forzar('Consultando disponibilidad', 'Preparando el registro facial');
     let preparandoCamara = false;
     let reintentar = false;
@@ -71,9 +107,7 @@ async function iniciar() {
         obtenerNombreUsuario(BASE_URL, usuarioId).then(barraProgreso.establecerNombre);
         iniciarEvaluacion();
     } catch (error) {
-        detenerCamara(video);
-        mascaraOvalo.style.visibility = 'hidden';
-        uiInicio.classList.remove('oculto');
+        cerrarCaptura();
         controlador.forzar('No se pudo iniciar el registro', 'Revise el aviso para continuar.');
         const resultado = await Swal.fire({
             title: preparandoCamara ? 'No se pudo activar la cámara' : 'No se pudo iniciar el registro',
@@ -88,9 +122,10 @@ async function iniciar() {
         reintentar = resultado.isConfirmed;
         if (resultado.dismiss === Swal.DismissReason.cancel) window.location.href = BASE_URL + 'listado-personal';
     } finally {
+        botonVolver.disabled = false;
         if (!video.srcObject) {
             boton.disabled = false;
-            controlador.forzar('Nueva fotografía', 'Lista para capturar');
+            controlador.forzar('Nueva fotografía', 'Active la cámara para continuar.');
         }
     }
 
@@ -104,7 +139,7 @@ function iniciarEvaluacion() {
 
     controlador.forzar('Encuadre el rostro', 'Coloque el rostro dentro del óvalo.');
 
-    iniciarDetector(video, {
+    detenerDetector = iniciarDetector(video, {
         onDetect: async (deteccion) => {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
@@ -187,6 +222,7 @@ function iniciarEvaluacion() {
                 // 6. Captura automática tras suficientes cuadros estables
                 if (!registroEnCurso && framesRegistro >= Frames_para_Registro) {
                     registroEnCurso = true;
+                    botonVolver.disabled = true;
                     framesRegistro = 0;
                     controlador.forzar("Capturando", "fotografía...");
                     barraProgreso.setProgresoObjetivo(100);
@@ -196,6 +232,10 @@ function iniciarEvaluacion() {
                         controlador.forzar("Validando", "calidad de imagen...");
 
                         const validacion = await validarCalidadImagen(dataURL, usuarioId);
+                        if (validacion.accesoDenegado) {
+                            cerrarCaptura();
+                            return;
+                        }
                         if (!validacion.success) {
                             const fotoNoApta = ['no_face', 'validation'].includes(validacion.razon);
                             await Swal.fire({
@@ -214,8 +254,7 @@ function iniciarEvaluacion() {
                             throw new Error('El servidor no devolvió el comprobante de validación.');
                         }
 
-                        controlador.forzar("Fotografía validada", "Confirme el guardado");
-                        await mostrarFotoCapturada(dataURL, validacion.token_validacion);
+                        mostrarFotoCapturada(dataURL, validacion.token_validacion);
                     } catch (error) {
                         console.error('Error al validar la imagen:', error);
                         await Swal.fire({
@@ -225,6 +264,8 @@ function iniciarEvaluacion() {
                             confirmButtonText: 'Reintentar'
                         });
                         reiniciarProceso();
+                    } finally {
+                        botonVolver.disabled = false;
                     }
                 }
             }
@@ -293,49 +334,63 @@ async function validarCalidadImagen(imagenDataURL, usuarioId) {
     return leerRespuestaRegistro(respuesta, 'No fue posible validar la fotografía. Intente más tarde o contacte al administrador.');
 }
 
-async function mostrarFotoCapturada(imagenDataURL, tokenValidacion) {
-    const result = await Swal.fire({
-        title: 'Fotografía validada',
-        text: 'La fotografía cumple los requisitos de calidad. Confirme para guardarla como referencia facial.',
-        imageUrl: imagenDataURL,
-        imageWidth: 320,
-        imageHeight: 570,
-        imageAlt: 'Foto capturada para el registro',
-        showCancelButton: true,
-        confirmButtonText: 'Sí, guardar',
-        confirmButtonColor: 'var(--badge-exito)',
-        cancelButtonText: 'No, volver a tomar',
-        reverseButtons: true,
-    });
+function mostrarFotoCapturada(imagenDataURL, tokenValidacion) {
+    cerrarCaptura();
+    capturaPendiente = { imagenDataURL, tokenValidacion };
+    fotoCapturada.src = imagenDataURL;
+    mostrarPaso(3);
+}
 
-    if (result.isConfirmed) {
-        try {
-            controlador.forzar("Guardando", "registro facial...");
-            const data = await enviarImagenParaProcesar(imagenDataURL, usuarioId, tokenValidacion);
-            if (data.success) {
-                barraProgreso.completar(true);
-                finalizarVerificacion();
-            } else {
-                await Swal.fire({
-                    title: 'No se pudo completar el registro',
-                    text: data.message || 'No se pudo guardar la imagen.',
-                    icon: 'error',
-                    confirmButtonText: 'Reintentar'
-                });
-                reiniciarProceso();
-            }
-        } catch (err) {
-            await Swal.fire({
-                title: 'Error de conexión',
-                text: 'No se pudo contactar con el servidor.',
-                icon: 'error',
-                confirmButtonText: 'Reintentar'
-            });
-            reiniciarProceso();
+async function guardarFoto() {
+    if (!capturaPendiente || botonGuardar.disabled) return;
+    const { imagenDataURL, tokenValidacion } = capturaPendiente;
+    botonGuardar.disabled = true;
+    botonRepetir.disabled = true;
+    estadoGuardado.textContent = 'Guardando fotografía…';
+
+    try {
+        const data = await enviarImagenParaProcesar(imagenDataURL, usuarioId, tokenValidacion);
+        if (data.success) {
+            limpiarFotoCapturada();
+            revision.hidden = true;
+            exito.hidden = false;
+            paneles[2].setAttribute('aria-labelledby', 'registro-exito');
+            document.getElementById('registro-exito').focus();
+            return;
         }
-    } else {
-        reiniciarProceso();
+        if (!data.accesoDenegado) {
+            await Swal.fire({
+                title: 'No se pudo completar el registro',
+                text: data.message || 'No se pudo guardar la imagen.',
+                icon: 'error',
+                confirmButtonText: 'Volver a capturar'
+            });
+        }
+    } catch (error) {
+        await Swal.fire({
+            title: 'Error de conexión',
+            text: 'No se pudo confirmar el guardado. Vuelva a la captura para consultar si el registro sigue disponible.',
+            icon: 'error',
+            confirmButtonText: 'Volver a capturar'
+        });
+    } finally {
+        botonGuardar.disabled = false;
+        botonRepetir.disabled = false;
+        estadoGuardado.textContent = '';
     }
+
+    // No reenvíe el comprobante: el servidor puede haberlo consumido.
+    volverACapturar();
+}
+
+function limpiarFotoCapturada() {
+    capturaPendiente = null;
+    fotoCapturada.removeAttribute('src');
+}
+
+function volverACapturar() {
+    limpiarFotoCapturada();
+    mostrarPaso(2);
 }
 
 async function enviarImagenParaProcesar(imagenDataURL, usuarioId, tokenValidacion) {
@@ -362,7 +417,11 @@ async function leerRespuestaRegistro(respuesta, mensajeError) {
             401: 'Debe iniciar sesión nuevamente.',
             403: 'No tiene permiso para realizar esta acción.'
         };
-        return { success: false, message: mensajesAcceso[respuesta.status] || mensajeError };
+        return {
+            success: false,
+            message: mensajesAcceso[respuesta.status] || mensajeError,
+            accesoDenegado: respuesta.status === 401 || respuesta.status === 403
+        };
     }
 
     const data = await respuesta.json().catch(() => null);
@@ -379,22 +438,17 @@ async function leerRespuestaRegistro(respuesta, mensajeError) {
     return data;
 }
 
-function finalizarVerificacion() {
-    mascaraOvalo.style.visibility = "hidden";
-    controlador.forzar("Registro completado", "Fotografía guardada");
-
+function cerrarCaptura() {
+    detenerDetector?.();
+    detenerDetector = null;
     detenerCamara(video);
-
-    Swal.fire({
-        title: "Registro facial completado",
-        text: "",
-        icon: "success",
-        confirmButtonText: 'Volver al Listado'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            window.location.href = BASE_URL + 'listado-personal';
-        }
-    });
+    mascaraOvalo.style.visibility = 'hidden';
+    uiInicio.classList.remove('oculto');
+    boton.disabled = false;
+    controlador.forzar('Nueva fotografía', 'Active la cámara para continuar.');
+    const canvas = document.getElementById('overlay');
+    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    reiniciarProceso();
 }
 
 function reiniciarProceso() {

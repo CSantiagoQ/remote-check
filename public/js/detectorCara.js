@@ -6,17 +6,27 @@ export function iniciarDetector(video, { onDetect, onNoDetect }) {
     });
 
     let framesSinRostro = 0;
+    let activo = true;
+    let frameId = null;
 
     async function loop() {
+        if (!activo) return;
 
         if (!video.videoWidth) {
-            requestAnimationFrame(loop);
+            frameId = requestAnimationFrame(loop);
             return;
         }
 
-        const deteccion = await faceapi
-            .detectSingleFace(video, opciones)
-            .withFaceLandmarks();
+        let deteccion;
+        try {
+            deteccion = await faceapi
+                .detectSingleFace(video, opciones)
+                .withFaceLandmarks();
+        } catch (error) {
+            if (!activo) return;
+            throw error;
+        }
+        if (!activo) return;
 
         if (deteccion) {
 
@@ -37,8 +47,13 @@ export function iniciarDetector(video, { onDetect, onNoDetect }) {
             }
         }
 
-        requestAnimationFrame(loop);
+        if (activo) frameId = requestAnimationFrame(loop);
     }
 
-    loop();
+    void loop();
+
+    return () => {
+        activo = false;
+        if (frameId !== null) cancelAnimationFrame(frameId);
+    };
 }

@@ -3,7 +3,10 @@ const usuarioIdEntrada = String(window.currentUserId ?? '').trim();
 const usuarioId = /^[1-9]\d*$/.test(usuarioIdEntrada) ? usuarioIdEntrada : '';
 const video = document.getElementById("video");
 const boton = document.getElementById("btnAbrirCamara");
-const uiInicio = document.getElementById("uiInicio");
+const preparacion = document.getElementById('verificacion-preparacion');
+const estadoPreparacion = document.getElementById('verificacion-preparacion-estado');
+const captura = document.getElementById('verificacion-captura');
+const estadoCamara = document.getElementById('estado');
 const mascaraOvalo = document.querySelector(".mascaraOvalo");
 const linea1 = document.getElementById("linea1");
 const linea2 = document.getElementById("linea2");
@@ -13,7 +16,7 @@ const spanNombre = document.getElementById('nombreUsuarioBarra');
 
 import { iniciarDetector } from './detectorCara.js';
 import { crearControladorInstrucciones, crearControladorBarraProgreso, actualizarUI, crearControladorToast, obtenerNombreUsuario } from './controladorUI.js';
-import { cargarModelos, iniciarCamara, esperarVideoListo, configurarOverlay, capturarBlobEstandarizado } from './utilidadesCamara.js';
+import { prepararCamaraLocal, detenerCamara, configurarOverlay, capturarBlobEstandarizado } from './utilidadesCamara.js';
 import { calcularEAR, evaluarPosicion, acercarse, calcularPitch, miradaDelante } from './utilidadesGeometria.js';
 
 const controlador = crearControladorInstrucciones(linea1, linea2);
@@ -34,92 +37,71 @@ let intentoActual = 1;
 boton.addEventListener("click", iniciar);
 
 async function iniciar() {
+    if (boton.disabled) return;
     if (!usuarioId) {
-        Swal.fire({
-            title: 'Parámetro faltante',
-            text: 'No se pudo identificar su cuenta.',
-            icon: 'error'
-        });
+        estadoPreparacion.textContent = 'No se pudo identificar su cuenta. Inicie sesión nuevamente.';
         return;
     }
 
-    const url = `${BASE_URL}rekognition/estado-verificacion/${usuarioId}`;
-    const respuesta = await fetch(url);
-    const estado = await respuesta.json();
+    boton.disabled = true;
+    estadoPreparacion.textContent = 'Consultando si puede verificar su identidad…';
 
-    if (!estado.permitido) {
-        if (estado.razon === 'sin_registro') {
-            Swal.fire({
-                title: 'Sin registro fotográfico',
-                text: 'Necesita una foto de referencia registrada para usar este servicio.',
-                icon: 'warning'
-            });
-        } else {
-            Swal.fire({
-                title: 'Verificación no disponible',
-                text: estado.mensaje,
-                icon: 'warning'
-            });
+    try {
+        const url = `${BASE_URL}rekognition/estado-verificacion/${usuarioId}`;
+        const respuesta = await fetch(url, { headers: { 'Accept': 'application/json' } });
+        if (!respuesta.ok) throw new Error('No se pudo consultar la disponibilidad');
+        const estado = await respuesta.json();
+
+        if (!estado.permitido) {
+            estadoPreparacion.textContent = estado.razon === 'sin_registro'
+                ? 'Necesita una foto de referencia para continuar. Pida ayuda a un operador de servicio.'
+                : estado.mensaje || 'La verificación no está disponible en este momento.';
+            return;
         }
+
+        maxIntentos = estado.maxIntentos || 5;
+        const fallosPrevios = maxIntentos - (estado.intentosRestantes ?? 0);
+        intentoActual = fallosPrevios + 1;
+
+        controlador.reiniciar();
+        barraProgreso.reiniciar();
+        nombreUsuarioActual = await obtenerNombreUsuario(BASE_URL, usuarioId);
+        barraProgreso.establecerNombre(nombreUsuarioActual);
+    } catch {
+        estadoPreparacion.textContent = 'No se pudo consultar la disponibilidad. Revise su conexión y vuelva a intentarlo.';
         return;
+    } finally {
+        boton.disabled = false;
     }
 
-    maxIntentos = estado.maxIntentos || 5;
-    const fallosPrevios = maxIntentos - (estado.intentosRestantes ?? 0);
-    intentoActual = fallosPrevios + 1;
+    boton.disabled = true;
+    estadoPreparacion.textContent = '';
+    controlador.forzar('Preparando la cámara', 'Si se le solicita, permita el acceso.');
+    preparacion.hidden = true;
+    captura.hidden = false;
+    estadoCamara.focus();
 
-    Swal.fire({
-        title: '¡ATENCIÓN!',
-        html: `
-            <div style="text-align: left; font-size: 1.25rem; line-height: 1.5;">
-                <b style="display: block; margin-bottom: 8px;">ANTES DE INICIAR:</b>
-                <ul style="padding-left: 15px; margin: 0;">
-                    <li style="margin-bottom: 8px;"><strong>Entorno:</strong> Ubíquese en un lugar con buena iluminación, sin sombras en su rostro. Detrás de usted, un fondo con superficie blanca o clara.</li>
-                    <li style="margin-bottom: 8px;"><strong>Preparación:</strong> Retírese lentes, sombreros, gorras y cualquier objeto que obstruya el rostro. Además, como requisito recójase el cabello hacia atrás para dejar la cara totalmente despejada.</li>
-                    <li style="margin-bottom: 8px;"><strong>Posicionamiento:</strong> Centre su rostro dentro del óvalo en pantalla hasta que este se ilumine en color verde.</li>
-                    <li><strong>Proceso:</strong> Realice los movimientos indicados de forma pausada y constante.</li>
-                </ul>
-            </div>
-        `,
-        icon: 'info',
-        showCancelButton: true,
-        cancelButtonText: 'Cancelar',
-        reverseButtons: true
-    }).then(async (result) => {
-        if (result.isConfirmed) {
-            uiInicio.classList.add("oculto");
-
-            controlador.reiniciar();
-            barraProgreso.reiniciar();
-
-            nombreUsuarioActual = await obtenerNombreUsuario(BASE_URL, usuarioId);
-            barraProgreso.establecerNombre(nombreUsuarioActual);
-
-            cargarModelos();
-            iniciarCamara(video);
-
-            Swal.fire({
-                title: "Puede Comenzar con el proceso de Verificación",
-                text: "Siga las instrucciones en pantalla",
-                icon: "success"
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    mascaraOvalo.style.visibility = "visible";
-                    toast.mostrar(`${intentoActual} de ${maxIntentos}`);
-                    iniciarEvaluacion();
-                }
-            });
-        }
-    });
+    try {
+        await prepararCamaraLocal(video);
+        mascaraOvalo.style.visibility = 'visible';
+        controlador.forzar('Centre su rostro', 'dentro del óvalo.');
+        iniciarEvaluacion();
+        toast.mostrar(`${intentoActual} de ${maxIntentos}`);
+    } catch (error) {
+        detenerCamara(video);
+        mascaraOvalo.style.visibility = 'hidden';
+        captura.hidden = true;
+        preparacion.hidden = false;
+        boton.disabled = false;
+        boton.focus();
+        estadoPreparacion.textContent = error.message || 'No se pudo abrir la cámara. Vuelva a intentarlo.';
+    }
 }
 
-async function iniciarEvaluacion() {
-    await esperarVideoListo(video);
+function iniciarEvaluacion() {
     const canvas = document.getElementById('overlay');
     const overlay = configurarOverlay(video, canvas);
     const ctx = canvas.getContext('2d');
-
-    controlador.actualizar("Buscando Rostro", "...");
 
     iniciarDetector(video, {
         onDetect: async (deteccion) => {

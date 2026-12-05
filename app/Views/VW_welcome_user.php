@@ -8,11 +8,21 @@
                 <h1 class="worker-welcome__title">Verifique su identidad</h1>
                 <p class="worker-welcome__greeting">Bienvenido, <span class="welcome-name"><?= esc(session()->get('nombre')) ?></span></p>
                 <p class="worker-welcome__description">Use la cámara de su teléfono o computadora. Antes de empezar, puede practicar cómo colocar su rostro.</p>
-                <a href="<?= base_url('verificacion-liveness') ?>" class="welcome-action worker-welcome__start">Iniciar verificación facial</a>
-                <ul class="worker-welcome__facts" role="list">
-                    <li>Menos de 1 minuto</li>
-                    <li>Hasta 5 intentos</li>
-                </ul>
+                <div data-employee-verification
+                    data-status-url="<?= esc(base_url('rekognition/estado-verificacion/' . (int) session()->get('id_usuario')), 'attr') ?>"
+                    data-history-url="<?= esc(base_url('mis-verificaciones'), 'attr') ?>"
+                    data-login-url="<?= esc(base_url('login'), 'attr') ?>">
+                    <p class="worker-welcome__status" role="status" tabindex="-1" data-verification-status>Su estado se comprueba al iniciar la verificación.</p>
+                    <div data-verification-link>
+                        <a href="<?= base_url('verificacion-liveness') ?>" class="welcome-action worker-welcome__start">Iniciar verificación facial</a>
+                        <div data-verification-duration>
+                            <p class="worker-welcome__facts">Menos de 1 minuto</p>
+                        </div>
+                    </div>
+                    <div data-verification-retry hidden>
+                        <button type="button" class="welcome-action worker-welcome__start">Volver a consultar</button>
+                    </div>
+                </div>
             </header>
 
             <?= $this->include('plantilla/VW_framing_demo') ?>
@@ -41,7 +51,7 @@
                     <ul>
                         <li>Mire a la cámara con los ojos abiertos. Si se le pide acercarse, alejarse o quedarse quieto, hágalo con calma.</li>
                         <li>La verificación comienza automáticamente cuando se cumplen las indicaciones. Espere la confirmación.</li>
-                        <li>Si no se completa, verá el motivo y podrá volver a intentarlo hasta llegar al límite de cinco intentos.</li>
+                        <li>Si no se completa, verá el motivo y podrá volver a intentarlo si aún tiene intentos disponibles.</li>
                     </ul>
                 </li>
             </ol>
@@ -53,6 +63,7 @@
             <p>Si tiene dudas, pida ayuda al operador de servicio más cercano.</p>
         </details>
         <script src="<?= base_url('js/workerWelcome.js') ?>" defer></script>
+        <script src="<?= base_url('js/employeeVerificationStatus.js') ?>" defer></script>
     <?php else: ?>
         <div class="welcome-actions">
             <a href="<?= base_url('login') ?>" class="ui-primary-button welcome-action">Iniciar sesión</a>

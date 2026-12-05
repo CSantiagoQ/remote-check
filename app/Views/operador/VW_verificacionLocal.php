@@ -21,15 +21,12 @@ $curp = $user->curp ?? 'N/A';
 $estadoFoto = $tieneFoto ? 'Fotografía de referencia' : 'Sin foto de referencia';
 ?>
 
-<section class="camera-page camera-operator camera-local">
+<section class="camera-page camera-operator camera-local camera-verification">
 
-    <section class="proceso-encabezado ui-panel" aria-labelledby="titulo-proceso">
+    <header class="proceso-encabezado">
         <div class="proceso-icono" aria-hidden="true"><i class="fa-solid fa-user-check"></i></div>
-        <div class="proceso-resumen">
-            <span class="proceso-etiqueta">Verificación presencial</span>
-            <h1 id="titulo-proceso" class="ui-title">Verificación de identidad</h1>
-        </div>
-    </section>
+        <h1 class="ui-title">Verificación Presencial</h1>
+    </header>
 
     <div class="camera-grid">
 
@@ -39,7 +36,8 @@ $estadoFoto = $tieneFoto ? 'Fotografía de referencia' : 'Sin foto de referencia
                 <div class="camera-local-identity">
                     <img class="camera-local-identity__photo" src="<?= esc($fotoSrc) ?>" alt="" width="48" height="64">
                     <div class="camera-local-identity__copy">
-                        <p class="camera-local-identity__name"><?= esc($nombreCompleto) ?></p>
+                        <h2 class="camera-verification__identity-title">Datos del trabajador</h2>
+                        <p class="camera-verification__identity-name"><?= esc($nombreCompleto) ?></p>
                         <p class="camera-local-identity__state"><?= esc($estadoFoto) ?></p>
                         <details class="camera-local-identity__details">
                             <summary>Ver datos</summary>
@@ -67,7 +65,6 @@ $estadoFoto = $tieneFoto ? 'Fotografía de referencia' : 'Sin foto de referencia
                         <div class="mascaraOvalo"></div>
                         <div id="uiInicio">
                             <button id="btnAbrirCamara" class="ui-primary-button camera-start">
-                                <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
                                 Iniciar verificación
                             </button>
                         </div>
@@ -83,44 +80,44 @@ $estadoFoto = $tieneFoto ? 'Fotografía de referencia' : 'Sin foto de referencia
             </div>
         </div>
 
-        <div class="camera-local-profile-desktop">
-            <div class="ui-panel camera-panel camera-profile">
-                <h2 class="ui-section-title card-titulo"><i class="fa-solid fa-id-card" aria-hidden="true"></i> Ⅰ. Identidad a verificar</h2>
+        <div class="camera-verification__support">
+            <section class="ui-panel camera-panel camera-profile camera-local-profile-desktop" aria-labelledby="identidad-verificacion">
+                <div>
+                    <h2 id="identidad-verificacion" class="camera-verification__identity-title">Datos del trabajador</h2>
+                    <p class="camera-verification__identity-name"><?= esc($nombreCompleto) ?></p>
+                </div>
                 <div class="foto-contexto"><?= esc($estadoFoto) ?></div>
                 <div class="contenedor-foto">
-                    <img src="<?= esc($fotoSrc) ?>" alt="<?= esc($estadoFoto) ?>" class="foto-referencia">
+                    <img src="<?= esc($fotoSrc) ?>" alt="" class="foto-referencia">
                 </div>
                 <?php if ($tieneFoto): ?>
-                    <p class="foto-ayuda">La captura será comparada con esta fotografía.</p>
+                    <p class="foto-ayuda">La captura se comparará con esta fotografía.</p>
                 <?php endif; ?>
                 <ul class="camera-list">
-                    <li><strong>Nombre:</strong> <?= esc($nombreCompleto) ?></li>
                     <li><strong>RFC:</strong> <?= esc($rfc) ?></li>
                     <li><strong>CURP:</strong> <?= esc($curp) ?></li>
                 </ul>
-            </div>
-        </div>
+            </section>
 
-        <!-- Columna derecha: Instrucciones de Uso -->
-        <div>
-            <div class="ui-panel camera-panel camera-guide">
-                <h2 class="ui-section-title card-titulo"><i class="fa-solid fa-list-check" aria-hidden="true"></i> Ⅱ. Instrucciones de verificación</h2>
-                <p class="ui-description">Compare el rostro del trabajador con su fotografía registrada.</p>
-                <ol class="proceso-etapas" aria-label="Etapas de la verificación">
-                    <li><span>1</span> Preparación</li>
-                    <li><span>2</span> Captura</li>
-                    <li><span>3</span> Comparación</li>
-                    <li><span>4</span> Resultado</li>
-                </ol>
-                <ul class="camera-list">
-                    <li><span class="paso-numero">1.</span> <strong>Prepare al trabajador:</strong> Detrás de ella debe haber una <strong>superficie de color blanco,</strong> ya sea, un panel, biombo, mampara, telón, lona, cortina, sábana, o pared. De no ser posible colocar alguno de estos objetos de color blanco, es <strong>requisito mínimanente un fondo de color claro.</strong><br>Asegúrese de que se quite lentes de sol, lentes de graduación, gorra, cubrebocas y cualquier objeto que cubra su rostro. El cabello debe estar recogido, con todo el rostro visible, de frente a barbilla.</li>
-                    <li><span class="paso-numero">2.</span> <strong>Iluminación:</strong> Recuerde <strong>encender el aro de luz</strong> para una iluminación uniforme, sin sombras en la cara. Evite que la luz directa de una ventana quede detrás de la persona.</li>
-                    <li><span class="paso-numero">3.</span> <strong>Active la cámara:</strong> Seleccione <strong>Iniciar verificación</strong> y permita el acceso si el navegador lo solicita.</li>
-                    <li><span class="paso-numero">4.</span> <strong>Centrado del rostro:</strong> Pídale que mire directamente a la cámara y <strong>centre su cara dentro del óvalo hasta que este se ilumine de color verde.</strong> Debe ser la única persona en pantalla, no deben verse otros rostros.</li>
-                    <li><span class="paso-numero">5.</span> <strong>Siga las indicaciones:</strong> En la parte superior aparecerán mensajes grandes. <strong>Pídale que se mueva despacio y con calma</strong>, manteniendo los ojos abiertos. La captura se comparará automáticamente con la fotografía de referencia.</li>
-                    <li><span class="paso-numero">6.</span> <strong>Revise el resultado:</strong> El sistema mostrará el resultado de la comparación. Si no se confirma la identidad, puede volver al listado o reintentar si quedan intentos.</li>
+            <section class="camera-panel camera-verification__preparation" aria-labelledby="preparacion-verificacion">
+                <h2 id="preparacion-verificacion" class="ui-section-title">Antes de iniciar</h2>
+                <ul class="camera-verification__checklist">
+                    <li>Fondo claro </li>
+                    <li>Luz de frente </li>
+                    <li>Rostro despejado </li>
                 </ul>
-            </div>
+                <details class="camera-verification__instructions">
+                    <summary>Ver instrucciones</summary>
+                    <ol>
+                        <li><strong>Prepare el espacio.</strong> Use un fondo blanco o, si no es posible, uno claro. Encienda el aro de luz para iluminar el rostro sin sombras. Evite que quede una ventana iluminada detrás de la persona.</li>
+                        <li><strong>Despeje el rostro.</strong> Pida a la persona que se quite lentes, gorra, cubrebocas y cualquier objeto que cubra su cara, y que recoja el cabello para dejar el rostro visible de la frente a la barbilla.</li>
+                        <li><strong>Active la cámara.</strong> Seleccione <strong>Iniciar verificación</strong> y permita el acceso si el navegador lo solicita.</li>
+                        <li><strong>Centre el rostro.</strong> Pídale que mire a la cámara con los ojos abiertos y centre su cara dentro del óvalo hasta que se ilumine en verde. Debe ser la única persona en pantalla.</li>
+                        <li><strong>Siga las indicaciones.</strong> Lea los mensajes junto a la cámara y pídale que se mueva despacio. La captura se comparará automáticamente con la fotografía de referencia.</li>
+                        <li><strong>Revise el resultado.</strong> Si no se confirma la identidad, puede volver al listado o reintentar si quedan intentos.</li>
+                    </ol>
+                </details>
+            </section>
         </div>
 
     </div>

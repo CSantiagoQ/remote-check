@@ -78,11 +78,11 @@
 
 <section class="camera-page camera-self-service liveness-page">
     <header>
-        <h1 class="ui-title">Verificación de Vivacidad</h1>
+        <h1 class="ui-title">Verificación con prueba de vida</h1>
         <p class="ui-description">Siga las instrucciones en pantalla para confirmar su identidad.</p>
     </header>
 
-    <div class="ui-panel camera-panel liveness-panel">
+    <div class="ui-panel camera-panel">
         <!-- Contenedor del iframe (inicialmente vacío) -->
         <div id="liveness-container" class="liveness-wrapper liveness-hidden">
             <div id="liveness-timer" class="liveness-timer" style="display: none;">30s</div>
@@ -93,11 +93,23 @@
             </iframe>
         </div>
 
-        <button id="btnIniciarLiveness" class="ui-primary-button camera-start">
-            Iniciar Verificación de Vivacidad
-        </button>
+        <div id="liveness-preparacion">
+            <div class="camera-guide">
+                <h2 class="ui-section-title">Antes de activar la cámara</h2>
+                <ul class="camera-list" role="list">
+                    <li>Busque un lugar con buena iluminación, sin una ventana detrás.</li>
+                    <li>Retire lentes, gorra y cualquier objeto que cubra su rostro.</li>
+                    <li>Si el navegador le pide acceso a la cámara, seleccione «Permitir».</li>
+                </ul>
+                <div>
+                    <button id="btnIniciarLiveness" type="button" class="ui-primary-button camera-start">
+                        Activar cámara
+                    </button>
+                </div>
+            </div>
+        </div>
 
-        <p id="liveness-status" class="liveness-status" role="status"></p>
+        <p id="liveness-status" class="ui-description" role="status" tabindex="-1"></p>
     </div>
 </section>
 

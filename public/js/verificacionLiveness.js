@@ -2,335 +2,204 @@ const BASE_URL = window.BASE_URL;
 const usuarioIdEntrada = String(window.currentUserId ?? '').trim();
 const usuarioId = /^[1-9]\d*$/.test(usuarioIdEntrada) ? usuarioIdEntrada : '';
 let livenessSessionId = null;
-let imagenReferenciaBase64 = null;
 
 const btnIniciar = document.getElementById('btnIniciarLiveness');
+const preparacion = document.getElementById('liveness-preparacion');
 const livenessContainer = document.getElementById('liveness-container');
 const livenessIframe = document.getElementById('liveness-iframe');
 const statusText = document.getElementById('liveness-status');
 const livenessTimer = document.getElementById('liveness-timer');
-
-// Guardamos la referencia al padre original para restaurar después
 const contenedorOriginal = livenessContainer.parentNode;
-// Guardamos también el siguiente hermano para poder insertar en la posición exacta
-let nodoSiguienteOriginal = livenessContainer.nextSibling;
 
-// Temporizador
 let timerInterval = null;
-let tiempoRestante = 30; // segundos, puede parametrizarse
 
-// Función para iniciar el contador regresivo
 function iniciarTemporizador() {
-    tiempoRestante = 30;
+    if (timerInterval !== null) return;
+    let tiempoRestante = 30;
     livenessTimer.textContent = tiempoRestante + 's';
     livenessTimer.style.display = 'block';
 
     timerInterval = setInterval(() => {
         tiempoRestante--;
         livenessTimer.textContent = tiempoRestante + 's';
-        if (tiempoRestante <= 0) {
-            clearInterval(timerInterval);
-            timerInterval = null;
-            livenessTimer.style.display = 'none';
-            // El propio detector emitirá un error de timeout, no forzamos nada.
-        }
+        if (tiempoRestante <= 0) detenerTemporizador();
     }, 1000);
 }
 
-// Función para detener y ocultar el temporizador
 function detenerTemporizador() {
-    if (timerInterval) {
+    if (timerInterval !== null) {
         clearInterval(timerInterval);
         timerInterval = null;
     }
     livenessTimer.style.display = 'none';
 }
 
-// Escucha mensajes del iframe
-window.addEventListener('message', async (event) => {
-    const data = event.data;
+function cerrarCaptura() {
+    livenessSessionId = null;
+    detenerTemporizador();
+    livenessIframe.removeAttribute('src');
+    livenessContainer.style.display = 'none';
+    contenedorOriginal.insertBefore(livenessContainer, preparacion);
+    document.body.classList.remove('liveness-activo');
+}
 
-    if (data.type === 'LIVENESS_READY') {
-        // El detector se ha montado y la cámara está lista
+function volverAPreparacion(mensaje) {
+    preparacion.hidden = false;
+    btnIniciar.disabled = false;
+    statusText.textContent = mensaje;
+    btnIniciar.focus();
+}
+
+window.addEventListener('message', async (event) => {
+    if (!livenessSessionId || event.source !== livenessIframe.contentWindow || event.origin !== window.location.origin) return;
+
+    const data = event.data;
+    if (data?.type === 'LIVENESS_READY') {
         iniciarTemporizador();
         return;
     }
 
-    if (data.type === 'LIVENESS_ANALYSIS_COMPLETE') {
-        detenerTemporizador();
-        statusText.textContent = 'Obteniendo resultados...';
-
-        try {
-            const urlResultados = `${BASE_URL}verificacion-liveness/resultados/${livenessSessionId}`;
-            const res = await fetch(urlResultados);
-            const resultado = await res.json();
-
-            if (resultado.success) {
-                if (resultado.confidence >= 80) {
-                    imagenReferenciaBase64 = resultado.imagenReferencia || null;
-
-                    Swal.fire({
-                        title: '¡Verificación de vivacidad exitosa!',
-                        text: `Confianza: ${resultado.confidence}%`,
-                        icon: 'success',
-                        confirmButtonText: 'Continuar'
-                    }).then(() => {
-
-                        if (imagenReferenciaBase64) {
-                            verificarFacialConLiveness(imagenReferenciaBase64);
-                        } else {
-                            Swal.fire('Error', 'No se pudo obtener la imagen de referencia', 'error');
-                        }
-
-                        resetLivenessUI();
-                    });
-                } else {
-                    Swal.fire({
-                        title: 'Verificación de vivacidad fallida',
-                        text: `La confianza fue del ${resultado.confidence}%. Intente nuevamente.`,
-                        icon: 'error',
-                        confirmButtonText: 'Reintentar'
-                    }).then(() => {
-                        resetLivenessUI();
-                    });
-                }
-            } else {
-                Swal.fire({ title: 'Error', text: resultado.error || 'Error al obtener resultados', icon: 'error' });
-                resetLivenessUI();
-            }
-        } catch (e) {
-            Swal.fire({ title: 'Error de conexión', text: 'No se pudo contactar al servidor', icon: 'error' });
-            resetLivenessUI();
-        }
-    } else if (data.type === 'LIVENESS_ERROR') {
-        detenerTemporizador();
+    if (data?.type === 'LIVENESS_ERROR') {
+        cerrarCaptura();
         // El detector incrustado entrega texto, no el código de estado del SDK.
         const falloServicio = data.payload === 'Problema del servidor. Inténtalo de nuevo más tarde.'
             || data.payload === 'Invalid region in FaceLivenessDetector or credentials are scoped to the wrong region.'
             || (typeof data.payload === 'string' && /^The security token included in the request is (invalid|expired)/i.test(data.payload));
-        Swal.fire({
-            title: falloServicio ? 'Servicio no disponible' : 'Error',
-            text: (falloServicio ? window.mensajeServicioFacialNoDisponible : data.payload) || 'Error en el detector',
-            icon: 'error'
+        volverAPreparacion(falloServicio ? window.mensajeServicioFacialNoDisponible
+            : data.payload || 'No se pudo completar la prueba de vida. Vuelva a intentarlo.');
+        return;
+    }
+
+    if (data?.type !== 'LIVENESS_ANALYSIS_COMPLETE') return;
+
+    const sessionId = livenessSessionId;
+    cerrarCaptura();
+    statusText.textContent = 'Consultando el resultado de la prueba de vida…';
+    statusText.focus();
+
+    try {
+        const res = await fetch(`${BASE_URL}verificacion-liveness/resultados/${sessionId}`);
+        if (!res.ok) throw new Error('No se pudo consultar la prueba de vida');
+        const resultado = await res.json();
+
+        if (!resultado.success) {
+            volverAPreparacion(resultado.error || 'No se pudo consultar el resultado de la prueba de vida. Vuelva a intentarlo.');
+            return;
+        }
+
+        if (!(resultado.confidence >= 80) || !resultado.imagenReferencia) {
+            volverAPreparacion('No se pudo completar la prueba de vida. Vuelva a intentarlo en un lugar con buena iluminación.');
+            return;
+        }
+
+        statusText.textContent = 'Estamos comparando su rostro con la foto de referencia…';
+        const comparacion = await verificarFacialConLiveness(resultado.imagenReferencia);
+        if (!comparacion.success) {
+            volverAPreparacion(comparacion.message || 'No se pudo confirmar su identidad. Vuelva a intentarlo.');
+            return;
+        }
+
+        statusText.textContent = 'Verificación facial completada. Su identidad fue confirmada.';
+        await Swal.fire({
+            title: 'Verificación facial completada',
+            text: `Similitud: ${comparacion.similitud}`,
+            icon: 'success',
+            confirmButtonText: 'Cerrar'
         });
-        resetLivenessUI();
+    } catch {
+        volverAPreparacion('No se pudo terminar la verificación. Revise su conexión y vuelva a intentarlo.');
     }
 });
 
-// Iniciar el flujo de vivacidad
 async function iniciarLiveness() {
-    btnIniciar.disabled = true;
-    statusText.textContent = 'Validando disponibilidad...';
-
+    if (btnIniciar.disabled) return;
     if (!usuarioId) {
-        Swal.fire({
-            title: 'Usuario no identificado',
-            text: 'No se pudo identificar su cuenta. Inicie sesión nuevamente.',
-            icon: 'error'
-        });
-        restaurarBotonInicio();
+        statusText.textContent = 'No se pudo identificar su cuenta. Inicie sesión nuevamente.';
         return;
     }
 
-    let estado;
+    btnIniciar.disabled = true;
+    statusText.textContent = 'Consultando si puede verificar su identidad…';
+
     try {
         const urlEstado = `${BASE_URL}rekognition/estado-verificacion/${usuarioId}`;
-        const respuestaEstado = await fetch(urlEstado, {
-            headers: { 'Accept': 'application/json' }
-        });
-        estado = await respuestaEstado.json();
-    } catch (error) {
-        Swal.fire({
-            title: 'Error de conexión',
-            text: 'No se pudo validar la disponibilidad de la verificación.',
-            icon: 'error'
-        });
-        restaurarBotonInicio();
-        return;
-    }
+        const respuestaEstado = await fetch(urlEstado, { headers: { 'Accept': 'application/json' } });
+        if (!respuestaEstado.ok) throw new Error('No se pudo consultar la disponibilidad');
+        const estado = await respuestaEstado.json();
 
-    if (!estado.permitido) {
-        if (estado.razon === 'sin_registro') {
-            Swal.fire({
-                title: 'Sin registro fotográfico',
-                text: 'Necesita una foto de referencia registrada para usar este servicio.',
-                icon: 'warning'
-            });
-        } else {
-            Swal.fire({
-                title: 'Verificación no disponible',
-                text: estado.mensaje || 'La verificación no está disponible actualmente.',
-                icon: 'warning'
-            });
+        if (!estado.permitido) {
+            volverAPreparacion(estado.razon === 'sin_registro'
+                ? 'Necesita una foto de referencia para continuar. Pida ayuda a un operador de servicio.'
+                : estado.mensaje || 'La verificación no está disponible en este momento.');
+            return;
         }
-        restaurarBotonInicio();
-        return;
-    }
 
-    const maxIntentos = estado.maxIntentos || 5;
-    const intentosRestantes = estado.intentosRestantes ?? maxIntentos;
-    const intentoActual = maxIntentos - intentosRestantes + 1;
+        const maxIntentos = estado.maxIntentos || 5;
+        const intentoActual = maxIntentos - (estado.intentosRestantes ?? maxIntentos) + 1;
+        statusText.textContent = `Preparando la cámara… Intento ${intentoActual} de ${maxIntentos}.`;
 
-    const confirmacion = await Swal.fire({
-        title: 'Antes de iniciar',
-        html: `
-            <div style="text-align: left; font-size: 1.1rem; line-height: 1.5;">
-                <p><strong>Intento ${intentoActual} de ${maxIntentos}</strong></p>
-                <ul style="padding-left: 20px; margin-bottom: 0;">
-                    <li>Ubíquese en un lugar con buena iluminación.</li>
-                    <li>Retírese lentes, gorra y objetos que cubran su rostro.</li>
-                    <li>Mantenga el rostro visible y siga las instrucciones en pantalla.</li>
-                </ul>
-            </div>
-        `,
-        icon: 'info',
-        showCancelButton: true,
-        confirmButtonText: 'Iniciar verificación',
-        cancelButtonText: 'Cancelar',
-        reverseButtons: true
-    });
-
-    if (!confirmacion.isConfirmed) {
-        restaurarBotonInicio();
-        return;
-    }
-
-    statusText.textContent = 'Creando sesión...';
-    const apiUrl = `${BASE_URL}verificacion-liveness/crear-sesion`;
-
-    try {
-        const response = await fetch(apiUrl, {
+        const response = await fetch(`${BASE_URL}verificacion-liveness/crear-sesion`, {
             method: 'POST',
             headers: {
                 'X-CSRF-TOKEN': window.csrfHash,
                 'X-Requested-With': 'XMLHttpRequest'
             }
         });
-
-        let data;
-        try {
-            data = await response.json();
-            if (data.csrf_token) {
-                window.csrfHash = data.csrf_token;
-            }
-        } catch (jsonError) {
-            Swal.fire({
-                title: 'Error del servidor',
-                text: 'La respuesta del servidor no es válida.',
-                icon: 'error',
-            });
-            btnIniciar.disabled = false;
-            statusText.textContent = '';
-            return;
-        }
+        if (!response.ok) throw new Error('No se pudo preparar la prueba de vida');
+        const data = await response.json();
+        if (data.csrf_token) window.csrfHash = data.csrf_token;
 
         if (!data.success) {
-            Swal.fire({ title: 'Error', text: data.error || 'No se pudo crear la sesión' });
-            btnIniciar.disabled = false;
-            statusText.textContent = '';
+            volverAPreparacion(data.error || 'No se pudo preparar la prueba de vida. Vuelva a intentarlo.');
             return;
         }
 
         livenessSessionId = data.sessionId;
-
-        // Construcción de la URL del iframe
         const iframeUrl = `${BASE_URL}liveness-app/index.html?sessionId=${data.sessionId}&accessKeyId=${encodeURIComponent(data.accessKeyId)}&secretAccessKey=${encodeURIComponent(data.secretAccessKey)}&sessionToken=${encodeURIComponent(data.sessionToken)}`;
-        livenessIframe.src = iframeUrl;
-
-        // Mostrar contenedor (aún en modo normal)
+        preparacion.hidden = true;
         livenessContainer.style.display = 'block';
-        btnIniciar.style.display = 'none';
-        statusText.textContent = 'Realice la verificación en la pantalla...';
-
-        // *** NUEVO: Mover el contenedor al body para que el overlay funcione ***
-        // Guardar el siguiente hermano antes de mover (por si cambia)
-        nodoSiguienteOriginal = livenessContainer.nextSibling;
         document.body.appendChild(livenessContainer);
-
-        // Activar modo pantalla completa
         document.body.classList.add('liveness-activo');
-
-    } catch (error) {
-        console.error(error);
-        Swal.fire({ title: 'Error', text: 'No se pudo crear la sesión', icon: 'error' });
-        btnIniciar.disabled = false;
-        statusText.textContent = '';
+        livenessIframe.src = iframeUrl;
+        livenessIframe.focus();
+    } catch {
+        if (livenessSessionId) cerrarCaptura();
+        volverAPreparacion('No se pudo preparar la prueba de vida. Revise su conexión y vuelva a intentarlo.');
     }
 }
 
-function restaurarBotonInicio() {
-    btnIniciar.disabled = false;
-    statusText.textContent = '';
-}
-
-/**
- * Envía la imagen de referencia obtenida del liveness al endpoint de verificación 1:1
- */
 async function verificarFacialConLiveness(imagenBase64) {
-    // 1. Convertir base64 JPEG a PNG
+    // El endpoint de comparación recibe una captura en PNG.
     const img = new Image();
-    img.src = `data:image/jpeg;base64,${imagenBase64}`;
     await new Promise((resolve, reject) => {
         img.onload = resolve;
         img.onerror = reject;
+        img.src = `data:image/jpeg;base64,${imagenBase64}`;
     });
 
     const canvas = document.createElement('canvas');
     canvas.width = img.width;
     canvas.height = img.height;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(img, 0, 0);
-
+    canvas.getContext('2d').drawImage(img, 0, 0);
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) return { success: false, message: 'No se pudo preparar la captura. Vuelva a intentarlo.' };
 
-    // 2. Enviar directamente a verificación 1:1
     const formData = new FormData();
     formData.append('foto_test', blob, 'liveness_referencia.png');
     formData.append('user_id', usuarioId);
 
-    try {
-        const resp = await fetch(`${BASE_URL}rekognition/verificar-1a1`, {
-            method: 'POST',
-            body: formData,
-            headers: {
-                'X-CSRF-TOKEN': window.csrfHash,
-                'X-Requested-With': 'XMLHttpRequest'
-            }
-        });
-        const data = await resp.json();
-        if (data.success) {
-            Swal.fire({ title: 'Verificación facial completada', html: `Similitud: ${data.similitud}`, icon: 'success' });
-        } else {
-            Swal.fire({ title: 'Verificación fallida', text: data.message, icon: 'error' });
+    const resp = await fetch(`${BASE_URL}rekognition/verificar-1a1`, {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRF-TOKEN': window.csrfHash,
+            'X-Requested-With': 'XMLHttpRequest'
         }
-    } catch (err) {
-        Swal.fire({ title: 'Error de conexión', text: 'No se pudo conectar al servidor', icon: 'error' });
-    }
+    });
+    if (!resp.ok) throw new Error('No se pudo obtener el resultado de la verificación');
+    const data = await resp.json();
+    if (data.csrf_token) window.csrfHash = data.csrf_token;
+    return data;
 }
 
-function resetLivenessUI() {
-    // Desactivar modo pantalla completa
-    document.body.classList.remove('liveness-activo');
-
-    // Detener temporizador y ocultar
-    detenerTemporizador();
-
-    // *** NUEVO: Devolver el contenedor a su ubicación original ***
-    if (contenedorOriginal) {
-        if (nodoSiguienteOriginal) {
-            contenedorOriginal.insertBefore(livenessContainer, nodoSiguienteOriginal);
-        } else {
-            contenedorOriginal.appendChild(livenessContainer);
-        }
-    }
-
-    livenessIframe.src = '';
-    livenessContainer.style.display = 'none';
-    btnIniciar.style.display = 'block';
-    btnIniciar.disabled = false;
-    statusText.textContent = '';
-    livenessSessionId = null;
-}
-
-// Evento del botón
 btnIniciar.addEventListener('click', iniciarLiveness);

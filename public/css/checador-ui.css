@@ -189,6 +189,7 @@
 .welcome-page a:focus-visible,
 .camera-page button:focus-visible,
 .camera-local-identity summary:focus-visible,
+.camera-verification__instructions summary:focus-visible,
 .periodos-page :is(input, button):focus-visible,
 .actualizar-page :is(input, select):focus-visible,
 .ui-table-page :is(input, select, summary, button, a):focus-visible {
@@ -362,11 +363,23 @@
     font-weight: 600;
 }
 
-.worker-welcome__description {
+.worker-welcome__description,
+.worker-welcome__status {
     max-width: 36ch;
+}
+
+.worker-welcome__description {
     margin: 0.5rem 0 1.25rem;
     color: var(--ui-muted);
     font-size: 1.0625rem;
+}
+
+.worker-welcome__status {
+    margin: 0 0 0.75rem;
+    color: var(--ui-ink);
+    font-size: 1.375rem;
+    font-weight: 600;
+    line-height: 1.35;
 }
 
 .worker-welcome__start {
@@ -1024,6 +1037,16 @@
     gap: 1rem;
 }
 
+.camera-verification {
+    width: min(100%, 68rem);
+    margin-inline: auto;
+}
+
+.camera-verification__support {
+    display: grid;
+    gap: 0.75rem;
+}
+
 .camera-grid > *,
 .camera-page :is(.camera-list, .camera-status, .liveness-status) {
     min-width: 0;
@@ -1037,6 +1060,14 @@
 
     .camera-grid > :last-child {
         grid-column: 1 / -1;
+    }
+
+    .camera-verification .camera-grid {
+        grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    }
+
+    .camera-verification .camera-grid > .camera-verification__support {
+        grid-column: auto;
     }
 }
 
@@ -1159,6 +1190,60 @@
 .camera-guide {
     display: grid;
     gap: 0.75rem;
+}
+
+.camera-verification__identity-title {
+    margin: 0 0 0.25rem;
+    color: var(--ui-muted);
+    font-family: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.camera-verification__identity-name {
+    margin: 0;
+    color: var(--ui-ink);
+    font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.camera-verification__preparation {
+    border-block-start: 1px solid var(--ui-border);
+    color: var(--ui-muted);
+}
+
+.camera-verification__checklist {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.875rem;
+    margin-block: 0.5rem 0.25rem;
+    padding-inline-start: 0;
+    list-style-position: inside;
+}
+
+.camera-verification__instructions summary {
+    inline-size: fit-content;
+    min-block-size: 44px;
+    align-content: center;
+    color: var(--ui-accent);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.camera-verification__instructions ol {
+    margin-block: 0.25rem 0;
+    padding-inline-start: 1.25rem;
+    line-height: 1.5;
+}
+
+.camera-verification__instructions li + li {
+    margin-block-start: 0.625rem;
+}
+
+.camera-verification__instructions strong {
+    color: var(--ui-ink);
 }
 
 .camera-profile .contenedor-foto {
@@ -1365,6 +1450,11 @@
     .camera-operator .proceso-icono {
         display: none;
     }
+}
+
+.camera-verification .proceso-encabezado {
+    align-items: center;
+    padding: 0;
 }
 
 .liveness-panel .camera-start {
