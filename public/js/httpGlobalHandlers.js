@@ -1,5 +1,6 @@
 (function () {
     let alertaActiva = false;
+    let avisoCsrf = null;
 
     function baseUrl() {
         const url = window.BASE_URL || '/';
@@ -41,6 +42,29 @@
         alert(titulo + '\n' + texto);
         alertaActiva = false;
         if (typeof callback === 'function') callback();
+    }
+
+    function pedirRecargaCsrf() {
+        const texto = 'Recargue la página antes de volver a intentar la operación.';
+        if (!window.Swal) {
+            if (window.confirm(texto)) window.location.reload();
+            return;
+        }
+
+        if (!avisoCsrf) {
+            avisoCsrf = Swal.fire({
+                title: 'Recargue la página',
+                text: texto,
+                icon: 'warning',
+                confirmButtonText: 'Recargar',
+                allowOutsideClick: false,
+                allowEscapeKey: false
+            }).then(function (result) {
+                avisoCsrf = null;
+                if (result.isConfirmed) window.location.reload();
+            });
+        }
+        return avisoCsrf;
     }
 
     function manejarEstadoHttp(status) {
@@ -92,7 +116,15 @@
                 opciones.headers = headers;
             }
 
-            return fetchOriginal(input, opciones).then(function (response) {
+            return fetchOriginal(input, opciones).then(async function (response) {
+                if (response.status === 403 && esUrlInterna(input)
+                    && response.headers.get('content-type')?.includes('application/json')) {
+                    const data = await response.clone().json().catch(() => null);
+                    if (data?.code === 'csrf_invalid') {
+                        await pedirRecargaCsrf();
+                        return response;
+                    }
+                }
                 manejarEstadoHttp(response.status);
                 return response;
             });
@@ -101,6 +133,11 @@
 
     if (window.jQuery) {
         jQuery(document).ajaxError(function (event, xhr) {
+            if (xhr?.status === 403 && xhr.responseJSON?.code === 'csrf_invalid') {
+                pedirRecargaCsrf();
+                event.stopImmediatePropagation();
+                return;
+            }
             if (xhr && manejarEstadoHttp(xhr.status)) {
                 event.stopImmediatePropagation();
             }

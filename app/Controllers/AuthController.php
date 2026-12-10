@@ -57,6 +57,8 @@ class AuthController extends Controller
             'logged_in'    => true
         ]);
 
+        service('security')->generateHash();
+
         $destino = $usuario->role === 'USER' ? '/' : '/Panel';
 
         if ($this->request->isAJAX()) {

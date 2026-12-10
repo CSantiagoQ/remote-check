@@ -26,6 +26,7 @@
             <p id="login-error" class="ui-login-error" role="alert"><?= esc(session()->getFlashdata('error') ?? '') ?></p>
 
             <form id="login-form" class="ui-login-form" method="post" action="<?= base_url('login') ?>">
+                <?= csrf_field() ?>
                 <div class="ui-field">
                     <label for="correo">Correo electrónico</label>
                     <input class="ui-input" id="correo" type="email" name="email" autocomplete="username" required>

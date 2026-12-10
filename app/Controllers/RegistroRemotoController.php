@@ -38,7 +38,6 @@ class RegistroRemotoController extends BaseController
         }
 
         if ($this->tokenEstaExpirado($registroToken, $tokenModel)) {
-            $tokenModel->expirarToken((int) $registroToken->id);
             return view('user/registro_Remoto/VW_error', ['mensaje' => 'El enlace ha expirado.']);
         }
 
@@ -52,7 +51,7 @@ class RegistroRemotoController extends BaseController
         $confModel = new ConfAcreditacionesModel();
         $config = $confModel->obtenerConfiguracion();
         $periodoActivo = $confModel->obtenerPeriodoActivo($config);
-        if (!$this->tokenPerteneceAlPeriodoActivo($registroToken, $periodoActivo, $tokenModel)) {
+        if (!$this->tokenPerteneceAlPeriodoActivo($registroToken, $periodoActivo)) {
             return view('user/registro_Remoto/VW_error', ['mensaje' => 'El enlace pertenece a un periodo cerrado.']);
         }
 
@@ -93,7 +92,6 @@ class RegistroRemotoController extends BaseController
 
         $maxIntentos = (int) ($config->max_intentos ?? 5);
         if ($intentosFallidos >= $maxIntentos) {
-            $tokenModel->marcarFallo((int) $registroToken->id);
             return view('user/registro_Remoto/VW_estado', [
                 'titulo' => 'Límite de intentos alcanzado',
                 'mensaje' => 'Ha agotado sus intentos.',
@@ -182,7 +180,8 @@ class RegistroRemotoController extends BaseController
         $confModel = new ConfAcreditacionesModel();
         $config = $confModel->obtenerConfiguracion();
         $periodoActivo = $confModel->obtenerPeriodoActivo($config);
-        if (!$this->tokenPerteneceAlPeriodoActivo($registroToken, $periodoActivo, $tokenModel)) {
+        if (!$this->tokenPerteneceAlPeriodoActivo($registroToken, $periodoActivo)) {
+            $tokenModel->expirarToken((int) $registroToken->id);
             return $this->response->setJSON(['success' => false, 'message' => 'El enlace pertenece a un periodo cerrado']);
         }
 
@@ -290,14 +289,9 @@ class RegistroRemotoController extends BaseController
             ->countAllResults();
     }
 
-    private function tokenPerteneceAlPeriodoActivo(object $registroToken, ?string $periodoActivo, TokenRegistroModel $tokenModel): bool
+    private function tokenPerteneceAlPeriodoActivo(object $registroToken, ?string $periodoActivo): bool
     {
-        if ($periodoActivo === null || $registroToken->periodo_numero !== $periodoActivo) {
-            $tokenModel->expirarToken((int) $registroToken->id);
-            return false;
-        }
-
-        return true;
+        return $periodoActivo !== null && $registroToken->periodo_numero === $periodoActivo;
     }
 
     private function tokenEstaExpirado(object $registroToken, TokenRegistroModel $tokenModel): bool
@@ -335,7 +329,6 @@ class RegistroRemotoController extends BaseController
         }
 
         if ($this->tokenEstaExpirado($registroToken, $tokenModel)) {
-            $tokenModel->expirarToken((int) $registroToken->id);
             return view('user/registro_Remoto/VW_error', ['mensaje' => 'Enlace expirado.']);
         }
 
@@ -357,7 +350,7 @@ class RegistroRemotoController extends BaseController
         $confModel = new ConfAcreditacionesModel();
         $config = $confModel->obtenerConfiguracion();
         $periodoActivo = $confModel->obtenerPeriodoActivo($config);
-        if (!$this->tokenPerteneceAlPeriodoActivo($registroToken, $periodoActivo, $tokenModel)) {
+        if (!$this->tokenPerteneceAlPeriodoActivo($registroToken, $periodoActivo)) {
             return view('user/registro_Remoto/VW_error', ['mensaje' => 'El enlace pertenece a un periodo cerrado.']);
         }
 

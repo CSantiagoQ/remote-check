@@ -43,10 +43,13 @@ $rutaActual = trim(uri_string(), '/');
       </span>
 
       <?php if (session()->get('logged_in')): ?>
-        <a href="<?= base_url('logout') ?>" class="ui-logout">
-          <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>
-          Cerrar sesión
-        </a>
+        <form method="post" action="<?= base_url('logout') ?>">
+          <?= csrf_field() ?>
+          <button type="submit" class="ui-logout">
+            <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>
+            Cerrar sesión
+          </button>
+        </form>
       <?php endif; ?>
     </div>
 

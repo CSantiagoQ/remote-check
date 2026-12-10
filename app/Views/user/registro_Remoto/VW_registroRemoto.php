@@ -53,6 +53,8 @@
     <script type="application/json" id="page-config"><?= json_encode([
         'BASE_URL' => base_url(),
         'TOKEN' => $token,
+        'CSRF_HEADER' => csrf_header(),
+        'CSRF_HASH' => csrf_hash(),
         'NOMBRE_PERSONA' => $nombre,
         'MAX_INTENTOS' => $maxIntentos,
         'INTENTO_ACTUAL' => $intentoActual,

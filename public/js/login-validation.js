@@ -51,6 +51,10 @@
                 headers: { 'X-Requested-With': 'XMLHttpRequest' },
                 body,
             });
+            if (response.status === 403 && (await response.json()).code === 'csrf_invalid') {
+                error.textContent = 'Recarga la página antes de volver a iniciar sesión.';
+                return;
+            }
             if (!response.ok) throw new Error('Login request failed');
 
             const result = await response.json();

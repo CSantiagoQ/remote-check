@@ -244,6 +244,7 @@ async function enviarFoto() {
             method: 'POST',
             body: formData,
             headers: {
+                [window.CSRF_HEADER]: window.CSRF_HASH,
                 'X-Requested-With': 'XMLHttpRequest'
             }
         });
@@ -260,6 +261,22 @@ async function enviarFoto() {
                 icon: 'error'
             });
             verificacionEnCurso = false;
+            return;
+        }
+
+        if (respuesta.status === 403 && data.code === 'csrf_invalid') {
+            barraProgreso.reiniciar();
+            toast.ocultar();
+            finalizarCaptura('Foto no enviada', 'Recargue la página');
+            const resultado = await Swal.fire({
+                title: 'Recargue la página',
+                text: data.message,
+                icon: 'warning',
+                confirmButtonText: 'Recargar',
+                allowOutsideClick: false,
+                allowEscapeKey: false
+            });
+            if (resultado.isConfirmed) window.location.reload();
             return;
         }
 
@@ -317,9 +334,9 @@ async function enviarFoto() {
     }
 }
 
-function finalizarCaptura() {
+function finalizarCaptura(titulo = 'Foto enviada', mensaje = 'a revisión') {
     mascaraOvalo.style.visibility = "hidden";
-    controlador.forzar("Foto enviada", "a revisión");
+    controlador.forzar(titulo, mensaje);
     if (video && video.srcObject) {
         video.srcObject.getTracks().forEach(track => track.stop());
         video.srcObject = null;

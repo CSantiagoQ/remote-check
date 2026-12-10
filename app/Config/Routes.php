@@ -48,8 +48,8 @@ $routes->get('puede-cambiar-foto/(:num)',            'FotoUsuarioController::pue
 // Rutas de Rekognition
 //
 $routes->group('rekognition', function ($routes) {
-  $routes->get('setup',                      'RekognitionController::setup',                 ['filter' => 'permission:rekognition.maintenance']);
-  $routes->get('indexar',                    'RekognitionController::indexarFotosLocales',   ['filter' => 'permission:rekognition.maintenance']);
+  $routes->post('setup',                     'RekognitionController::setup',                 ['filter' => 'permission:rekognition.maintenance']);
+  $routes->post('indexar',                   'RekognitionController::indexarFotosLocales',   ['filter' => 'permission:rekognition.maintenance']);
   $routes->post('verificar-1a1',             'RekognitionController::verificarUnoAUno',      ['filter' => 'permission:verification.remote']);
   $routes->post('verificar-1a1-presencial',  'RekognitionController::verificarPresencial',   ['filter' => 'permission:verification.local']);
   $routes->get('estado-verificacion/(:num)', 'RekognitionController::estadoVerificacion/$1', ['filter' => 'permission:verification.status,verification.remote']);
@@ -62,7 +62,7 @@ $routes->group('login', function ($routes) {
 });
 
 // Ruta de Logout
-$routes->get('/logout', 'AuthController::logout', ['filter' => 'auth']);
+$routes->post('/logout', 'AuthController::logout', ['filter' => 'auth']);
 
 //
 // Actualización de datos del personal
