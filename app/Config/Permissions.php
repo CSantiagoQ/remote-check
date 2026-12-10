@@ -19,6 +19,7 @@ class Permissions extends BaseConfig
             'verification.remote',
             'user.name.view',
             'history.own.view',
+            'profile.photo.own.view',
             'receipt.own.view',
         ],
         'OPERADOR' => [
@@ -29,6 +30,8 @@ class Permissions extends BaseConfig
             'verification.local',
             'verification.status',
             'history.staff.view',
+            'profile.photo.staff.view',
+            'receipt.staff.view',
         ],
         'ADMIN' => [
             'dashboard.operator',
@@ -38,6 +41,8 @@ class Permissions extends BaseConfig
             'verification.local',
             'verification.status',
             'history.staff.view',
+            'profile.photo.staff.view',
+            'receipt.staff.view',
             'admin.approvals.manage',
             'admin.periods.manage',
             'admin.remote_links.create',

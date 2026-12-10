@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\RutasArchivos;
 use App\Models\ConfAcreditacionesModel;
 use App\Models\CtrlAcreditacionesPeriodosModel;
 use App\Models\TokenRegistroModel;
@@ -173,9 +174,9 @@ class ListadoPersonalController extends BaseController
             // Boton de Verificacion.
             // Solo si tiene foto de registro, hay periodo activo,
             // NO ha verificado en este periodo y NO ha alcanzado el límite de intentos locales
-            $rutaFotoRegistro = FCPATH . 'uploads/fotos/' . $id . '.png';
+            $rutaFotoRegistro = RutasArchivos::rutaFotoPerfil((int) $id);
             $fallosLocalesBenef = $fallosLocales[$id] ?? 0;
-            if (file_exists($rutaFotoRegistro) && $periodoActivo && !in_array($id, $verifiedUserIds) && $fallosLocalesBenef < $maxIntentosLocales) {
+            if (RutasArchivos::archivoLegible($rutaFotoRegistro) !== null && $periodoActivo && !in_array($id, $verifiedUserIds) && $fallosLocalesBenef < $maxIntentosLocales) {
                 $acciones .= '<a href="' . base_url("verificacion-local/$id") . '" class="icon-btn" title="Verificar usuario" data-action="verify"><i class="fa-solid fa-user-check" aria-hidden="true"></i></a>';
             }
 

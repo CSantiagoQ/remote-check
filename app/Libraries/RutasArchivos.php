@@ -4,38 +4,104 @@ namespace App\Libraries;
 
 class RutasArchivos
 {
-    public static function directorioPendientes(int $tokenId): string
+    private static function raiz(): string
     {
-        return FCPATH . 'uploads/fotos/pendientesAprobacion/' . $tokenId . '/';
+        return WRITEPATH . 'uploads/';
     }
 
-    public static function rutaFotoPendiente(int $tokenId, string $fotoNombre): string
+    public static function directorioPendientes(int $tokenId): string
     {
-        return self::directorioPendientes($tokenId) . $fotoNombre;
+        return self::raiz() . 'fotos/pendientesAprobacion/' . $tokenId . '/';
+    }
+
+    public static function rutaFotoPendiente(int $tokenId, ?string $fotoNombre): ?string
+    {
+        return $tokenId > 0 && preg_match('/\A[a-zA-Z0-9_-]+\.(?:png|jpe?g)\z/', $fotoNombre ?? '')
+            ? self::directorioPendientes($tokenId) . $fotoNombre
+            : null;
     }
 
     public static function rutaFotoPerfil(int $userId): string
     {
-        return FCPATH . 'uploads/fotos/' . $userId . '.png';
+        return self::raiz() . 'fotos/' . $userId . '.png';
     }
 
-    public static function directorioAntecedentesRelativo(string $anioPeriodo, string $numPeriodo): string
+    public static function directorioFotosNoCargadas(): string
     {
-        return 'uploads/fotos/antecedentes/' . $anioPeriodo . '/' . $numPeriodo . '/';
+        return self::raiz() . 'fotos/noCargadas/';
     }
 
-    public static function directorioAntecedentes(string $anioPeriodo, string $numPeriodo): string
+    /** @return array{string, string}|null */
+    public static function partesPeriodo(?string $periodo): ?array
     {
-        return FCPATH . self::directorioAntecedentesRelativo($anioPeriodo, $numPeriodo);
+        if (!preg_match('/\A([0-9]{4})-([0-9]{2})\z/', $periodo ?? '', $partes)) {
+            return null;
+        }
+
+        return [$partes[1], $partes[2]];
     }
 
-    public static function rutaAntecedenteRelativa(string $anioPeriodo, string $numPeriodo, string $fotoNombre): string
+    public static function rutaAntecedente(?string $periodo, ?string $fotoNombre): ?string
     {
-        return self::directorioAntecedentesRelativo($anioPeriodo, $numPeriodo) . $fotoNombre;
+        return self::rutaPorPeriodo($periodo, $fotoNombre, 'fotos/antecedentes/', 'png');
     }
 
-    public static function rutaAntecedente(string $anioPeriodo, string $numPeriodo, string $fotoNombre): string
+    public static function rutaComprobante(?string $periodo, ?string $archivo): ?string
     {
-        return FCPATH . self::rutaAntecedenteRelativa($anioPeriodo, $numPeriodo, $fotoNombre);
+        return self::rutaPorPeriodo($periodo, $archivo, 'comprobantesVerificaciones/', 'pdf');
+    }
+
+    private static function rutaPorPeriodo(?string $periodo, ?string $archivo, string $carpeta, string $extension): ?string
+    {
+        $partes = self::partesPeriodo($periodo);
+        if ($partes === null || !preg_match('/\A[a-zA-Z0-9_-]+\.' . $extension . '\z/', $archivo ?? '')) {
+            return null;
+        }
+
+        return self::raiz() . $carpeta . $partes[0] . '/' . $partes[1] . '/' . $archivo;
+    }
+
+    private static function prepararDirectorio(string $directorio): bool
+    {
+        return is_dir($directorio) || @mkdir($directorio, 0700, true) || is_dir($directorio);
+    }
+
+    public static function guardar(string $ruta, string $contenido): bool
+    {
+        return self::prepararDirectorio(dirname($ruta))
+            && @file_put_contents($ruta, $contenido, LOCK_EX) === strlen($contenido);
+    }
+
+    public static function guardarNuevo(string $ruta, string $contenido): bool
+    {
+        if (!self::prepararDirectorio(dirname($ruta))) {
+            return false;
+        }
+
+        // Una colisión no debe sobrescribir el archivo de otro registro.
+        $archivo = @fopen($ruta, 'xb');
+        if ($archivo === false) {
+            return false;
+        }
+        $escrito = @fwrite($archivo, $contenido) === strlen($contenido);
+        fclose($archivo);
+
+        if (!$escrito) {
+            @unlink($ruta);
+        }
+        return $escrito;
+    }
+
+    public static function archivoLegible(?string $ruta): ?string
+    {
+        $raiz = realpath(self::raiz());
+        $archivo = $ruta !== null ? realpath($ruta) : false;
+        if ($raiz === false || $archivo === false
+            || !str_starts_with($archivo, rtrim($raiz, '/\\') . DIRECTORY_SEPARATOR)
+            || !is_file($archivo) || !is_readable($archivo)) {
+            return null;
+        }
+
+        return $archivo;
     }
 }

@@ -9,9 +9,8 @@
 
 <?php
 $userId = $userId ?? null;
-$rutaFoto = 'uploads/fotos/' . $userId . '.png';
-$tieneFoto = $userId && is_file(FCPATH . $rutaFoto);
-$fotoSrc = base_url($tieneFoto ? $rutaFoto : 'assets/imagenes/user-icon-holder.webp');
+$tieneFoto = $userId && \App\Libraries\RutasArchivos::archivoLegible(\App\Libraries\RutasArchivos::rutaFotoPerfil((int) $userId)) !== null;
+$fotoSrc = base_url($tieneFoto ? 'usuario/foto/' . $userId : 'assets/imagenes/user-icon-holder.webp');
 $nombreCompleto = trim((string) ($user->full_name ?? $userName ?? ''));
 if ($nombreCompleto === '') {
     $nombreCompleto = $userId ? 'ID ' . $userId : 'Persona sin identificar';

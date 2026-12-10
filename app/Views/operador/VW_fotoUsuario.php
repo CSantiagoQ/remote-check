@@ -11,9 +11,8 @@
 <?php
 $user = $user ?? null;
 $userId = $userId ?? null;
-$rutaFoto = 'uploads/fotos/' . $userId . '.png';
-$tieneFoto = $userId && is_file(FCPATH . $rutaFoto);
-$fotoSrc = base_url($rutaFoto);
+$tieneFoto = $userId && \App\Libraries\RutasArchivos::archivoLegible(\App\Libraries\RutasArchivos::rutaFotoPerfil((int) $userId)) !== null;
+$fotoSrc = base_url('usuario/foto/' . $userId);
 $nombreCompleto = trim((string) ($user->full_name ?? $userName ?? ''));
 if ($nombreCompleto === '') {
     $nombreCompleto = $userId ? 'ID ' . $userId : 'Persona sin identificar';

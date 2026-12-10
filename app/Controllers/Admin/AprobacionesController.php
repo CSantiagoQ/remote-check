@@ -9,21 +9,13 @@ use App\Models\UsuarioModel;
 use App\Models\ConfAcreditacionesModel;
 use App\Models\CtrlAcreditacionesModel;
 use App\Libraries\GeneradorPDF;
+use App\Libraries\RespuestaArchivoPrivado;
 use App\Libraries\RutasArchivos;
 use App\Libraries\RekognitionFactory;
 use Aws\Exception\AwsException;
 
 class AprobacionesController extends BaseController
 {
-    private $rekognition;
-    private $collectionId;
-
-    public function __construct()
-    {
-        $this->rekognition = RekognitionFactory::crearCliente();
-        $this->collectionId = RekognitionFactory::obtenerCollectionId();
-    }
-
     /**
      * Muestra la vista del panel de aprobaciones
      */
@@ -127,26 +119,19 @@ class AprobacionesController extends BaseController
      */
     public function verFoto(int $idSolicitud)
     {
-        $aprobModel = new AprobacionesFotoModel();
-        $solicitud = $aprobModel->find($idSolicitud);
+        $solicitud = model(AprobacionesFotoModel::class)->find($idSolicitud);
 
         if (!$solicitud || $solicitud->id_admin_generador != session()->get('id_usuario')) {
-            return $this->response->setStatusCode(404)->setBody('No encontrado');
+            return RespuestaArchivoPrivado::noEncontrado($this->response);
         }
 
-        if ($solicitud->estado === AprobacionesFotoModel::ESTADO_APROBADA) {
-            $ruta = RutasArchivos::rutaFotoPerfil((int) $solicitud->id_usuario);
-        } else {
-            $ruta = RutasArchivos::rutaFotoPendiente((int) $solicitud->id_token, $solicitud->foto_nombre);
-        }
+        $ruta = match ($solicitud->estado) {
+            AprobacionesFotoModel::ESTADO_APROBADA => RutasArchivos::rutaFotoPerfil((int) $solicitud->id_usuario),
+            AprobacionesFotoModel::ESTADO_PENDIENTE => RutasArchivos::rutaFotoPendiente((int) $solicitud->id_token, $solicitud->foto_nombre),
+            default => null,
+        };
 
-        if (!file_exists($ruta)) {
-            return $this->response->setStatusCode(404)->setBody('Archivo no encontrado');
-        }
-
-        $mime = mime_content_type($ruta);
-        return $this->response->setHeader('Content-Type', $mime)
-            ->setBody(file_get_contents($ruta));
+        return RespuestaArchivoPrivado::imagen($this->response, $ruta);
     }
 
     /**
@@ -183,19 +168,27 @@ class AprobacionesController extends BaseController
             return $this->response->setJSON(['success' => false, 'message' => 'La verificación de la persona seleccionada ya se completó en este periodo.']);
         }
 
-        // Mover imagen de pendientes a perfil
         $rutaPendiente = RutasArchivos::rutaFotoPendiente((int) $token->id, $solicitud->foto_nombre);
+        $archivoPendiente = RutasArchivos::archivoLegible($rutaPendiente);
         $nuevaRutaPerfil = RutasArchivos::rutaFotoPerfil((int) $user->user_id);
+        $imagenBytes = $archivoPendiente !== null ? @file_get_contents($archivoPendiente) : false;
 
-        if (!file_exists($rutaPendiente)) {
+        if ($imagenBytes === false || $imagenBytes === '') {
             return $this->response->setJSON(['success' => false, 'message' => 'Archivo de imagen no encontrado']);
+        }
+
+        $nombreAntecedente = GeneradorPDF::generarNombreFotoAntecedente();
+        $rutaAntecedente = RutasArchivos::rutaAntecedente($periodoActivo, $nombreAntecedente);
+        if ($rutaAntecedente === null) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Formato de periodo incorrecto.']);
         }
 
         // Indexar en Rekognition
         try {
-            $imagenBytes = file_get_contents($rutaPendiente);
-            $indexResult = $this->rekognition->indexFaces([
-                'CollectionId' => $this->collectionId,
+            $rekognition = RekognitionFactory::crearCliente();
+            $collectionId = RekognitionFactory::obtenerCollectionId();
+            $indexResult = $rekognition->indexFaces([
+                'CollectionId' => $collectionId,
                 'Image' => ['Bytes' => $imagenBytes],
                 'ExternalImageId' => $user->user_id,
                 'DetectionAttributes' => ['ALL']
@@ -211,8 +204,8 @@ class AprobacionesController extends BaseController
             $faceIdExistente = $user->face_id ?? null;
             if ($faceIdExistente) {
                 try {
-                    $this->rekognition->deleteFaces([
-                        'CollectionId' => $this->collectionId,
+                    $rekognition->deleteFaces([
+                        'CollectionId' => $collectionId,
                         'FaceIds' => [$faceIdExistente]
                     ]);
                 } catch (AwsException $e) {
@@ -220,37 +213,32 @@ class AprobacionesController extends BaseController
                 }
             }
 
-            // Copiar a antecedentes
-            $partes = explode('-', $periodoActivo);
-            $anio = $partes[0] ?? date('Y');
-            $numPeriodo = $partes[1] ?? '01';
-            $dirAntecedentes = RutasArchivos::directorioAntecedentes($anio, $numPeriodo);
-            if (!is_dir($dirAntecedentes)) mkdir($dirAntecedentes, 0777, true);
-
-            $nombreAntecedente = GeneradorPDF::generarNombreFotoAntecedente($user->user_id);
-            $rutaRelativaAntecedente = RutasArchivos::rutaAntecedenteRelativa($anio, $numPeriodo, $nombreAntecedente);
-            copy($rutaPendiente, $dirAntecedentes . $nombreAntecedente);
+            if (!RutasArchivos::guardarNuevo($rutaAntecedente, $imagenBytes)) {
+                log_message('error', 'No se pudo guardar el antecedente privado de la aprobación remota.');
+                return $this->response->setJSON(['success' => false, 'message' => 'No se pudo archivar la imagen.']);
+            }
 
             // Generar comprobante PDF
-            $directorioPDF = 'uploads/comprobantesVerificaciones/' . $anio . '/' . $numPeriodo . '/';
-            $pdfNombre = GeneradorPDF::generarNombreComprobante($user->user_id);
+            $pdfNombre = GeneradorPDF::generarNombreComprobante();
             $pdfGenerado = GeneradorPDF::generarComprobantePDF([
-                'ruta_foto'       => $rutaRelativaAntecedente,
+                'ruta_foto'       => $rutaAntecedente,
                 'nombre_completo' => trim($user->user_names . ' ' . $user->first_last_name . ' ' . $user->second_last_name),
                 'curp'            => $user->curp ?? 'N/A',
                 'rfc'             => $user->rfc ?? 'N/A',
                 'face_id'         => $nuevoFaceId,
                 'periodo'         => $periodoActivo,
                 'fecha_hora'      => date('d/m/Y H:i:s'),
-                'directorio'      => $directorioPDF,
-                'nombre_archivo'  => $pdfNombre,
+                'ruta_pdf'        => RutasArchivos::rutaComprobante($periodoActivo, $pdfNombre),
             ]);
             if (!$pdfGenerado) {
                 log_message('error', 'No se pudo generar el PDF para la aprobación remota de ' . $user->user_id);
             }
 
-            // Mover foto a perfil (sobrescribir)
-            rename($rutaPendiente, $nuevaRutaPerfil);
+            // Mover foto a perfil (sobrescribir).
+            if (!@rename($rutaPendiente, $nuevaRutaPerfil)) {
+                log_message('error', 'No se pudo actualizar la foto privada de perfil en la aprobación remota.');
+                return $this->response->setJSON(['success' => false, 'message' => 'No se pudo actualizar la foto de perfil.']);
+            }
 
             // Insertar en ctrl_acreditaciones (éxito especial)
             $ctrlModel = new CtrlAcreditacionesModel();
@@ -260,7 +248,7 @@ class AprobacionesController extends BaseController
                 'exito'           => 'E',
                 'foto_nombre'     => $nombreAntecedente,
                 'face_id'         => $nuevoFaceId,
-                'pdf_nombre'      => $pdfNombre,
+                'pdf_nombre'      => $pdfGenerado ? $pdfNombre : null,
                 'fec_alta'        => date('Y-m-d H:i:s')
             ], true);
 
@@ -306,7 +294,9 @@ class AprobacionesController extends BaseController
 
         // Eliminar imagen pendiente (opcional, liberar espacio)
         $ruta = RutasArchivos::rutaFotoPendiente((int) $solicitud->id_token, $solicitud->foto_nombre);
-        if (file_exists($ruta)) unlink($ruta);
+        if (RutasArchivos::archivoLegible($ruta) !== null) {
+            unlink($ruta);
+        }
 
         $aprobModel->actualizarEstado($solicitud->id, AprobacionesFotoModel::ESTADO_RECHAZADA, $motivo);
         $tokenModel = new TokenRegistroModel();

@@ -16,10 +16,10 @@
     <section class="ui-panel ui-table-panel historial-profile" aria-labelledby="historial-perfil-titulo">
         <?php
         $photoUserId = $userId ?? 0;
-        $fotoPath = FCPATH . 'uploads/fotos/' . $photoUserId . '.png';
-        $fotoUrl = base_url('uploads/fotos/' . $photoUserId . '.png');
+        $tieneFoto = $photoUserId && \App\Libraries\RutasArchivos::archivoLegible(\App\Libraries\RutasArchivos::rutaFotoPerfil((int) $photoUserId)) !== null;
+        $fotoUrl = base_url('usuario/foto/' . $photoUserId);
         ?>
-        <?php if ($photoUserId && file_exists($fotoPath)): ?>
+        <?php if ($tieneFoto): ?>
             <img src="<?= esc($fotoUrl) ?>" alt="Foto de referencia" class="historial-profile-photo">
         <?php else: ?>
             <img src="<?= base_url('assets/imagenes/user-icon-holder.webp') ?>" alt="Sin foto de referencia" class="historial-profile-photo">

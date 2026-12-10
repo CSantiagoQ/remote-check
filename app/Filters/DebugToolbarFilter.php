@@ -23,7 +23,8 @@ final class DebugToolbarFilter extends DebugToolbar
                     'rekognition/verificar-1a1-presencial',
                     'verificacion-liveness/crear-sesion',
                 ], true) || preg_match('~^admin/aprobaciones/aprobar/[0-9]+$~D', $ruta) === 1,
-                'GET' => str_starts_with($ruta, 'verificacion-liveness/resultados/'),
+                'GET' => str_starts_with($ruta, 'verificacion-liveness/resultados/')
+                    || preg_match('~^(?:usuario/foto|mis-verificaciones/verificacion/foto|verificacion/comprobante|admin/aprobaciones/ver-foto)/[0-9]+$~D', $ruta) === 1,
                 default => false,
             };
 

@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
-        const ruta = BASE_URL + "uploads/fotos/" + id + ".png";
+        const ruta = BASE_URL + "usuario/foto/" + id;
 
         img.onerror = function () {
             img.onerror = null;

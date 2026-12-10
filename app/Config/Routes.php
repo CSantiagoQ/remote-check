@@ -73,8 +73,9 @@ $routes->group('actualizarDatos', ['filter' => 'permission:staff.photo.manage'],
   $routes->get('getPersonaData/(:num)', 'ActualizarDatosController::getPersonaData/$1');
 });
 
-// Consulta de nombre para procesos protegidos
+// Consulta de datos del usuario para procesos protegidos
 $routes->get('usuario/nombre/(:num)', 'NombreUsuarioController::nombre/$1', ['filter' => 'permission:user.name.view']);
+$routes->get('usuario/foto/(:num)', 'FotoPerfilController::mostrar/$1', ['filter' => 'permission:profile.photo.own.view,profile.photo.staff.view']);
 
 // Listado de personal
 $routes->group('listado-personal', ['filter' => 'permission:staff.list'], function ($routes) {
@@ -91,8 +92,8 @@ $routes->group('mis-verificaciones', function ($routes) {
   $routes->get('verificacion/foto/(:num)', 'HistoricoIntentosVerificacionController::foto/$1',      ['filter' => 'permission:history.own.view,history.staff.view']);
 });
 
-// Ruta para obtener el comprobando de una verificacion como usuario
-$routes->get('verificacion/comprobante/(:num)', 'ComprobanteController::consultarComprobante/$1', ['filter' => 'permission:receipt.own.view']);
+// Comprobante para el titular o quien realizó la operación presencial
+$routes->get('verificacion/comprobante/(:num)', 'ComprobanteController::consultarComprobante/$1', ['filter' => 'permission:receipt.own.view,receipt.staff.view']);
 
 // Rutas para el Registro Remoto público con token
 $routes->post('admin/generar-enlace/(:num)',   'Admin\GenerarLinkController::generar/$1', ['filter' => 'permission:admin.remote_links.create']);

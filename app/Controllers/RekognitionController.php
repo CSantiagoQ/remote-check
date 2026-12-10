@@ -39,24 +39,26 @@ class RekognitionController extends BaseController
     }
 
     /**
-     * Indexar fotos desde public/upload/fotos/noCargadas/
+     * Indexar fotos desde el directorio privado de carga administrativa.
      */
     public function indexarFotosLocales()
     {
-        $path = FCPATH . 'uploads/fotos/noCargadas/';
-
-        // Verificación de existencia de ruta
+        $path = RutasArchivos::directorioFotosNoCargadas();
         if (!is_dir($path)) {
-            return $this->response->setJSON(['error' => 'La ruta no existe: ' . $path]);
+            return $this->response->setJSON(['error' => 'No existe el directorio de fotos para indexar.']);
         }
 
-        // Usamos glob para traer solo jpg, jpeg y png
-        $files = glob($path . "*.{jpg,jpeg,png,JPG,JPEG,PNG}", GLOB_BRACE);
+        $files = glob($path . '*.{jpg,jpeg,png,JPG,JPEG,PNG}', GLOB_BRACE) ?: [];
         $resultados = [];
 
         foreach ($files as $filePath) {
             $file = basename($filePath);
-            $imageData = file_get_contents($filePath);
+            $archivo = RutasArchivos::archivoLegible($filePath);
+            $imageData = $archivo !== null ? @file_get_contents($archivo) : false;
+            if ($imageData === false || $imageData === '') {
+                $resultados[] = "Omitido: $file -> No se pudo leer la imagen.";
+                continue;
+            }
 
             // El nombre del archivo (sin extensión) será el ID del empleado
             $externalId = pathinfo($file, PATHINFO_FILENAME);
@@ -155,7 +157,6 @@ class RekognitionController extends BaseController
                 $imageData,
                 $imagenReferencia,
                 $operarioId,
-                $file,
                 $periodoActivo,
                 $tipoVerificacion
             );
@@ -200,7 +201,6 @@ class RekognitionController extends BaseController
      * @param string $imagenCapturada Bytes de la imagen de la cámara
      * @param string $imagenReferencia Bytes de la foto de perfil
      * @param int|null $operarioId
-     * @param object $file
      * @param string $periodoActivo
      * @param string $tipoVerificacion A/P
      * @return array
@@ -210,7 +210,6 @@ class RekognitionController extends BaseController
         string $imagenCapturada,
         string $imagenReferencia,
         ?int $operarioId,
-        $file,
         string $periodoActivo,
         string $tipoVerificacion
     ): array {
@@ -268,23 +267,19 @@ class RekognitionController extends BaseController
 
         // --- ÉXITO ---
         // Validar formato del periodo
-        $partes = explode('-', $periodoActivo);
-        if (count($partes) !== 2) {
+        if (RutasArchivos::partesPeriodo($periodoActivo) === null) {
             log_message('error', 'Formato de periodo incorrecto: ' . $periodoActivo);
             return ['success' => false, 'message' => 'Formato de periodo incorrecto.'];
         }
-        $anioPeriodo = $partes[0];
-        $numPeriodo  = $partes[1];
 
-        // Guardar imagen capturada como antecedente
-        $rutaGuardado = $this->guardarImagenVerificacion($file, $targetId, $anioPeriodo, $numPeriodo);
-        if (!$rutaGuardado) {
+        // Guardar imagen capturada como antecedente privado.
+        $fotoNombre = GeneradorPDF::generarNombreFotoAntecedente();
+        $rutaGuardado = RutasArchivos::rutaAntecedente($periodoActivo, $fotoNombre);
+        if ($rutaGuardado === null || !RutasArchivos::guardarNuevo($rutaGuardado, $imagenCapturada)) {
             return ['success' => false, 'message' => 'No se pudo guardar la imagen de verificación.'];
         }
 
-        // Generar PDF
-        $directorioPDF = 'uploads/comprobantesVerificaciones/' . $anioPeriodo . '/' . $numPeriodo . '/';
-        $pdfNombre = GeneradorPDF::generarNombreComprobante((int)$targetId);
+        $pdfNombre = GeneradorPDF::generarNombreComprobante();
 
         $usuarioModel = new \App\Models\UsuarioModel();
         $user = $usuarioModel->find($targetId);
@@ -297,8 +292,7 @@ class RekognitionController extends BaseController
             'face_id'         => $user->face_id ?? 'N/A',
             'periodo'         => $periodoActivo,
             'fecha_hora'      => date('d/m/Y H:i:s'),
-            'directorio'      => $directorioPDF,
-            'nombre_archivo'  => $pdfNombre,
+            'ruta_pdf'        => RutasArchivos::rutaComprobante($periodoActivo, $pdfNombre),
         ]);
 
         if (!$pdfGenerado) {
@@ -313,9 +307,9 @@ class RekognitionController extends BaseController
             $targetId,
             $periodoActivo,
             $operarioId,
-            $rutaGuardado,
+            $fotoNombre,
             $user->face_id ?? 'N/A',
-            $pdfNombre,
+            $pdfGenerado ? $pdfNombre : null,
             $tipoVerificacion
         );
 
@@ -337,14 +331,12 @@ class RekognitionController extends BaseController
             return ['success' => false, 'message' => 'Error interno al actualizar el estado.'];
         }
 
-        $pdfUrl = base_url($directorioPDF . $pdfNombre);
-
         return [
             'success'         => true,
             'message'         => 'MATCH_EXITOSO',
             'similitud'       => round($maximaSimilitud, 2) . '%',
-            'ruta_foto'       => $rutaGuardado,
-            'pdf_url'         => $pdfUrl,
+            'ruta_foto'       => base_url('mis-verificaciones/verificacion/foto/' . $intentoId),
+            'pdf_url'         => $pdfGenerado ? base_url('verificacion/comprobante/' . $intentoId) : null,
             'detalles_rostro' => [
                 'edad_estimada'  => $faceDetail['AgeRange']['Low'] . '-' . $faceDetail['AgeRange']['High'],
                 'genero'         => $faceDetail['Gender']['Value'],
@@ -359,17 +351,10 @@ class RekognitionController extends BaseController
     // Métodos auxiliares
     // ----------------------------------------------------------------
 
-    /**
-     * Lee la imagen de referencia desde uploads/fotos/{id}.png
-     */
     private function obtenerImagenReferencia(int $userId): ?string
     {
-        $ruta = FCPATH . 'uploads/fotos/' . $userId . '.png';
-        if (!file_exists($ruta)) {
-            return null;
-        }
-        $contenido = file_get_contents($ruta);
-        return $contenido ?: null;
+        $ruta = RutasArchivos::archivoLegible(RutasArchivos::rutaFotoPerfil($userId));
+        return $ruta !== null ? (@file_get_contents($ruta) ?: null) : null;
     }
 
     /**
@@ -419,7 +404,7 @@ class RekognitionController extends BaseController
         RegistroIntentosAcreditacion::registrarFallo((int) $userId, (string) $periodoActivo, (string) $motivo, $tipoFallo, $operarioId ? (int) $operarioId : null);
     }
 
-    private function registrarIntentoExitoso(int $userId, string $periodoActivo, ?int $operarioId, ?string $rutaFoto, string $faceId, string $pdfNombre, string $tipoVerificacion): int
+    private function registrarIntentoExitoso(int $userId, string $periodoActivo, ?int $operarioId, string $fotoNombre, string $faceId, ?string $pdfNombre, string $tipoVerificacion): int
     {
         $model = new CtrlAcreditacionesModel();
         $data = [
@@ -428,7 +413,7 @@ class RekognitionController extends BaseController
             'periodo_numero'  => $periodoActivo,
             'exito'           => $tipoVerificacion,
             'contador_fallos' => null,
-            'foto_nombre'     => $rutaFoto ? basename($rutaFoto) : null,
+            'foto_nombre'     => $fotoNombre,
             'face_id'         => $faceId,
             'pdf_nombre'      => $pdfNombre,
         ];
@@ -457,8 +442,8 @@ class RekognitionController extends BaseController
         $config = $confModel->obtenerConfiguracion();
 
         // 1. ¿Tiene foto registrada?
-        $rutaFoto = FCPATH . 'uploads/fotos/' . $userId . '.png';
-        if (!file_exists($rutaFoto)) {
+        $rutaFoto = RutasArchivos::rutaFotoPerfil((int) $userId);
+        if (RutasArchivos::archivoLegible($rutaFoto) === null) {
             return [
                 'permitido'      => false,
                 'razon'          => 'sin_registro',
@@ -518,24 +503,5 @@ class RekognitionController extends BaseController
             'maxIntentos'       => $maxIntentos,
             'periodo_activo'    => $periodoActivo,
         ];
-    }
-
-    private function guardarImagenVerificacion($file, $userId, $anioPeriodo, $numPeriodo)
-    {
-        $dirHistorico = RutasArchivos::directorioAntecedentes($anioPeriodo, $numPeriodo);
-        if (!is_dir($dirHistorico)) {
-            mkdir($dirHistorico, 0755, true);
-        }
-
-        $nombreHistorico = GeneradorPDF::generarNombreFotoAntecedente($userId);
-
-        try {
-            $file->move($dirHistorico, $nombreHistorico, false);
-        } catch (\Exception $e) {
-            log_message('error', 'Error al guardar imagen para antecedente: ' . $e->getMessage());
-            return false;
-        }
-
-        return RutasArchivos::rutaAntecedenteRelativa($anioPeriodo, $numPeriodo, $nombreHistorico);
     }
 }

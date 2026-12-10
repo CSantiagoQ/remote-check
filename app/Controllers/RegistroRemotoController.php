@@ -252,14 +252,13 @@ class RegistroRemotoController extends BaseController
                 ]);
             }
 
-            // Si pasa validación: guardar imagen en pendientes
-            $directorio = RutasArchivos::directorioPendientes((int) $registroToken->id);
-            if (!is_dir($directorio)) {
-                mkdir($directorio, 0777, true);
+            // Si pasa validación: guardar imagen en pendientes privados.
+            $nombreArchivo = bin2hex(random_bytes(10)) . '.jpg';
+            $rutaCompleta = RutasArchivos::rutaFotoPendiente((int) $registroToken->id, $nombreArchivo);
+            if ($rutaCompleta === null || !RutasArchivos::guardarNuevo($rutaCompleta, $imagenBytes)) {
+                log_message('error', 'No se pudo guardar la foto privada pendiente de revisión.');
+                return $this->response->setJSON(['success' => false, 'message' => 'No se pudo guardar la imagen.']);
             }
-            $nombreArchivo = 'pendiente_' . $user->user_id . '_' . date('Y') . '_' . date('m') . '_' . date('d') . '.jpg';
-            $rutaCompleta = $directorio . $nombreArchivo;
-            file_put_contents($rutaCompleta, base64_decode($imagenBase64));
 
             // Insertar en aprobaciones_fotos
             $aprobModel->crearSolicitud([
@@ -276,7 +275,8 @@ class RegistroRemotoController extends BaseController
                 'message' => 'Foto enviada para revisión'
             ]);
         } catch (\Exception $e) {
-            return $this->response->setJSON(['success' => false, 'message' => 'Error al procesar la imagen: ' . $e->getMessage()]);
+            log_message('error', 'Error al procesar la foto de registro remoto: ' . $e->getMessage());
+            return $this->response->setJSON(['success' => false, 'message' => 'Error al procesar la imagen.']);
         }
     }
 

@@ -7,26 +7,21 @@ use Dompdf\Options;
 
 class GeneradorPDF
 {
-    /**
-     * Genera un nombre base de archivo con el formato: 00001aammdd
-     */
-    public static function generarNombreBaseArchivo(int $userId): string
+    public static function generarNombreFotoAntecedente(): string
     {
-        $idFormateado = str_pad($userId, 5, '0', STR_PAD_LEFT);
-        $anioCorto    = date('y');
-        $mesActual    = date('m');
-        $diaActual    = date('d');
-        return $idFormateado . $anioCorto . $mesActual . $diaActual;
+        // Conservar la longitud mínima del nombre legado sin codificar el ID ni la fecha.
+        $alfabeto = '0123456789abcdefghijklmnopqrstuvwxyz';
+        $nombre = '';
+        for ($i = 0; $i < 11; ++$i) {
+            $nombre .= $alfabeto[random_int(0, 35)];
+        }
+
+        return $nombre . '.png';
     }
 
-    public static function generarNombreFotoAntecedente(int $userId): string
+    public static function generarNombreComprobante(): string
     {
-        return self::generarNombreBaseArchivo($userId) . '.png';
-    }
-
-    public static function generarNombreComprobante(int $userId): string
-    {
-        return 'comprobante_' . self::generarNombreBaseArchivo($userId) . '.pdf';
+        return bin2hex(random_bytes(10)) . '.pdf';
     }
 
     /**
@@ -35,7 +30,7 @@ class GeneradorPDF
      * @param array $datos con:
      *   'ruta_foto', 'nombre_completo', 'curp', 'rfc',
      *   'face_id', 'periodo', 'fecha_hora',
-     *   'directorio' (relativo a FCPATH), 'nombre_archivo'
+     *   'ruta_pdf'; las rutas corresponden al almacenamiento privado.
      * @return bool true si se generó correctamente
      */
     public static function generarComprobantePDF(array $datos): bool
@@ -45,12 +40,18 @@ class GeneradorPDF
         $options->set('defaultFont', 'Helvetica');
         $dompdf = new Dompdf($options);
 
-        $fotoPath = FCPATH . $datos['ruta_foto'];
-        $fotoBase64 = '';
-        if (file_exists($fotoPath)) {
-            $fotoData = file_get_contents($fotoPath);
-            $fotoBase64 = 'data:image/png;base64,' . base64_encode($fotoData);
+        $fotoPath = RutasArchivos::archivoLegible($datos['ruta_foto']);
+        $fotoData = $fotoPath !== null ? @file_get_contents($fotoPath) : false;
+        $imagen = $fotoData !== false && $fotoData !== '' ? @getimagesizefromstring($fotoData) : false;
+        $mime = match ($imagen[2] ?? null) {
+            IMAGETYPE_PNG  => 'image/png',
+            IMAGETYPE_JPEG => 'image/jpeg',
+            default        => null,
+        };
+        if ($mime === null) {
+            return false;
         }
+        $fotoBase64 = 'data:' . $mime . ';base64,' . base64_encode($fotoData);
 
         $html = '
     <html>
@@ -84,17 +85,6 @@ class GeneradorPDF
         $dompdf->setPaper('A4', 'portrait');
         $dompdf->render();
 
-        $pdfDir = FCPATH . $datos['directorio'];
-        if (!is_dir($pdfDir)) {
-            mkdir($pdfDir, 0755, true);
-        }
-
-        $pdfPath = $pdfDir . $datos['nombre_archivo'];
-
-        if (file_put_contents($pdfPath, $dompdf->output()) === false) {
-            log_message('error', 'Error al escribir el PDF en ' . $pdfPath);
-            return false;
-        }
-        return true;
+        return $datos['ruta_pdf'] !== null && RutasArchivos::guardarNuevo($datos['ruta_pdf'], $dompdf->output());
     }
 }

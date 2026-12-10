@@ -85,8 +85,6 @@ class FotoUsuarioController extends BaseController
 
         $usuarioId = $contexto['usuario_id'];
         $periodoActivo = $contexto['periodo_activo'];
-        $anioPeriodo = $contexto['anio_periodo'];
-        $numPeriodo = $contexto['numero_periodo'];
         $faceIdExistente = $contexto['face_id_existente'];
         $tipo = $contexto['tipo'];
         $imagenBytes = $contexto['imagen_bytes'];
@@ -124,21 +122,15 @@ class FotoUsuarioController extends BaseController
         }
 
         // ================= 4. Copiar a antecedentes, insertar en BD, generar PDF =================
-        $nombreAntecedente = GeneradorPDF::generarNombreFotoAntecedente($usuarioId);
-        $dirHistorico = RutasArchivos::directorioAntecedentes($anioPeriodo, $numPeriodo);
-        if (!is_dir($dirHistorico)) {
-            mkdir($dirHistorico, 0755, true);
-        }
-        $rutaAntecedenteAbsoluta = $dirHistorico . $nombreAntecedente;
-        $rutaRelativaAntecedente = RutasArchivos::rutaAntecedenteRelativa($anioPeriodo, $numPeriodo, $nombreAntecedente);
-
-        if (!copy($rutaPerfil, $rutaAntecedenteAbsoluta)) {
-            log_message('error', 'No se pudo copiar la imagen al directorio de antecedentes: ' . $rutaAntecedenteAbsoluta);
+        $nombreAntecedente = GeneradorPDF::generarNombreFotoAntecedente();
+        $rutaAntecedente = RutasArchivos::rutaAntecedente($periodoActivo, $nombreAntecedente);
+        if ($rutaAntecedente === null || !RutasArchivos::guardarNuevo($rutaAntecedente, $imagenBytes)) {
+            log_message('error', 'No se pudo guardar la imagen privada de antecedentes.');
             return $this->responderJson(['success' => false, 'message' => 'Error al archivar la imagen de verificación.']);
         }
 
         // Registrar verificación automática (insert, PDF, actualización tabla de verdad)
-        $resultado = $this->registrarVerificacionAutomatica($usuarioId, $nuevoFaceId, $tipo, $rutaRelativaAntecedente, $nombreAntecedente, $anioPeriodo, $numPeriodo, $periodoActivo);
+        $resultado = $this->registrarVerificacionAutomatica($usuarioId, $nuevoFaceId, $tipo, $rutaAntecedente, $nombreAntecedente, $periodoActivo);
 
         if (!$resultado['success']) {
             return $this->responderJson($resultado);
@@ -149,7 +141,7 @@ class FotoUsuarioController extends BaseController
             'message'   => 'Imagen procesada correctamente.',
             'face_id'   => $nuevoFaceId,
             'tipo'      => $tipo,
-            'ruta_foto' => $rutaPerfil,
+            'ruta_foto' => base_url('usuario/foto/' . $usuarioId),
             'pdf_url'   => $resultado['pdf_url'] ?? null,
         ]);
     }
@@ -219,8 +211,7 @@ class FotoUsuarioController extends BaseController
         $faceIdExistente = $elegibilidad['face_id_existente'];
         $tipo = $elegibilidad['tipo'];
 
-        $partesPeriodo = explode('-', $periodoActivo);
-        if (count($partesPeriodo) !== 2) {
+        if (RutasArchivos::partesPeriodo($periodoActivo) === null) {
             log_message('error', 'Formato de periodo incorrecto: ' . $periodoActivo);
             return ['success' => false, 'message' => 'Formato de periodo incorrecto. Contacte al administrador.'];
         }
@@ -239,8 +230,6 @@ class FotoUsuarioController extends BaseController
             'success' => true,
             'usuario_id' => $usuarioId,
             'periodo_activo' => $periodoActivo,
-            'anio_periodo' => $partesPeriodo[0],
-            'numero_periodo' => $partesPeriodo[1],
             'face_id_existente' => $faceIdExistente,
             'tipo' => $tipo,
             'imagen_bytes' => $imagenBytes,
@@ -361,25 +350,22 @@ class FotoUsuarioController extends BaseController
      *
      * @return array Éxito o fallo con mensaje y url del PDF.
      */
-    private function registrarVerificacionAutomatica(int $usuarioId, string $faceId, string $tipo, string $rutaRelativaAntecedente, string $nombreAntecedente, string $anioPeriodo, string $numPeriodo, string $periodoActivo): array
+    private function registrarVerificacionAutomatica(int $usuarioId, string $faceId, string $tipo, string $rutaAntecedente, string $nombreAntecedente, string $periodoActivo): array
     {
-        $directorioPDF = 'uploads/comprobantesVerificaciones/' . $anioPeriodo . '/' . $numPeriodo . '/';
-        $pdfNombre = GeneradorPDF::generarNombreComprobante($usuarioId);
+        $pdfNombre = GeneradorPDF::generarNombreComprobante();
 
         $usuarioModel = new \App\Models\UsuarioModel();
         $user = $usuarioModel->find($usuarioId);
 
-        // Generar PDF (usa ruta relativa)
         $pdfGenerado = GeneradorPDF::generarComprobantePDF([
-            'ruta_foto'       => $rutaRelativaAntecedente,
+            'ruta_foto'       => $rutaAntecedente,
             'nombre_completo' => trim($user->user_names . ' ' . $user->first_last_name . ' ' . $user->second_last_name),
             'curp'            => $user->curp ?? 'N/A',
             'rfc'             => $user->rfc ?? 'N/A',
             'face_id'         => $faceId,
             'periodo'         => $periodoActivo,
             'fecha_hora'      => date('d/m/Y H:i:s'),
-            'directorio'      => $directorioPDF,
-            'nombre_archivo'  => $pdfNombre,
+            'ruta_pdf'        => RutasArchivos::rutaComprobante($periodoActivo, $pdfNombre),
         ]);
 
         if (!$pdfGenerado) {
@@ -398,7 +384,7 @@ class FotoUsuarioController extends BaseController
             'contador_fallos' => null,
             'foto_nombre'     => $nombreAntecedente,
             'face_id'         => $faceId,
-            'pdf_nombre'      => $pdfNombre,
+            'pdf_nombre'      => $pdfGenerado ? $pdfNombre : null,
         ]);
 
         if (!$intentoId) {
@@ -419,25 +405,16 @@ class FotoUsuarioController extends BaseController
             return ['success' => false, 'message' => 'Error interno al guardar los cambios.'];
         }
 
-        $pdfUrl = base_url($directorioPDF . $pdfNombre);
-
         return [
             'success' => true,
-            'pdf_url' => $pdfUrl,
+            'pdf_url' => $pdfGenerado ? base_url('verificacion/comprobante/' . $intentoId) : null,
         ];
     }
 
     private function guardarImagenPerfil(string $contenido, int $userId): ?string
     {
         $rutaCompleta = RutasArchivos::rutaFotoPerfil($userId);
-        $carpeta = dirname($rutaCompleta);
-        if (!is_dir($carpeta)) {
-            mkdir($carpeta, 0777, true);
-        }
-        if (file_put_contents($rutaCompleta, $contenido) === false) {
-            return null;
-        }
-        return $rutaCompleta;
+        return RutasArchivos::guardar($rutaCompleta, $contenido) ? $rutaCompleta : null;
     }
 
     private function indexarEnRekognition(string $imageData, string $externalId): ?string

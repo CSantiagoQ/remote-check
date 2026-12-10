@@ -2,8 +2,10 @@
 
 namespace App\Controllers;
 
-use App\Models\HistoricoIntentosVerificacionModel;
+use App\Libraries\RespuestaArchivoPrivado;
 use App\Libraries\RutasArchivos;
+use App\Models\CtrlAcreditacionesModel;
+use App\Models\HistoricoIntentosVerificacionModel;
 
 class HistoricoIntentosVerificacionController extends BaseController
 {
@@ -81,8 +83,8 @@ class HistoricoIntentosVerificacionController extends BaseController
                 // Acciones: Botón para ver la foto de la verificación seleccionada como OPERADOR
                 $acciones = '';
                 $fotoNombre = $row['foto_nombre'] ?? '';
-                $rutaFoto = $this->resolverRutaFotoIntento($row['periodo_numero'], $fotoNombre);
-                if (!$esFallo && $rutaFoto !== null && file_exists($rutaFoto)) {
+                $rutaFoto = RutasArchivos::rutaAntecedente($row['periodo_numero'], $fotoNombre);
+                if (!$esFallo && RutasArchivos::archivoLegible($rutaFoto) !== null) {
                     $periodo = $row['periodo_numero'];
 
                     $urlImagen = base_url('mis-verificaciones/verificacion/foto/' . $row['id']);
@@ -191,20 +193,6 @@ class HistoricoIntentosVerificacionController extends BaseController
         return null;
     }
 
-    private function resolverRutaFotoIntento(string $periodoNumero, ?string $fotoNombre): ?string
-    {
-        if (empty($fotoNombre)) {
-            return null;
-        }
-
-        $partes = explode('-', $periodoNumero);
-        if (count($partes) !== 2) {
-            return null;
-        }
-
-        return RutasArchivos::rutaAntecedente($partes[0], $partes[1], $fotoNombre);
-    }
-
     /**
      * Construye el texto de la columna Motivo según las reglas de negocio.
      */
@@ -244,39 +232,17 @@ class HistoricoIntentosVerificacionController extends BaseController
      * @param int $id ID de la acreditación
      * @return \CodeIgniter\HTTP\Response|mixed
      */
-    public function foto($id)
+    public function foto(int $id)
     {
-        $db = \Config\Database::connect();
-        $acreditacion = $db->table('ctrl_acreditaciones')
-            ->select('usuario_id, foto_nombre, periodo_numero, exito')
-            ->where('id', (int) $id)
-            ->get()
-            ->getRow();
-
-        if ($acreditacion && (string) session()->get('rol') === 'USER' && (int) $acreditacion->usuario_id !== (int) session()->get('id_usuario')) {
-            return $this->response->setJSON(['error' => 'No tiene permiso para consultar esta foto.']);
+        $acreditacion = model(CtrlAcreditacionesModel::class)->find($id);
+        if (!$acreditacion || !in_array($acreditacion->exito, ['A', 'P', 'R', 'C', 'E'], true)
+            || ((string) session()->get('rol') === 'USER' && (int) $acreditacion->usuario_id !== (int) session()->get('id_usuario'))) {
+            return RespuestaArchivoPrivado::noEncontrado($this->response);
         }
 
-        if (!$acreditacion || in_array($acreditacion->exito, ['F', 'I', 'X'], true) || empty($acreditacion->foto_nombre)) {
-            return $this->response->setJSON(['error' => 'No hubo éxito para este intento de registro/verificación facial']);
-        }
-
-        $partes = explode('-', $acreditacion->periodo_numero);
-        if (count($partes) !== 2) {
-            return $this->response->setJSON(['error' => 'Formato incorrecto del periodo de acreditacion']);
-        }
-        $anio = $partes[0];
-        $periodo = $partes[1];
-        $fotoNombre = $acreditacion->foto_nombre;
-
-        $ruta = RutasArchivos::rutaAntecedente($anio, $periodo, $fotoNombre);
-
-        if (!file_exists($ruta)) {
-            return $this->response->setJSON(['error' => 'No se encontró la foto de este intento.']);
-        }
-
-        return $this->response
-            ->setHeader('Content-Type', 'image/png')
-            ->setBody(file_get_contents($ruta));
+        return RespuestaArchivoPrivado::imagen(
+            $this->response,
+            RutasArchivos::rutaAntecedente($acreditacion->periodo_numero, $acreditacion->foto_nombre)
+        );
     }
 }
