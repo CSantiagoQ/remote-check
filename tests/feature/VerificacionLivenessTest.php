@@ -41,7 +41,7 @@ final class VerificacionLivenessTest extends CIUnitTestCase
             new RekognitionClient($config + ['handler' => $this->rekognition]),
             new StsClient($config + ['handler' => $this->sts]),
         );
-        $this->controlador->initController(service('request'), service('response'), service('logger'));
+        $this->controlador->initController(service('request'), single_service('response'), service('logger'));
     }
 
     public function testCreacionUsaRolRestringidoYVinculaLaCapturaConSuTitular(): void
