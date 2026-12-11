@@ -2,6 +2,9 @@ const BASE_URL = window.BASE_URL;
 const usuarioIdEntrada = String(window.currentUserId ?? '').trim();
 const usuarioId = /^[1-9]\d*$/.test(usuarioIdEntrada) ? usuarioIdEntrada : '';
 let livenessSessionId = null;
+let inicioLivenessPendiente = null;
+let detectorLivenessListo = false;
+let esperaDetector = null;
 
 const btnIniciar = document.getElementById('btnIniciarLiveness');
 const preparacion = document.getElementById('liveness-preparacion');
@@ -34,8 +37,16 @@ function detenerTemporizador() {
     livenessTimer.style.display = 'none';
 }
 
+function cancelarEsperaDetector() {
+    clearTimeout(esperaDetector);
+    esperaDetector = null;
+}
+
 function cerrarCaptura() {
     livenessSessionId = null;
+    inicioLivenessPendiente = null;
+    detectorLivenessListo = false;
+    cancelarEsperaDetector();
     detenerTemporizador();
     livenessIframe.removeAttribute('src');
     livenessContainer.style.display = 'none';
@@ -54,7 +65,21 @@ window.addEventListener('message', async (event) => {
     if (!livenessSessionId || event.source !== livenessIframe.contentWindow || event.origin !== window.location.origin) return;
 
     const data = event.data;
+    if (data?.type === 'LIVENESS_INIT_REQUEST') {
+        if (!inicioLivenessPendiente) return;
+
+        const inicio = inicioLivenessPendiente;
+        inicioLivenessPendiente = null;
+        event.source.postMessage(inicio, window.location.origin);
+        return;
+    }
+
+    if (inicioLivenessPendiente) return;
+
     if (data?.type === 'LIVENESS_READY') {
+        if (detectorLivenessListo) return;
+        detectorLivenessListo = true;
+        cancelarEsperaDetector();
         iniciarTemporizador();
         return;
     }
@@ -70,7 +95,7 @@ window.addEventListener('message', async (event) => {
         return;
     }
 
-    if (data?.type !== 'LIVENESS_ANALYSIS_COMPLETE') return;
+    if (data?.type !== 'LIVENESS_ANALYSIS_COMPLETE' || !detectorLivenessListo) return;
 
     const sessionId = livenessSessionId;
     cerrarCaptura();
@@ -154,13 +179,25 @@ async function iniciarLiveness() {
             return;
         }
 
-        livenessSessionId = data.sessionId;
-        const iframeUrl = `${BASE_URL}liveness-app/index.html?sessionId=${data.sessionId}&accessKeyId=${encodeURIComponent(data.accessKeyId)}&secretAccessKey=${encodeURIComponent(data.secretAccessKey)}&sessionToken=${encodeURIComponent(data.sessionToken)}`;
+        const { sessionId, accessKeyId, secretAccessKey, sessionToken } = data;
+        const iframeUrl = new URL(`${BASE_URL}liveness-app/index.html`, window.location.href);
+        if (iframeUrl.origin !== window.location.origin || iframeUrl.search || iframeUrl.hash
+            || ![sessionId, accessKeyId, secretAccessKey, sessionToken].every((campo) => typeof campo === 'string' && campo.trim() !== '')) {
+            volverAPreparacion('No se pudo preparar la prueba de vida. Vuelva a intentarlo.');
+            return;
+        }
+
+        livenessSessionId = sessionId;
+        inicioLivenessPendiente = { type: 'LIVENESS_INIT', sessionId, accessKeyId, secretAccessKey, sessionToken };
         preparacion.hidden = true;
         livenessContainer.style.display = 'block';
         document.body.appendChild(livenessContainer);
         document.body.classList.add('liveness-activo');
-        livenessIframe.src = iframeUrl;
+        esperaDetector = setTimeout(() => {
+            cerrarCaptura();
+            volverAPreparacion('El detector no respondió. Vuelva a intentarlo.');
+        }, 30000);
+        livenessIframe.src = iframeUrl.href;
         livenessIframe.focus();
     } catch {
         if (livenessSessionId) cerrarCaptura();
