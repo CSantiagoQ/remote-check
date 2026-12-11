@@ -240,7 +240,7 @@ class AprobacionesController extends BaseController
                 return $this->response->setJSON(['success' => false, 'message' => 'No se pudo actualizar la foto de perfil.']);
             }
 
-            // Insertar en ctrl_acreditaciones (éxito especial)
+            // Insertar en asistencias_history (éxito especial)
             $ctrlModel = new CtrlAcreditacionesModel();
             $idAcreditacion = $ctrlModel->insert([
                 'usuario_id' => $user->user_id,

@@ -346,7 +346,7 @@ class FotoUsuarioController extends BaseController
     }
 
     /**
-     * Realiza la inserción en ctrl_acreditaciones, genera el PDF y actualiza users.
+     * Realiza la inserción en asistencias_history, genera el PDF y actualiza users.
      *
      * @return array Éxito o fallo con mensaje y url del PDF.
      */

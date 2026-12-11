@@ -10,7 +10,7 @@ use RuntimeException;
 class RegistroIntentosAcreditacion
 {
     /**
-     * Registra un intento fallido en ctrl_acreditaciones y su motivo asociado.
+     * Registra un intento fallido en asistencias_history y su motivo asociado.
      *
      * @return array{id:int, contador:int}
      */

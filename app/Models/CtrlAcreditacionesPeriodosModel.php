@@ -6,7 +6,7 @@ use CodeIgniter\Model;
 
 class CtrlAcreditacionesPeriodosModel extends Model
 {
-    protected $table = 'ctrl_acreditaciones_periodos';
+    protected $table = 'asistencias_periodos_history';
     protected $primaryKey = 'id';
     protected $returnType = 'object';
     protected $useTimestamps = false;

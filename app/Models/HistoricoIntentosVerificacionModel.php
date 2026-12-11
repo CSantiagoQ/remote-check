@@ -6,7 +6,7 @@ use CodeIgniter\Model;
 
 class HistoricoIntentosVerificacionModel extends Model
 {
-    protected $table = 'ctrl_acreditaciones';
+    protected $table = 'asistencias_history';
     protected $primaryKey = 'id';
     protected $returnType = 'object';
 
@@ -17,7 +17,7 @@ class HistoricoIntentosVerificacionModel extends Model
     public function obtenerPeriodosPorUsuario(int $usuarioId): array
     {
         $db = \Config\Database::connect();
-        $builder = $db->table('ctrl_acreditaciones');
+        $builder = $db->table('asistencias_history');
         $builder->select('periodo_numero')
             ->where('usuario_id', $usuarioId)
             ->groupBy('periodo_numero')
@@ -64,12 +64,12 @@ class HistoricoIntentosVerificacionModel extends Model
         ];
         $orderField = $columnasOrden[$orderColumn] ?? 'a.created_at';
 
-        $builderTotal = $db->table('ctrl_acreditaciones');
+        $builderTotal = $db->table('asistencias_history');
         $builderTotal->where('usuario_id', $usuarioId);
         $recordsTotal = $builderTotal->countAllResults();
 
-        $builderFiltrado = $db->table('ctrl_acreditaciones a');
-        $builderFiltrado->join('ctrl_acreditaciones_motivos m', 'm.acreditacion_id = a.id', 'left');
+        $builderFiltrado = $db->table('asistencias_history a');
+        $builderFiltrado->join('asistencias_motivos_history m', 'm.acreditacion_id = a.id', 'left');
         $builderFiltrado->where('a.usuario_id', $usuarioId);
 
         if ($periodoFiltro !== '*') {
@@ -89,7 +89,7 @@ class HistoricoIntentosVerificacionModel extends Model
 
         $recordsFiltered = $builderFiltrado->countAllResults();
 
-        $builder = $db->table('ctrl_acreditaciones a');
+        $builder = $db->table('asistencias_history a');
         $builder->select([
             'a.id',
             'a.periodo_numero',
@@ -101,7 +101,7 @@ class HistoricoIntentosVerificacionModel extends Model
             'a.significado_exito',
             'm.motivo',
         ]);
-        $builder->join('ctrl_acreditaciones_motivos m', 'm.acreditacion_id = a.id', 'left');
+        $builder->join('asistencias_motivos_history m', 'm.acreditacion_id = a.id', 'left');
         $builder->where('a.usuario_id', $usuarioId);
 
         if ($periodoFiltro !== '*') {

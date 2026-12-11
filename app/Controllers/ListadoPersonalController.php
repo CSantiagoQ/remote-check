@@ -132,7 +132,7 @@ class ListadoPersonalController extends BaseController
 
 
             // Contar los fallos locales (exito = 'I') de cada persona en el periodo activo.
-            $fallosLocalesQuery = $db->table('ctrl_acreditaciones')
+            $fallosLocalesQuery = $db->table('asistencias_history')
                 ->select('usuario_id, COUNT(*) as fallos')
                 ->where('periodo_numero', $periodoActivo)
                 ->where('exito', 'I')

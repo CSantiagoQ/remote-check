@@ -6,7 +6,7 @@ use CodeIgniter\Model;
 
 class CtrlAcreditacionesModel extends Model
 {
-    protected $table = 'ctrl_acreditaciones';
+    protected $table = 'asistencias_history';
     protected $primaryKey = 'id';
     protected $returnType = 'object';
     protected $useTimestamps = false;

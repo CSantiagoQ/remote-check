@@ -6,7 +6,7 @@ use CodeIgniter\Model;
 
 class CtrlAcreditacionesMotivosModel extends Model
 {
-    protected $table = 'ctrl_acreditaciones_motivos';
+    protected $table = 'asistencias_motivos_history';
     protected $primaryKey = 'id';
 
     protected $allowedFields = [

@@ -282,7 +282,7 @@ class RegistroRemotoController extends BaseController
 
     private function contarIntentosFallidosEspeciales(int $userId, string $periodoActivo): int
     {
-        return \Config\Database::connect()->table('ctrl_acreditaciones')
+        return \Config\Database::connect()->table('asistencias_history')
             ->where('usuario_id', $userId)
             ->where('periodo_numero', $periodoActivo)
             ->where('exito', 'X')
