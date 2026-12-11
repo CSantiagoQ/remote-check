@@ -31,20 +31,17 @@ class AuthController extends Controller
         $correo   = $this->request->getPost('email');
         $password = $this->request->getPost('password');
 
-        // Validación básica
-        if (!$correo || !$password) {
+        if (!is_string($correo) || $correo === '' || !is_string($password) || $password === '') {
             return $this->loginError('Datos incompletos', 'incomplete_data');
         }
 
-        // DEMO: comparación directa
         $usuario = $this->usuarioModel->validarCredenciales($correo, $password);
 
         if (!$usuario) {
             return $this->loginError('Credenciales inválidas', 'invalid_credentials');
         }
 
-        // Regenerar sesión (importante)
-        $this->session->regenerate();
+        $this->session->regenerate(true);
 
         $nombre = $usuario->user_names ?? null;
 

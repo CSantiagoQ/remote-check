@@ -1,0 +1,203 @@
+const { test, expect } = require('@playwright/test');
+
+// PNG sintético de 1 píxel. La prueba comienza en el contrato de envío, no en la cámara.
+const imagen = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+
+test.skip(process.env.PLAYWRIGHT_REGISTRO_REMOTO !== '1', 'Ejecute php tests/e2e/support/run-login.php --registro-remoto.');
+
+test('el administrador aprueba la foto enviada por enlace y la persona consulta su comprobante', async ({ browser, page: admin, baseURL }) => {
+  await conFotoPendiente({ browser, admin, baseURL }, 'Prueba USER', async ({ persona, origen }) => {
+
+    await test.step('Aprobar la solicitud desde el panel', async () => {
+      await admin.goto('./Panel');
+      await admin.getByRole('navigation').getByRole('link', { name: 'Aprobaciones' }).click();
+      const solicitud = admin.getByRole('row').filter({ hasText: 'Prueba USER' });
+      await expect(solicitud.getByRole('cell', { name: 'pendiente', exact: true })).toBeVisible();
+      await solicitud.getByTitle('Visualizar foto', { exact: true }).click();
+      await expect(admin.getByRole('dialog').getByRole('img')).toHaveJSProperty('naturalWidth', 1);
+      await admin.getByRole('button', { name: 'Aprobar', exact: true }).click();
+      await admin.getByRole('button', { name: 'Sí, aprobar', exact: true }).click();
+      await expect(admin.getByRole('heading', { name: 'Aprobada', exact: true })).toBeVisible();
+    });
+
+    await test.step('Comprobar el resultado y el PDF como titular', async () => {
+      await persona.reload();
+      await expect(persona.getByRole('heading', { name: '¡Verificación exitosa!' })).toBeVisible();
+      await iniciarSesion(persona, 'user');
+      await persona.getByRole('navigation').getByRole('link', { name: 'Mi historial' }).click();
+      const registro = persona.getByRole('row').filter({ hasText: 'Especial' });
+      const comprobante = registro.getByRole('link', { name: 'Ver comprobante' });
+      await expect(comprobante).toBeVisible();
+      const url = new URL(await comprobante.getAttribute('href'), origen);
+      expect(url.origin).toBe(origen.origin);
+      const pdf = await persona.request.get(url.href, { maxRedirects: 0 });
+      expect(pdf.status()).toBe(200);
+      expect(pdf.headers()['content-type']).toContain('application/pdf');
+      expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
+    });
+  });
+});
+
+test('el administrador rechaza la foto enviada por enlace y la persona ve que no fue verificada', async ({ browser, page: admin, baseURL }) => {
+  const nombre = 'Prueba rechazo';
+  await conFotoPendiente({ browser, admin, baseURL }, nombre, async ({ persona }) => {
+    await test.step('Rechazar la solicitud desde el panel', async () => {
+      await admin.goto('./Panel');
+      await admin.getByRole('navigation').getByRole('link', { name: 'Aprobaciones' }).click();
+      const solicitud = admin.getByRole('row').filter({ hasText: nombre });
+      await expect(solicitud.getByRole('cell', { name: 'pendiente', exact: true })).toBeVisible();
+      await solicitud.getByTitle('Visualizar foto', { exact: true }).click();
+      const dialogo = admin.getByRole('dialog');
+      await dialogo.getByRole('button', { name: 'Rechazar', exact: true }).click();
+      await expect(dialogo.getByRole('heading', { name: 'Rechazar foto' })).toBeVisible();
+      await dialogo.getByRole('textbox', { name: 'Motivo del rechazo (opcional)' }).fill('Imagen de prueba no apta');
+      await dialogo.getByRole('button', { name: 'Rechazar', exact: true }).click();
+      await expect(dialogo.getByRole('heading', { name: 'Rechazada', exact: true })).toBeVisible();
+      await dialogo.getByRole('button', { name: 'OK', exact: true }).click();
+      await admin.getByRole('combobox', { name: 'Estado', exact: true }).selectOption({ label: 'Rechazadas' });
+      await expect(solicitud.getByRole('cell', { name: 'rechazada', exact: true })).toBeVisible();
+    });
+
+    await test.step('Consultar el rechazo desde el enlace sin sesión', async () => {
+      await persona.reload();
+      await expect(persona.getByRole('heading', { name: 'Verificación no completada', exact: true })).toBeVisible();
+    });
+  });
+});
+
+test('un segundo administrador no puede aprobar una solicitud que no generó', async ({ browser, page: admin, baseURL }) => {
+  const nombre = 'Prueba propiedad';
+  await conFotoPendiente({ browser, admin, baseURL }, nombre, async ({ persona, origen, soloLocal }) => {
+    const contextoSecundario = await browser.newContext({ baseURL });
+    try {
+      await contextoSecundario.route('**/*', soloLocal);
+      const secundario = await contextoSecundario.newPage();
+
+      const solicitud = admin.getByRole('row').filter({ hasText: nombre });
+      const id = await test.step('Identificar la solicitud pendiente en el panel del administrador que la generó', async () => {
+        await admin.goto('./Panel');
+        await admin.getByRole('navigation').getByRole('link', { name: 'Aprobaciones' }).click();
+        await expect(solicitud.getByRole('cell', { name: 'pendiente', exact: true })).toBeVisible();
+        const idSolicitud = await solicitud.getByTitle('Visualizar foto', { exact: true }).getAttribute('data-id');
+        expect(idSolicitud).toMatch(/^\d+$/);
+        return idSolicitud;
+      });
+
+      await test.step('Comprobar que la solicitud no aparece para el segundo administrador', async () => {
+        await iniciarSesion(secundario, 'admin-secundario');
+        const listado = new URL('admin/aprobaciones/obtener-datos', origen);
+        const [respuesta] = await Promise.all([
+          secundario.waitForResponse((response) => response.url().split('?')[0] === listado.href),
+          secundario.getByRole('navigation').getByRole('link', { name: 'Aprobaciones' }).click(),
+        ]);
+        expect(respuesta.status()).toBe(200);
+        await expect(secundario.getByRole('cell', { name: 'No hay datos disponibles en la tabla' })).toBeVisible();
+        await expect(secundario.getByRole('row').filter({ hasText: nombre })).toHaveCount(0);
+      });
+
+      await test.step('Comprobar que el servidor rechaza la aprobación y la solicitud sigue pendiente', async () => {
+        const config = JSON.parse(await secundario.locator('script#page-config').textContent()).aprobacionesConfig;
+        const destino = new URL(`${config.aprobarUrl}/${id}`);
+        expect(destino.origin).toBe(origen.origin);
+        const respuesta = await secundario.request.post(destino.href, {
+          maxRedirects: 0,
+          headers: { 'X-Requested-With': 'XMLHttpRequest' },
+          form: { [config.csrfTokenName]: config.csrfHash },
+        });
+        expect(respuesta.status()).toBe(200);
+        expect(await respuesta.json()).toMatchObject({ success: false, message: 'Solicitud no válida' });
+
+        await admin.reload();
+        await expect(solicitud.getByRole('cell', { name: 'pendiente', exact: true })).toBeVisible();
+        await persona.reload();
+        await expect(persona.getByRole('heading', { name: 'Foto pendiente de revisión', exact: true })).toBeVisible();
+      });
+    } finally {
+      await contextoSecundario.close();
+    }
+  });
+});
+
+test('reenviar otra foto mientras la primera está en revisión no crea otra solicitud ni reemplaza la foto', async ({ browser, page: admin, baseURL }) => {
+  const nombre = 'Prueba reenvio';
+  await conFotoPendiente({ browser, admin, baseURL }, nombre, async ({ persona, origen, enviarFoto }) => {
+    const otraFoto = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAFklEQVQImWPUbNjJwMDAxMDAwMDAAAAQMgFmusnMvgAAAABJRU5ErkJggg==', 'base64');
+    const reenvio = await enviarFoto('reenvio.png', otraFoto);
+    expect(reenvio.status()).toBe(200);
+    expect(await reenvio.json()).toMatchObject({
+      success: false,
+      message: 'La foto ya fue enviada y está pendiente de revisión',
+    });
+    await persona.reload();
+    await expect(persona.getByRole('heading', { name: 'Foto pendiente de revisión', exact: true })).toBeVisible();
+
+    await admin.goto('./Panel');
+    await admin.getByRole('navigation').getByRole('link', { name: 'Aprobaciones', exact: true }).click();
+    const solicitud = admin.getByRole('row').filter({ has: admin.getByRole('cell', { name: nombre, exact: true }) });
+    await expect(solicitud).toHaveCount(1);
+    await expect(solicitud.getByRole('cell', { name: 'pendiente', exact: true })).toBeVisible();
+    const fotos = new URL('admin/aprobaciones/ver-foto/', origen);
+    const [primeraFoto] = await Promise.all([
+      admin.waitForResponse((respuesta) => respuesta.url().startsWith(fotos.href)),
+      solicitud.getByTitle('Visualizar foto', { exact: true }).click(),
+    ]);
+    expect(primeraFoto.status()).toBe(200);
+    expect(await primeraFoto.body()).toEqual(Buffer.from(imagen, 'base64'));
+  });
+});
+
+async function conFotoPendiente({ browser, admin, baseURL }, nombre, comprobar) {
+  const origen = new URL(baseURL);
+  expect(origen.hostname).toBe('127.0.0.1');
+  const publico = await browser.newContext({ baseURL });
+  const persona = await publico.newPage();
+  const soloLocal = (route) => new URL(route.request().url()).origin === origen.origin
+    ? route.continue() : route.abort();
+
+  try {
+    await admin.context().route('**/*', soloLocal);
+    await publico.route('**/*', soloLocal);
+
+    const enlace = await test.step('Generar el enlace en Personal', async () => {
+      await iniciarSesion(admin, 'admin');
+      await admin.getByRole('navigation').getByRole('link', { name: 'Personal', exact: true }).click();
+      await admin.getByRole('row').filter({ hasText: nombre })
+        .getByTitle('Generar enlace remoto', { exact: true }).click();
+      await expect(admin.getByRole('heading', { name: 'Enlace generado' })).toBeVisible();
+      const generado = new URL(await admin.getByRole('dialog').getByRole('textbox').inputValue());
+      expect(generado.origin).toBe(origen.origin);
+      return generado.href;
+    });
+
+    const enviarFoto = await test.step('Enviar la foto sin sesión y consultar el estado pendiente', async () => {
+      await persona.goto(enlace);
+      await persona.getByRole('button', { name: 'Comenzar captura' }).click();
+      await expect(persona.getByRole('heading', { name: 'Captura de foto' })).toBeVisible();
+      const config = JSON.parse(await persona.locator('script#page-config').textContent());
+      const destino = new URL('registro-remoto/procesar-foto', config.BASE_URL);
+      expect(destino.origin).toBe(origen.origin);
+      const enviar = (nombreFoto, foto) => persona.request.post(destino.href, {
+        maxRedirects: 0,
+        headers: { [config.CSRF_HEADER]: config.CSRF_HASH, 'X-Requested-With': 'XMLHttpRequest' },
+        multipart: { token: config.TOKEN, foto: { name: nombreFoto, mimeType: 'image/png', buffer: foto } },
+      });
+      const envio = await enviar('registro_remoto.png', Buffer.from(imagen, 'base64'));
+      expect(envio.status()).toBe(200);
+      expect(await envio.json()).toMatchObject({ success: true });
+      await persona.goto(enlace);
+      await expect(persona.getByRole('heading', { name: 'Foto pendiente de revisión' })).toBeVisible();
+      return enviar;
+    });
+
+    await comprobar({ persona, origen, soloLocal, enviarFoto });
+  } finally {
+    await publico.close();
+  }
+}
+
+async function iniciarSesion(pagina, cuenta) {
+  await pagina.goto('./login');
+  await pagina.getByLabel('Correo electrónico', { exact: true }).fill(`${cuenta}@login.example.invalid`);
+  await pagina.getByLabel('Contraseña', { exact: true }).fill(process.env.PLAYWRIGHT_LOGIN_PASSWORD);
+  await pagina.getByRole('button', { name: 'Iniciar sesión', exact: true }).click();
+}

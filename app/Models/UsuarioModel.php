@@ -26,17 +26,25 @@ class UsuarioModel extends Model
     protected $returnType = 'object';
     protected $useTimestamps = false;
 
-    /*
-    |--------------------------------------------------------------------------
-    | Validar credenciales (sin hash)
-    |--------------------------------------------------------------------------
-    */
-    public function validarCredenciales(string $correo, string $password)
+    public function validarCredenciales(string $correo, #[\SensitiveParameter] string $password): ?object
     {
-        return $this->where('email', $correo)
-            ->where('password', $password) // SOLO DEMO
+        $cuentas = $this->select('user_id, email, user_names, role, password')
+            ->where('email', $correo)
             ->where('user_state', 'A')
-            ->first();
+            ->findAll(2);
+        if (count($cuentas) !== 1) {
+            return null;
+        }
+
+        $usuario = $cuentas[0];
+        $hash = $usuario->password;
+        if (!is_string($hash) || password_get_info($hash)['algoName'] !== 'argon2id'
+            || !password_verify($password, $hash)) {
+            return null;
+        }
+
+        unset($usuario->password);
+        return $usuario;
     }
 
     public function contarUsuarios(): int
