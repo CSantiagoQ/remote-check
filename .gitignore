@@ -133,3 +133,6 @@ _modules/*
 /docs/
 /.pi/
 /prototypes/
+
+# Migraciones locales de base de datos
+/app/Database/Migrations/

@@ -22,7 +22,7 @@ class TokenRegistroModel extends Model
     protected $table            = 'tokens_registro';
     protected $primaryKey       = 'id';
     protected $returnType       = 'object';
-    protected $useTimestamps    = false; // manejamos fec_alta y fec_edit manualmente si queremos, pero con DEFAULT se insertan automáticamente
+    protected $useTimestamps    = false; // MariaDB gestiona created_at y updated_at.
     protected $allowedFields    = [
         'token',
         'id_usuario',

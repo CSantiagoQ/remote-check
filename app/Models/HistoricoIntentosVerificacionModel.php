@@ -58,11 +58,11 @@ class HistoricoIntentosVerificacionModel extends Model
         $columnasOrden = [
             1 => 'a.periodo_numero',
             2 => 'a.significado_exito',
-            3 => 'a.fec_alta',
+            3 => 'a.created_at',
             4 => 'a.contador_fallos',
             5 => 'm.motivo',
         ];
-        $orderField = $columnasOrden[$orderColumn] ?? 'a.fec_alta';
+        $orderField = $columnasOrden[$orderColumn] ?? 'a.created_at';
 
         $builderTotal = $db->table('ctrl_acreditaciones');
         $builderTotal->where('usuario_id', $usuarioId);
@@ -81,7 +81,7 @@ class HistoricoIntentosVerificacionModel extends Model
                 ->like('a.periodo_numero', $globalSearch)
                 ->orLike("CASE WHEN a.exito = 1 THEN 'Éxito' ELSE 'Fallido' END", $globalSearch, 'both', null, false)
                 ->orLike('CAST(a.exito AS CHAR)', $globalSearch, 'both', null, false)
-                ->orLike("DATE_FORMAT(a.fec_alta, '%d/%m/%Y %H:%i:%s')", $globalSearch, 'both', null, false)
+                ->orLike("DATE_FORMAT(a.created_at, '%d/%m/%Y %H:%i:%s')", $globalSearch, 'both', null, false)
                 ->orLike('CAST(a.contador_fallos AS CHAR)', $globalSearch, 'both', null, false)
                 ->orLike('m.motivo', $globalSearch)
                 ->groupEnd();
@@ -94,7 +94,7 @@ class HistoricoIntentosVerificacionModel extends Model
             'a.id',
             'a.periodo_numero',
             'a.exito',
-            'a.fec_alta',
+            'a.created_at',
             'a.contador_fallos',
             'a.operario_id',
             'a.foto_nombre',
@@ -113,7 +113,7 @@ class HistoricoIntentosVerificacionModel extends Model
                 ->like('a.periodo_numero', $globalSearch)
                 ->orLike("CASE WHEN a.exito = 1 THEN 'Éxito' ELSE 'Fallido' END", $globalSearch, 'both', null, false)
                 ->orLike('CAST(a.exito AS CHAR)', $globalSearch, 'both', null, false)
-                ->orLike("DATE_FORMAT(a.fec_alta, '%d/%m/%Y %H:%i:%s')", $globalSearch, 'both', null, false)
+                ->orLike("DATE_FORMAT(a.created_at, '%d/%m/%Y %H:%i:%s')", $globalSearch, 'both', null, false)
                 ->orLike('CAST(a.contador_fallos AS CHAR)', $globalSearch, 'both', null, false)
                 ->orLike('m.motivo', $globalSearch)
                 ->groupEnd();

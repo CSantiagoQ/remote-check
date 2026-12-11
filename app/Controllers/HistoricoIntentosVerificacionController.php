@@ -88,7 +88,7 @@ class HistoricoIntentosVerificacionController extends BaseController
                     $periodo = $row['periodo_numero'];
 
                     $urlImagen = base_url('mis-verificaciones/verificacion/foto/' . $row['id']);
-                    $fecha = date('d/m/Y H:i:s', strtotime($row['fec_alta']));
+                    $fecha = date('d/m/Y H:i:s', strtotime($row['created_at']));
 
                     $acciones = '<div class="action-icons">'
                         . '<a href="#" class="icon-btn ver-foto-btn" title="Ver foto de verificación"'
@@ -108,7 +108,7 @@ class HistoricoIntentosVerificacionController extends BaseController
             }
 
             // Formateo de Fecha
-            $fecha = date('d/m/Y H:i:s', strtotime($row['fec_alta']));
+            $fecha = date('d/m/Y H:i:s', strtotime($row['created_at']));
 
             $aData[] = [
                 $acciones,

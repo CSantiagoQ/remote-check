@@ -45,16 +45,16 @@ class AprobacionesController extends BaseController
         if (!in_array($orderDir, ['asc', 'desc'])) $orderDir = 'asc';
 
         // Mapeo de columnas (0->Acciones, 1->Nombre, 2->Primer Apellido, 3->Segundo Apellido, 4->Fecha Solicitud, 5->Estado)
-        $columns = ['', 'users.user_names', 'users.first_last_name', 'users.second_last_name', 'aprobaciones_fotos.fec_alta', 'aprobaciones_fotos.estado'];
-        $orderCol = $columns[$orderColumn] ?? 'aprobaciones_fotos.fec_alta';
-        if ($orderCol === '') $orderCol = 'aprobaciones_fotos.fec_alta'; // no ordenar por acciones
+        $columns = ['', 'users.user_names', 'users.first_last_name', 'users.second_last_name', 'aprobaciones_fotos.created_at', 'aprobaciones_fotos.estado'];
+        $orderCol = $columns[$orderColumn] ?? 'aprobaciones_fotos.created_at';
+        if ($orderCol === '') $orderCol = 'aprobaciones_fotos.created_at'; // no ordenar por acciones
 
         $db = \Config\Database::connect();
         $builder = $db->table('aprobaciones_fotos');
         $builder->select([
             'aprobaciones_fotos.id',
             'aprobaciones_fotos.estado',
-            'aprobaciones_fotos.fec_alta',
+            'aprobaciones_fotos.created_at',
             'aprobaciones_fotos.foto_nombre',
             'users.user_names',
             'users.first_last_name',
@@ -99,7 +99,7 @@ class AprobacionesController extends BaseController
                 $s['user_names'] ?? '',
                 $s['first_last_name'] ?? '',
                 $s['second_last_name'] ?? '',
-                date('d/m/Y H:i', strtotime($s['fec_alta'])),
+                date('d/m/Y H:i', strtotime($s['created_at'])),
                 $s['estado']
             ];
         }
@@ -249,7 +249,6 @@ class AprobacionesController extends BaseController
                 'foto_nombre'     => $nombreAntecedente,
                 'face_id'         => $nuevoFaceId,
                 'pdf_nombre'      => $pdfGenerado ? $pdfNombre : null,
-                'fec_alta'        => date('Y-m-d H:i:s')
             ], true);
 
             // Actualizar users

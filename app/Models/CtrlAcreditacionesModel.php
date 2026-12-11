@@ -35,7 +35,7 @@ class CtrlAcreditacionesModel extends Model
         $ultimoExito = $this->where('usuario_id', $usuarioId)
             ->where('periodo_numero', $periodoNumero)
             ->where('exito !=', 'F')
-            ->orderBy('fec_alta', 'DESC')
+            ->orderBy('created_at', 'DESC')
             ->first();
 
         $builder = $this->where('usuario_id', $usuarioId)
@@ -43,7 +43,7 @@ class CtrlAcreditacionesModel extends Model
             ->where('exito', 'F');
 
         if ($ultimoExito) {
-            $builder->where('fec_alta >', $ultimoExito->fec_alta);
+            $builder->where('created_at >', $ultimoExito->created_at);
         }
 
         return $builder->countAllResults();
@@ -59,7 +59,7 @@ class CtrlAcreditacionesModel extends Model
         $ultimoExito = $this->where('usuario_id', $usuarioId)
             ->where('periodo_numero', $periodoNumero)
             ->where('exito !=', 'I')
-            ->orderBy('fec_alta', 'DESC')
+            ->orderBy('created_at', 'DESC')
             ->first();
 
         $builder = $this->where('usuario_id', $usuarioId)
@@ -67,7 +67,7 @@ class CtrlAcreditacionesModel extends Model
             ->where('exito', 'I');
 
         if ($ultimoExito) {
-            $builder->where('fec_alta >', $ultimoExito->fec_alta);
+            $builder->where('created_at >', $ultimoExito->created_at);
         }
 
         return $builder->countAllResults();
@@ -86,7 +86,7 @@ class CtrlAcreditacionesModel extends Model
     {
         $ultimo = $this->where('usuario_id', $usuarioId)
             ->where('periodo_numero', $periodoNumero)
-            ->orderBy('fec_alta', 'DESC')
+            ->orderBy('created_at', 'DESC')
             ->first();
 
         return ($ultimo && $ultimo->exito == $tipoFallo) ? ((int) $ultimo->contador_fallos + 1) : 1;
