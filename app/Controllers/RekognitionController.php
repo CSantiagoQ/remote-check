@@ -470,7 +470,7 @@ class RekognitionController extends BaseController
             $metodoConteo  = 'contarFallosLocales';
             $razonLimite   = 'limite_intentos_locales';
         } else { // autoservicio
-            $maxIntentos   = (int) $config->max_intentos;
+            $maxIntentos   = (int) $config->max_intentos_remotos;
             $metodoConteo  = 'contarFallosConsecutivos';
             $razonLimite   = 'limite_intentos';
         }

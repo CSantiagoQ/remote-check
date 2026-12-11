@@ -10,7 +10,7 @@ class ConfAcreditacionesModel extends Model
     protected $primaryKey = 'id';
 
     protected $allowedFields = [
-        'max_intentos',
+        'max_intentos_remotos',
         'max_intentos_locales',
         'periodo_meses',
         'periodo_activo'

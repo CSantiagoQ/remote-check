@@ -90,7 +90,7 @@ class RegistroRemotoController extends BaseController
         // Verificar límite de intentos especiales (exito='X')
         $intentosFallidos = $this->contarIntentosFallidosEspeciales((int) $user->user_id, (string) $periodoActivo);
 
-        $maxIntentos = (int) ($config->max_intentos ?? 5);
+        $maxIntentos = (int) ($config->max_intentos_remotos ?? 5);
         if ($intentosFallidos >= $maxIntentos) {
             return view('user/registro_Remoto/VW_estado', [
                 'titulo' => 'Límite de intentos alcanzado',
@@ -192,7 +192,7 @@ class RegistroRemotoController extends BaseController
 
         // Límite de intentos
         $intentosFallidos = $this->contarIntentosFallidosEspeciales((int) $user->user_id, (string) $periodoActivo);
-        $maxIntentos = (int) ($config->max_intentos ?? 5);
+        $maxIntentos = (int) ($config->max_intentos_remotos ?? 5);
         if ($intentosFallidos >= $maxIntentos) {
             $tokenModel->marcarFallo((int) $registroToken->id);
             return $this->response->setJSON(['success' => false, 'message' => 'Límite de intentos alcanzado']);
@@ -367,7 +367,7 @@ class RegistroRemotoController extends BaseController
         // Los fallos especiales ('X') se cuentan solo en el periodo activo.
         $fallos = $this->contarIntentosFallidosEspeciales((int) $user->user_id, (string) $periodoActivo);
 
-        $maxIntentos = (int)($config->max_intentos ?? 5);
+        $maxIntentos = (int)($config->max_intentos_remotos ?? 5);
         $intentoActual = $fallos + 1;
 
         $nombreCompleto = trim($user->user_names . ' ' . $user->first_last_name . ' ' . $user->second_last_name);
