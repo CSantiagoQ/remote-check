@@ -88,9 +88,13 @@ try {
 
     $fixturePassword = bin2hex(random_bytes(16));
     $insert = $db->prepare('INSERT INTO users (email, password, user_names, role) VALUES (?, ?, ?, ?)');
-    foreach (['USER', 'OPERADOR', 'ADMIN'] as $role) {
+    $cuentas = [
+        'user' => 'USER', 'operador' => 'OPERADOR', 'admin' => 'ADMIN',
+        'admin-sesiones' => 'ADMIN', 'operador-sesiones' => 'OPERADOR',
+    ];
+    foreach ($cuentas as $alias => $role) {
         $hash = password_hash($fixturePassword, PASSWORD_ARGON2ID);
-        $insert->execute([strtolower($role) . '@login.example.invalid', $hash, 'Prueba ' . $role, $role]);
+        $insert->execute([$alias . '@login.example.invalid', $hash, 'Prueba ' . $role, $role]);
     }
     if ($registroRemoto) {
         foreach ([

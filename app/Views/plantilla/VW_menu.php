@@ -20,6 +20,9 @@ $items = match (session()->get('rol')) {
   ],
   default => [],
 };
+if ($items !== []) {
+  $items['mi-cuenta'] = 'Mi cuenta';
+}
 $rutaActual = trim(uri_string(), '/');
 ?>
 <!DOCTYPE html>

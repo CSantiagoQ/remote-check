@@ -61,7 +61,8 @@ $routes->group('login', function ($routes) {
   $routes->post('', 'AuthController::login');
 });
 
-// Ruta de Logout
+// Cuenta y cierre de sesión
+$routes->get('/mi-cuenta', 'CuentaController::index', ['filter' => 'auth']);
 $routes->post('/logout', 'AuthController::logout', ['filter' => 'auth']);
 $routes->post('/logout-all', 'AuthController::logoutAll', ['filter' => 'auth']);
 

@@ -4,6 +4,14 @@
 <section class="welcome-page worker-welcome">
     <?php if (session()->get('logged_in') && in_array(session()->get('rol'), ['OPERADOR', 'ADMIN'])): ?>
         <?php $intentosLocales = $maxIntentosLocales === 1 ? 'intento' : 'intentos'; ?>
+        <?php if (session()->get('rol') === 'ADMIN' && $otrasSesiones > 0): ?>
+            <p class="ui-panel ui-session-notice" role="status">
+                <?= $otrasSesiones === 1
+                    ? 'Hay 1 sesión activa además de esta.'
+                    : 'Hay ' . esc($otrasSesiones) . ' sesiones activas además de esta.' ?>
+                Si no las reconoce, puede cerrar todas las sesiones desde <a href="<?= base_url('mi-cuenta') ?>">Mi cuenta</a>.
+            </p>
+        <?php endif; ?>
         <div class="worker-welcome__hero">
             <header class="worker-welcome__intro">
                 <h1 class="worker-welcome__title">Registro y verificación</h1>

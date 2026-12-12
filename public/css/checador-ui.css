@@ -51,13 +51,13 @@
     color: #25282b;
 }
 
-:root:has(.checador-login, .checador-remote, .checador-app :is(.ui-table-page, .periodos-page, .welcome-page, .camera-page, .actualizar-page)) {
+:root:has(.checador-login, .checador-remote, .checador-app :is(.ui-table-page, .periodos-page, .cuenta-page, .welcome-page, .camera-page, .actualizar-page)) {
     color-scheme: dark;
 }
 
 .checador-login,
 .checador-remote,
-.checador-app:has(.ui-table-page, .periodos-page, .welcome-page, .camera-page, .actualizar-page) {
+.checador-app:has(.ui-table-page, .periodos-page, .cuenta-page, .welcome-page, .camera-page, .actualizar-page) {
     background: var(--ui-canvas);
     color: var(--ui-ink);
 }
@@ -186,7 +186,8 @@
     font-size: 0.8125rem;
 }
 
-.checador-header a:focus-visible,
+.checador-header :is(a, button):focus-visible,
+.cuenta-session button:focus-visible,
 .checador-login :is(input, button):focus-visible,
 .checador-remote button:focus-visible,
 .welcome-page a:focus-visible,
@@ -204,6 +205,11 @@
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius);
     background: var(--ui-surface);
+}
+
+.ui-session-notice {
+    margin: 0;
+    padding: 0.75rem 1rem;
 }
 
 .ui-title,
@@ -269,6 +275,38 @@
     background-color: var(--ui-accent-hover);
 }
 
+/* Mi cuenta */
+.ui-session-notice a {
+    color: var(--ui-accent);
+    font-weight: 600;
+    text-underline-offset: 0.15em;
+}
+
+.cuenta-page {
+    max-inline-size: 38rem;
+}
+
+.cuenta-session form {
+    margin-block-start: 1rem;
+}
+
+.cuenta-session__logout {
+    max-inline-size: 100%;
+    min-block-size: 2.75rem;
+    padding: 0.625rem 1rem;
+    border: 1px solid var(--ui-danger-border);
+    border-radius: var(--ui-radius);
+    background: transparent;
+    color: var(--ui-danger);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cuenta-session__logout:hover {
+    background: var(--ui-danger-surface);
+}
+
 /* Login */
 .checador-login {
     display: flex;
@@ -328,6 +366,7 @@
 
 .ui-table-page,
 .periodos-page,
+.cuenta-page,
 .welcome-page,
 .camera-page,
 .remote-shell,
@@ -682,6 +721,7 @@
 
 .ui-table-panel,
 .periodos-panel,
+.cuenta-session,
 .actualizar-panel {
     min-width: 0;
     padding: clamp(0.75rem, 2vw, 1.25rem);

@@ -22,6 +22,7 @@ class HomeController extends BaseController
 
         return view('VW_welcome_operador', [
             'maxIntentosLocales' => $maxIntentosLocales === false ? null : $maxIntentosLocales,
+            'otrasSesiones'      => service('authenticatedSession')->otrasSesionesAdmin(),
         ]);
     }
 
