@@ -142,10 +142,16 @@
     cursor: pointer;
 }
 
-.ui-logout:hover,
 .ui-nav-links a:hover {
     background: var(--ui-header-link-fill);
     color: var(--ui-ink);
+}
+
+@media (hover: hover) {
+    .ui-logout:hover {
+        background: var(--ui-danger-surface);
+        color: var(--ui-danger);
+    }
 }
 
 .ui-header-nav {
