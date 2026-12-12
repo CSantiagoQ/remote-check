@@ -119,6 +119,35 @@
   z-index: 10;
 }
 
+/* Indicaciones de captura remota y aviso de límite de intentos. */
+.verificacion-dialogo-indicaciones,
+.verificacion-dialogo-limite {
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+
+.verificacion-dialogo-indicaciones {
+  text-align: left;
+}
+
+.verificacion-dialogo-limite {
+  text-align: center;
+}
+
+.verificacion-dialogo-indicaciones > b {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.verificacion-dialogo-indicaciones > ul {
+  padding-left: 15px;
+  margin: 0;
+}
+
+.verificacion-dialogo-indicaciones li:not(:last-child) {
+  margin-bottom: 8px;
+}
+
 /* ===== TOAST DE INTENTOS EN MÓVILES ===== */
 @media (max-width: 768px) {
   .toast-intentos {

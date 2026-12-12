@@ -62,7 +62,7 @@
     ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?></script>
     <script src="<?= base_url('js/pageConfig.js') ?>"></script>
     <script src="<?= base_url('js/face-api.min.js') ?>"></script>
-    <script src="<?= base_url('js/sweetalert2.all.min.js') ?>"></script>
+    <?= $this->include('plantilla/VW_sweetalert') ?>
     <script type="module" src="<?= base_url('js/registroRemoto.js') ?>"></script>
 </body>
 

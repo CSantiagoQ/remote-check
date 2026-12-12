@@ -1663,11 +1663,37 @@
     object-fit: contain;
 }
 
+.aprobaciones-dialogo-foto,
+.aprobaciones-dialogo-acciones {
+    text-align: center;
+}
+
+.aprobaciones-dialogo-foto img {
+    max-width: 100%;
+    max-height: 70vh;
+    border-radius: 12px;
+}
+
+.aprobaciones-dialogo-acciones {
+    margin-top: 20px;
+}
+
 .checador-app:has(.aprobaciones-page) .swal2-container #btnAprobar {
     --swal2-confirm-button-color: var(--ui-on-accent);
 }
 
+.aprobaciones-dialogo-acciones #btnAprobar {
+    background-color: #539738;
+}
+
+.aprobaciones-dialogo-acciones #btnRechazar {
+    background-color: #a4303c;
+}
+
 .checador-app:has(.personal-page) .swal2-container #linkInput {
+    width: 100%;
+    padding: 8px;
+    margin: 10px 0;
     border: 1px solid var(--ui-control-border);
     border-radius: var(--ui-radius);
     background: var(--ui-canvas);

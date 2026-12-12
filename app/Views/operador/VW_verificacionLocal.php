@@ -133,7 +133,7 @@ $estadoFoto = $tieneFoto ? 'Fotografía de referencia' : 'Sin foto de referencia
 </script>
 <script src="<?= base_url('js/pageConfig.js') ?>"></script>
 <script src="<?= base_url('js/face-api.min.js') ?>"></script>
-<script src="<?= base_url('js/sweetalert2.all.min.js') ?>"></script>
+<?= $this->include('plantilla/VW_sweetalert') ?>
 <script src="<?= base_url('js/httpGlobalHandlers.js') ?>"></script>
 <script type="module" src="<?= base_url('js/verificacionLocal.js') ?>"></script>
 

@@ -45,7 +45,7 @@
 <script src="<?= base_url('assets/datatables/js/jszip.min.js') ?>"></script>
 <script src="<?= base_url('assets/datatables/js/pdfmake.min.js') ?>"></script>
 <script src="<?= base_url('assets/datatables/js/vfs_fonts.js') ?>"></script>
-<script src="<?= base_url('js/sweetalert2.all.min.js') ?>"></script>
+<?= $this->include('plantilla/VW_sweetalert') ?>
 
 <script type="application/json" id="page-config"><?= json_encode([
     'BASE_URL' => base_url(),

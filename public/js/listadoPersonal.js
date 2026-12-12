@@ -106,8 +106,7 @@ $(function () {
                 Swal.fire({
                     title: 'Enlace generado',
                     html: `<p>Enlace válido por 24 horas:</p>
-                       <input type="text" value="${data.url}" id="linkInput" readonly
-                              style="width:100%; padding:8px; margin:10px 0;">
+                       <input type="text" value="${data.url}" id="linkInput" readonly>
                        <button id="btnCopiarEnlace" class="swal2-confirm swal2-styled">
                           <i class="fa-solid fa-copy"></i> Copiar enlace
                        </button>`,

@@ -20,7 +20,7 @@ function iniciarTemporizador() {
     if (timerInterval !== null) return;
     let tiempoRestante = 30;
     livenessTimer.textContent = tiempoRestante + 's';
-    livenessTimer.style.display = 'block';
+    livenessTimer.hidden = false;
 
     timerInterval = setInterval(() => {
         tiempoRestante--;
@@ -34,7 +34,7 @@ function detenerTemporizador() {
         clearInterval(timerInterval);
         timerInterval = null;
     }
-    livenessTimer.style.display = 'none';
+    livenessTimer.hidden = true;
 }
 
 function cancelarEsperaDetector() {
@@ -49,7 +49,7 @@ function cerrarCaptura() {
     cancelarEsperaDetector();
     detenerTemporizador();
     livenessIframe.removeAttribute('src');
-    livenessContainer.style.display = 'none';
+    livenessContainer.hidden = true;
     contenedorOriginal.insertBefore(livenessContainer, preparacion);
     document.body.classList.remove('liveness-activo');
 }
@@ -190,7 +190,7 @@ async function iniciarLiveness() {
         livenessSessionId = sessionId;
         inicioLivenessPendiente = { type: 'LIVENESS_INIT', sessionId, accessKeyId, secretAccessKey, sessionToken };
         preparacion.hidden = true;
-        livenessContainer.style.display = 'block';
+        livenessContainer.hidden = false;
         document.body.appendChild(livenessContainer);
         document.body.classList.add('liveness-activo');
         esperaDetector = setTimeout(() => {

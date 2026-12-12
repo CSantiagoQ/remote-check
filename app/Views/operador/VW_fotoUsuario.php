@@ -158,7 +158,7 @@ $estadoFoto = $tieneFoto ? 'Fotografía actual' : 'Sin fotografía registrada';
 </script>
 <script src="<?= base_url('js/pageConfig.js') ?>"></script>
 <script src="<?= base_url('js/face-api.min.js') ?>"></script>
-<script src="<?= base_url('js/sweetalert2.all.min.js') ?>"></script>
+<?= $this->include('plantilla/VW_sweetalert') ?>
 <script src="<?= base_url('js/httpGlobalHandlers.js') ?>"></script>
 <script type="module" src="<?= base_url('js/fotoUsuario.js') ?>"></script>
 

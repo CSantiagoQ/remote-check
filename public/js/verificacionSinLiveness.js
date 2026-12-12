@@ -341,12 +341,12 @@ async function verificarIdentidad() {
                         Swal.fire({
                             title: "ATENCIÓN",
                             html: `
-                                <div style="text-align: left; font-size: 1.25rem; line-height: 1.5;">
-                                    <b style="display: block; margin-bottom: 8px;">ASEGÚRESE ANTES DE REINTENTAR:</b>
-                                    <ul style="padding-left: 15px; margin: 0;">
-                                        <li style="margin-bottom: 8px;"><b>Entorno:</b> Buena iluminación, sin sombras en su rostro; superficie blanca o clara detrás.</li>
-                                        <li style="margin-bottom: 8px;"><b>Preparación:</b> Sin lentes, gorras, cubrebocas y cabello recogido.</li>
-                                        <li style="margin-bottom: 8px;"><b>Posicionamiento:</b> Rostro centrado en el óvalo; único individuo en cámara.</li>
+                                <div class="verificacion-dialogo-indicaciones">
+                                    <b>ASEGÚRESE ANTES DE REINTENTAR:</b>
+                                    <ul>
+                                        <li><b>Entorno:</b> Buena iluminación, sin sombras en su rostro; superficie blanca o clara detrás.</li>
+                                        <li><b>Preparación:</b> Sin lentes, gorras, cubrebocas y cabello recogido.</li>
+                                        <li><b>Posicionamiento:</b> Rostro centrado en el óvalo; único individuo en cámara.</li>
                                         <li><b>Captura:</b> Movimientos lentos y pausados.</li>
                                     </ul>
                                 </div>
@@ -402,7 +402,7 @@ function bloquearVerificacion() {
     Swal.fire({
         title: 'Límite de Intentos Alcanzado',
         html: `
-            <div style="text-align: center; font-size: 1.25rem; line-height: 1.5;">
+            <div class="verificacion-dialogo-limite">
                 <p>Alcanzó el máximo de intentos de verificación permitidos.</p>
             </div>`,
         icon: 'error'

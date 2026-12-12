@@ -39,12 +39,12 @@ async function iniciar() {
     Swal.fire({
         title: '¡ATENCIÓN!',
         html: `
-            <div style="text-align: left; font-size: 1.25rem; line-height: 1.5;">
-                <b style="display: block; margin-bottom: 8px;">ANTES DE INICIAR:</b>
-                <ul style="padding-left: 15px; margin: 0;">
-                    <li style="margin-bottom: 8px;"><strong>Entorno:</strong> Ubiquese en un lugar con buena iluminación, sin sombras en su rostro; detrás de usted debe haber un fondo con superficie uniforme de color blanca, o mínimamente de color clara.</li>
-                    <li style="margin-bottom: 8px;"><strong>Preparación:</strong> Retirese lentes, sombreros, gorras y cualquier objeto que obstruya su rostro. Además, como requisito que se recójase el cabello hacia atrás para dejar la cara totalmente despejada.</li>
-                    <li style="margin-bottom: 8px;"><strong>Posicionamiento:</strong> Centre el rostro dentro del óvalo en pantalla hasta que este se ilumine en color verde.</li>
+            <div class="verificacion-dialogo-indicaciones">
+                <b>ANTES DE INICIAR:</b>
+                <ul>
+                    <li><strong>Entorno:</strong> Ubiquese en un lugar con buena iluminación, sin sombras en su rostro; detrás de usted debe haber un fondo con superficie uniforme de color blanca, o mínimamente de color clara.</li>
+                    <li><strong>Preparación:</strong> Retirese lentes, sombreros, gorras y cualquier objeto que obstruya su rostro. Además, como requisito que se recójase el cabello hacia atrás para dejar la cara totalmente despejada.</li>
+                    <li><strong>Posicionamiento:</strong> Centre el rostro dentro del óvalo en pantalla hasta que este se ilumine en color verde.</li>
                     <li><strong>Captura:</strong> Realice los movimientos indicados de forma pausada y lenta.</li>
                 </ul>
             </div>

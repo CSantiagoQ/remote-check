@@ -59,14 +59,14 @@ $(function () {
         const estado = row[5].trim();
         const imgUrl = `${config.verFotoUrl}/${id}`;
 
-        let html = `<div style="text-align:center;">
-            <img src="${imgUrl}" style="max-width:100%; max-height:70vh; border-radius:12px;"/>
+        let html = `<div class="aprobaciones-dialogo-foto">
+            <img src="${imgUrl}"/>
         </div>`;
 
         if (estado === 'pendiente') {
-            html += `<div style="margin-top:20px; text-align:center;">
-                <button id="btnAprobar" class="swal2-confirm swal2-styled" style="background-color:#539738;">Aprobar</button>
-                <button id="btnRechazar" class="swal2-deny swal2-styled" style="background-color:#a4303c;">Rechazar</button>
+            html += `<div class="aprobaciones-dialogo-acciones">
+                <button id="btnAprobar" class="swal2-confirm swal2-styled">Aprobar</button>
+                <button id="btnRechazar" class="swal2-deny swal2-styled">Rechazar</button>
             </div>`;
         }
 
