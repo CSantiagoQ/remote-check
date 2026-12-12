@@ -779,6 +779,35 @@
     padding: 0 0.875rem 0.875rem;
 }
 
+.personal-page #tablaPersonal {
+    --dt-body_border: 1px solid #435348;
+}
+
+.personal-page #tablaPersonal > tbody > tr {
+    --personal-row-background: var(--ui-surface);
+}
+
+/* Responsive details share their parent’s stripe without shifting subsequent rows. */
+.personal-page #tablaPersonal > tbody > tr:nth-child(odd of :not(.child)),
+.personal-page #tablaPersonal > tbody > tr:nth-child(odd of :not(.child)) + tr.child {
+    --personal-row-background: #2b352e;
+}
+
+.personal-page #tablaPersonal > tbody > tr:not(.selected) > :not(.dt-empty) {
+    background-color: var(--personal-row-background);
+    box-shadow: none;
+}
+
+.personal-page #tablaPersonal > tbody > tr.child > td {
+    border-top: 0;
+}
+
+@media (hover: hover) {
+    .personal-page #tablaPersonal > tbody > tr:not(.child, .selected):hover > :not(.dt-empty) {
+        box-shadow: inset 0 0 0 9999px rgba(var(--dt-row_background-hover), var(--dt-row_alpha-hover));
+    }
+}
+
 .ui-table-page .dt-container {
     --dt-control_color: var(--ui-ink);
     --dt-input_border: 1px solid var(--ui-control-border);
