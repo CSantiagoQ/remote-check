@@ -45,6 +45,7 @@ class Permissions extends BaseConfig
             'receipt.staff.view',
             'admin.approvals.manage',
             'admin.periods.manage',
+            'admin.attendance_limits.manage',
             'admin.remote_links.create',
             'rekognition.maintenance',
         ],

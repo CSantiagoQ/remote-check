@@ -17,6 +17,7 @@ $items = match (session()->get('rol')) {
     'listado-personal' => 'Personal',
     'admin/aprobaciones' => 'Aprobaciones',
     'admin/periodos' => 'Periodos',
+    'admin/limites-intentos' => 'Límites de intentos',
   ],
   default => [],
 };

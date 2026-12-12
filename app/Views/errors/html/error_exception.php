@@ -284,7 +284,9 @@ $errorId = uniqid('error', true);
                             <tr>
                                 <td><?= esc($key) ?></td>
                                 <td>
-                                    <?php if (is_string($value)) : ?>
+                                    <?php if ($var === '_POST' && $key === 'confirmacion_password') : ?>
+                                        [oculto]
+                                    <?php elseif (is_string($value)) : ?>
                                         <?= esc($value) ?>
                                     <?php else: ?>
                                         <pre><?= esc(print_r($value, true)) ?></pre>

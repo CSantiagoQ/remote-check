@@ -51,13 +51,13 @@
     color: #25282b;
 }
 
-:root:has(.checador-login, .checador-remote, .checador-app :is(.ui-table-page, .periodos-page, .cuenta-page, .welcome-page, .camera-page, .actualizar-page)) {
+:root:has(.checador-login, .checador-remote, .checador-app :is(.ui-table-page, .periodos-page, .cuenta-page, .limites-intentos-page, .welcome-page, .camera-page, .actualizar-page)) {
     color-scheme: dark;
 }
 
 .checador-login,
 .checador-remote,
-.checador-app:has(.ui-table-page, .periodos-page, .cuenta-page, .welcome-page, .camera-page, .actualizar-page) {
+.checador-app:has(.ui-table-page, .periodos-page, .cuenta-page, .limites-intentos-page, .welcome-page, .camera-page, .actualizar-page) {
     background: var(--ui-canvas);
     color: var(--ui-ink);
 }
@@ -200,7 +200,7 @@
 .camera-page button:focus-visible,
 .camera-local-identity summary:focus-visible,
 .camera-verification__instructions summary:focus-visible,
-.periodos-page :is(input, button):focus-visible,
+:is(.periodos-page, .limites-intentos-page) :is(input, button):focus-visible,
 .actualizar-page :is(input, select):focus-visible,
 .ui-table-page :is(input, select, summary, button, a):focus-visible {
     outline: 2px solid var(--ui-accent);
@@ -288,7 +288,8 @@
     text-underline-offset: 0.15em;
 }
 
-.cuenta-page {
+.cuenta-page,
+.limites-intentos-page {
     max-inline-size: 38rem;
 }
 
@@ -343,7 +344,8 @@
     margin-top: 0.5rem;
 }
 
-.ui-login-error {
+.ui-login-error,
+.limites-intentos-dialog-error {
     min-block-size: 2.6em;
     margin: 0.5rem 0 0;
     color: var(--ui-danger);
@@ -351,13 +353,15 @@
     line-height: 1.3;
 }
 
-.ui-login-form #password[aria-invalid="true"] {
+.ui-login-form #password[aria-invalid="true"],
+.limites-intentos-dialog #confirmacion-password[aria-invalid="true"] {
     border-color: var(--ui-danger-border);
     outline-color: var(--ui-danger-border);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .ui-login-form #password[aria-invalid="true"] {
+    .ui-login-form #password[aria-invalid="true"],
+    .limites-intentos-dialog #confirmacion-password[aria-invalid="true"] {
         animation: ui-login-password-shake 240ms ease-out;
     }
 }
@@ -373,6 +377,7 @@
 .ui-table-page,
 .periodos-page,
 .cuenta-page,
+.limites-intentos-page,
 .welcome-page,
 .camera-page,
 .remote-shell,
@@ -728,6 +733,7 @@
 .ui-table-panel,
 .periodos-panel,
 .cuenta-session,
+.limites-intentos-panel,
 .actualizar-panel {
     min-width: 0;
     padding: clamp(0.75rem, 2vw, 1.25rem);
@@ -1646,10 +1652,13 @@
     color: var(--ui-ink);
 }
 
-/* Periodos */
+/* Periodos y límites de intentos */
 .periodos-panel,
 .periodos-form,
-.periodos-dates {
+.periodos-dates,
+.limites-intentos-panel,
+.limites-intentos-form,
+.limites-intentos-fields {
     display: grid;
     gap: 1rem;
 }
@@ -1670,7 +1679,8 @@
 }
 
 .periodos-metric dt,
-.periodos-form small {
+.periodos-form small,
+.limites-intentos-form small {
     color: var(--ui-muted);
     font-size: 0.875rem;
 }
@@ -1708,7 +1718,8 @@
     opacity: 1;
 }
 
-.periodos-dates {
+.periodos-dates,
+.limites-intentos-fields {
     align-items: start;
 }
 
@@ -1726,7 +1737,8 @@
     cursor: not-allowed;
 }
 
-.periodos-alert {
+.periodos-alert,
+.limites-intentos-notice {
     display: flex;
     align-items: baseline;
     gap: 0.5rem;
@@ -1738,9 +1750,87 @@
     color: var(--ui-danger);
 }
 
+.limites-intentos-notice[role="status"] {
+    border-color: var(--ui-border);
+    background: var(--ui-accent-soft);
+    color: var(--ui-ink);
+}
+
+.limites-intentos-panel .ui-description {
+    margin: 0;
+}
+
+.limites-intentos-form > .ui-primary-button {
+    justify-self: start;
+}
+
+.limites-intentos-form .ui-input[aria-invalid="true"] {
+    border-color: var(--ui-danger-border);
+}
+
+.limites-intentos-form .limites-intentos-error {
+    color: var(--ui-danger);
+}
+
+.limites-intentos-form .ui-primary-button:disabled {
+    background: var(--ui-border);
+    color: var(--ui-muted);
+    cursor: not-allowed;
+}
+
+.limites-intentos-dialog {
+    box-sizing: border-box;
+    width: min(26rem, calc(100% - 2rem));
+    max-height: calc(100% - 2rem);
+    padding: clamp(1rem, 3vw, 1.5rem);
+    color: var(--ui-ink);
+}
+
+.limites-intentos-dialog::backdrop {
+    background: rgb(4 5 6 / 78%);
+}
+
+.limites-intentos-dialog-content {
+    display: grid;
+    gap: 1rem;
+}
+
+.limites-intentos-dialog-content .ui-description {
+    margin-block-start: 0.5rem;
+}
+
+.limites-intentos-dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.75rem;
+}
+
+.limites-intentos-cancel {
+    min-block-size: 2.75rem;
+    padding: 0.625rem 1rem;
+    border: 1px solid var(--ui-control-border);
+    border-radius: var(--ui-radius);
+    background: transparent;
+    color: var(--ui-ink);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.limites-intentos-cancel:hover:not(:disabled) {
+    background: var(--ui-canvas);
+}
+
+.limites-intentos-cancel:disabled {
+    color: var(--ui-muted);
+    cursor: not-allowed;
+}
+
 @media (min-width: 36rem) {
     .periodos-metrics,
-    .periodos-dates {
+    .periodos-dates,
+    .limites-intentos-fields {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }

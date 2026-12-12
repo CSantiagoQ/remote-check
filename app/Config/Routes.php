@@ -117,3 +117,9 @@ $routes->group('admin/periodos', ['filter' => 'permission:admin.periods.manage']
   $routes->get('',       'Admin\PeriodosController::index');
   $routes->post('abrir', 'Admin\PeriodosController::abrir');
 });
+
+// Configuración de límites de intentos (ADMIN)
+$routes->group('admin/limites-intentos', ['filter' => 'permission:admin.attendance_limits.manage'], function ($routes) {
+  $routes->get('',  'Admin\LimitesIntentosController::index');
+  $routes->post('', 'Admin\LimitesIntentosController::guardar');
+});

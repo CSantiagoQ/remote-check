@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 // Uso: E2E_DB_USER=<usuario local> php tests/e2e/support/run-login.php
 // Use --presencial, --liveness, --sin-liveness o --foto-usuario. Combine con --registro-remoto para incluir las regresiones.
-// Ejecute --periodos, --periodo-bloqueado y --periodo-reinicio por separado: modifican el estado global.
+// Ejecute --periodos, --periodo-bloqueado, --periodo-reinicio y --limites-intentos por separado: modifican el estado global.
 // E2E_DB_PASSWORD (opcional) y E2E_DB_PORT (3306 por defecto) son variables de proceso.
 // La cuenta local necesita crear y eliminar bases temporales remote_check_e2e_*.
 if (PHP_SAPI !== 'cli') {
@@ -22,10 +22,11 @@ $usaRekognition = $registroRemoto || $presencial || $liveness || $fotoUsuario ||
 $abrirPeriodo = in_array('--periodos', $argv, true);
 $periodoBloqueado = in_array('--periodo-bloqueado', $argv, true);
 $periodoReinicio = in_array('--periodo-reinicio', $argv, true);
+$limitesIntentos = in_array('--limites-intentos', $argv, true);
 $escenariosPeriodo = count(array_filter([$abrirPeriodo, $periodoBloqueado, $periodoReinicio]));
 $periodos = $escenariosPeriodo > 0;
-if (($periodos && $usaRekognition) || $escenariosPeriodo > 1) {
-    fwrite(STDERR, "Ejecute cada escenario de periodos por separado.\n");
+if (($periodos && $usaRekognition) || $escenariosPeriodo > 1 || ($limitesIntentos && ($periodos || $usaRekognition))) {
+    fwrite(STDERR, "Ejecute cada escenario de periodos o límites de intentos por separado.\n");
     exit(1);
 }
 $usaSimulador = $usaRekognition || $periodoBloqueado || $periodoReinicio;
@@ -189,7 +190,11 @@ try {
     }
 
     $browserEnv = $platform + ['PLAYWRIGHT_BASE_URL' => $baseURL, 'PLAYWRIGHT_LOGIN_PASSWORD' => $fixturePassword];
-    $specs = ($registroRemoto || (!$usaRekognition && !$periodos)) ? ['tests/e2e/login.spec.js'] : [];
+    $specs = ($registroRemoto || (!$usaRekognition && !$periodos && !$limitesIntentos)) ? ['tests/e2e/login.spec.js'] : [];
+    if ($limitesIntentos) {
+        $browserEnv['PLAYWRIGHT_LIMITES_INTENTOS'] = '1';
+        $specs[] = 'tests/e2e/limites-intentos.spec.js';
+    }
     if ($registroRemoto) {
         $browserEnv['PLAYWRIGHT_REGISTRO_REMOTO'] = '1';
         $specs[] = 'tests/e2e/registro-remoto.spec.js';

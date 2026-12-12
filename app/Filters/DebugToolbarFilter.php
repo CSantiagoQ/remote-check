@@ -11,7 +11,7 @@ final class DebugToolbarFilter extends DebugToolbar
 {
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)
     {
-        // No generar datos de depuración para las solicitudes de procesamiento facial.
+        // Omitir la barra en solicitudes con imágenes o credenciales sensibles.
         if ($request instanceof IncomingRequest) {
             $ruta = trim(urldecode($request->getPath()), '/ ');
             $omitirToolbar = match ($request->getMethod()) {
@@ -22,6 +22,7 @@ final class DebugToolbarFilter extends DebugToolbar
                     'rekognition/verificar-1a1',
                     'rekognition/verificar-1a1-presencial',
                     'verificacion-liveness/crear-sesion',
+                    'admin/limites-intentos',
                 ], true) || preg_match('~^admin/aprobaciones/aprobar/[0-9]+$~D', $ruta) === 1,
                 'GET' => str_starts_with($ruta, 'verificacion-liveness/resultados/')
                     || preg_match('~^(?:usuario/foto|mis-verificaciones/verificacion/foto|verificacion/comprobante|admin/aprobaciones/ver-foto)/[0-9]+$~D', $ruta) === 1,
