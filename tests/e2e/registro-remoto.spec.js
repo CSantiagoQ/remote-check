@@ -30,6 +30,7 @@ test('el administrador aprueba la foto enviada por enlace y la persona consulta 
     await test.step('Comprobar el resultado y el PDF como titular', async () => {
       await persona.reload();
       await expect(persona.getByRole('heading', { name: '¡Verificación exitosa!' })).toBeVisible();
+      await sinAvisosCsp(persona);
       await iniciarSesion(persona, 'user');
       await persona.getByRole('navigation').getByRole('link', { name: 'Mi historial' }).click();
       const registro = persona.getByRole('row').filter({ hasText: 'Especial' });
@@ -68,6 +69,7 @@ test('el administrador rechaza la foto enviada por enlace y la persona ve que no
     await test.step('Consultar el rechazo desde el enlace sin sesión', async () => {
       await persona.reload();
       await expect(persona.getByRole('heading', { name: 'Verificación no completada', exact: true })).toBeVisible();
+      await sinAvisosCsp(persona);
     });
   });
 });
@@ -164,6 +166,12 @@ async function conFotoPendiente({ browser, admin, baseURL }, nombre, comprobar) 
   try {
     await admin.context().route('**/*', soloLocal);
     await publico.route('**/*', soloLocal);
+    await publico.addInitScript(() => {
+      window.infraccionesCsp = new Set();
+      document.addEventListener('securitypolicyviolation', evento => {
+        window.infraccionesCsp.add(evento.disposition + ':' + evento.effectiveDirective);
+      });
+    });
 
     const enlace = await test.step('Generar el enlace en Personal', async () => {
       await iniciarSesion(admin, 'admin');
@@ -178,8 +186,12 @@ async function conFotoPendiente({ browser, admin, baseURL }, nombre, comprobar) 
 
     const enviarFoto = await test.step('Enviar la foto sin sesión y consultar el estado pendiente', async () => {
       await persona.goto(enlace);
-      await persona.getByRole('button', { name: 'Comenzar captura' }).click();
+      const comenzar = persona.getByRole('button', { name: 'Comenzar captura' });
+      await expect(comenzar).toBeVisible();
+      await sinAvisosCsp(persona);
+      await comenzar.click();
       await expect(persona.getByRole('heading', { name: 'Captura de foto' })).toBeVisible();
+      await sinAvisosCsp(persona);
       const config = JSON.parse(await persona.locator('script#page-config').textContent());
       const destino = new URL('registro-remoto/procesar-foto', config.BASE_URL);
       expect(destino.origin).toBe(origen.origin);
@@ -205,6 +217,7 @@ async function conFotoPendiente({ browser, admin, baseURL }, nombre, comprobar) 
       expect(await envio.json()).toMatchObject({ success: true });
       await persona.goto(enlace);
       await expect(persona.getByRole('heading', { name: 'Foto pendiente de revisión' })).toBeVisible();
+      await sinAvisosCsp(persona);
       return enviar;
     });
 
@@ -212,6 +225,14 @@ async function conFotoPendiente({ browser, admin, baseURL }, nombre, comprobar) 
   } finally {
     await publico.close();
   }
+}
+
+async function sinAvisosCsp(page) {
+  const avisos = await page.evaluate(async () => {
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return [...window.infraccionesCsp];
+  });
+  expect(avisos).toEqual([]);
 }
 
 async function iniciarSesion(pagina, cuenta) {

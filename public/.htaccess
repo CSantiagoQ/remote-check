@@ -47,6 +47,21 @@ Options -Indexes
 	ErrorDocument 404 index.php
 </IfModule>
 
+# Los archivos físicos no pasan por los filtros de CodeIgniter.
+<IfModule mod_headers.c>
+    <FilesMatch "(?i)([.](css|js|map|json|svg|ico|webp|png|jpe?g|woff2?|txt|html)|-shard[0-9]+)$">
+        Header always set X-Content-Type-Options "nosniff" "expr=-f %{REQUEST_FILENAME}"
+        Header always set Referrer-Policy "same-origin" "expr=-f %{REQUEST_FILENAME}"
+        Header always set X-Frame-Options "SAMEORIGIN" "expr=-f %{REQUEST_FILENAME}"
+    </FilesMatch>
+
+    # El detector compilado usa us-east-1. No ampliar los orígenes del resto de la aplicación.
+    <FilesMatch "(?i)^index[.]html$">
+        Header always set Permissions-Policy "camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), display-capture=()" "expr=%{REQUEST_FILENAME} =~ m#(?i)/liveness-app/index[.]html$#"
+        Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://cdn.liveness.rekognition.amazonaws.com wss://streaming-rekognition.us-east-1.amazonaws.com; worker-src 'self' blob:; media-src 'self' blob:; frame-ancestors 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" "expr=%{REQUEST_FILENAME} =~ m#(?i)/liveness-app/index[.]html$#"
+    </FilesMatch>
+</IfModule>
+
 # Disable server signature start
 ServerSignature Off
 # Disable server signature end

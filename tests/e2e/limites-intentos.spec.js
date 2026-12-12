@@ -19,6 +19,12 @@ test('solo ADMIN puede guardar los límites globales y ambos deben ser válidos'
   const soloLocal = route => new URL(route.request().url()).origin === origen.origin
     ? route.continue() : route.abort();
   await page.route('**/*', soloLocal);
+  await page.addInitScript(() => {
+    window.infraccionesCsp = new Set();
+    document.addEventListener('securitypolicyviolation', evento => {
+      window.infraccionesCsp.add(evento.disposition + ':' + evento.effectiveDirective);
+    });
+  });
 
   await test.step('la página requiere sesión y muestra los valores actuales a ADMIN', async () => {
     await page.goto(destino);
@@ -29,6 +35,7 @@ test('solo ADMIN puede guardar los límites globales y ambos deben ser válidos'
     await expect(page.getByRole('heading', titulo)).toBeVisible();
     await expect(remoto).toHaveValue('5');
     await expect(presencial).toHaveValue('3');
+    await sinAvisosCsp(page);
   });
 
   await test.step('cancelar cierra el diálogo, limpia la contraseña y conserva los valores escritos', async () => {
@@ -94,6 +101,7 @@ test('solo ADMIN puede guardar los límites globales y ambos deben ser válidos'
     await confirmar.click();
     await expect(dialogo).toBeHidden();
     await expect(page.getByRole('status')).toHaveText('Se guardaron los límites de intentos.');
+    await sinAvisosCsp(page);
     await page.reload();
     await expect(remoto).toHaveValue('7');
     await expect(presencial).toHaveValue('4');
@@ -119,6 +127,7 @@ test('solo ADMIN puede guardar los límites globales y ambos deben ser válidos'
       await page.goto(destino);
       await expect(page.getByRole('alert')).toHaveText('No se guardaron los cambios. Revise los campos indicados.');
       await expect(campo).toHaveAttribute('aria-invalid', 'true');
+      await sinAvisosCsp(page);
     }
     const sinCsrf = await page.request.post(destino, {
       headers: { 'X-Requested-With': 'XMLHttpRequest' },
@@ -167,7 +176,16 @@ test('solo ADMIN puede guardar los límites globales y ambos deben ser válidos'
   await page.setViewportSize({ width: 360, height: 740 });
   await expect(page.getByRole('button', { name: 'Guardar cambios' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await sinAvisosCsp(page);
 });
+
+async function sinAvisosCsp(page) {
+  const avisos = await page.evaluate(async () => {
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return [...window.infraccionesCsp];
+  });
+  expect(avisos).toEqual([]);
+}
 
 async function iniciarSesion(page, login, cuenta) {
   await page.goto(login);

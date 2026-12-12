@@ -7,6 +7,7 @@ use App\Filters\AuthFilter;
 use App\Filters\CsrfFilter;
 use App\Filters\DebugToolbarFilter;
 use App\Filters\PermissionFilter;
+use App\Filters\PermissionsPolicyFilter;
 use CodeIgniter\Filters\Cors;
 use CodeIgniter\Filters\ForceHTTPS;
 use CodeIgniter\Filters\Honeypot;
@@ -32,6 +33,7 @@ class Filters extends BaseFilters
         'honeypot'      => Honeypot::class,
         'invalidchars'  => InvalidChars::class,
         'secureheaders' => SecureHeaders::class,
+        'permissionspolicy' => PermissionsPolicyFilter::class,
         'cors'          => Cors::class,
         'forcehttps'    => ForceHTTPS::class,
         'pagecache'     => PageCache::class,
@@ -62,6 +64,9 @@ class Filters extends BaseFilters
             'pagecache',   // Web Page Caching
             'performance', // Performance Metrics
             'toolbar',     // Debug Toolbar
+            // También en redirecciones y rechazos previos al controlador.
+            'secureheaders',
+            'permissionspolicy',
         ],
     ];
 
@@ -82,7 +87,6 @@ class Filters extends BaseFilters
         ],
         'after' => [
             // 'honeypot',
-            // 'secureheaders',
         ],
     ];
 

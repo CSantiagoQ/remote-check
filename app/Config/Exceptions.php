@@ -2,6 +2,7 @@
 
 namespace Config;
 
+use App\Libraries\SecurityHeadersExceptionHandler;
 use CodeIgniter\Config\BaseConfig;
 use CodeIgniter\Debug\ExceptionHandler;
 use CodeIgniter\Debug\ExceptionHandlerInterface;
@@ -101,6 +102,10 @@ class Exceptions extends BaseConfig
      */
     public function handler(int $statusCode, Throwable $exception): ExceptionHandlerInterface
     {
-        return new ExceptionHandler($this);
+        $handler = new ExceptionHandler($this);
+
+        return in_array($statusCode, SecurityHeadersExceptionHandler::STATUS_CODES, true)
+            ? new SecurityHeadersExceptionHandler($handler)
+            : $handler;
     }
 }

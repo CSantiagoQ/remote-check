@@ -102,6 +102,7 @@ try {
             ['rechazo', 'Prueba rechazo', 'USER'],
             ['propiedad', 'Prueba propiedad', 'USER'],
             ['reenvio', 'Prueba reenvio', 'USER'],
+            ['cabeceras', 'Prueba cabeceras', 'USER'],
             ['admin-secundario', 'Prueba ADMIN secundario', 'ADMIN'],
         ] as [$cuenta, $nombre, $rol]) {
             $insert->execute([$cuenta . '@login.example.invalid', password_hash($fixturePassword, PASSWORD_ARGON2ID), $nombre, $rol]);
@@ -198,6 +199,7 @@ try {
     if ($registroRemoto) {
         $browserEnv['PLAYWRIGHT_REGISTRO_REMOTO'] = '1';
         $specs[] = 'tests/e2e/registro-remoto.spec.js';
+        $specs[] = 'tests/e2e/security-headers.spec.js';
     }
     if ($presencial) {
         $browserEnv['PLAYWRIGHT_PRESENCIAL'] = '1';

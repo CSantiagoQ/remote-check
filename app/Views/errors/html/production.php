@@ -6,11 +6,10 @@
 
     <title><?= lang('Errors.whoops') ?></title>
 
-    <style>
-        <?= preg_replace('#[\r\n\t ]+#', ' ', file_get_contents(__DIR__ . DIRECTORY_SEPARATOR . 'debug.css')) ?>
-    </style>
+    <?php helper('url'); ?>
+    <link rel="stylesheet" href="<?= esc(base_url('css/errores.css'), 'attr') ?>">
 </head>
-<body>
+<body class="error-servidor">
 
     <div class="container text-center">
 

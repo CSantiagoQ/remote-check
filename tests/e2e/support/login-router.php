@@ -37,4 +37,19 @@ $paths = new class ($runtime) extends Config\Paths {
 };
 
 require $paths->systemDirectory . '/Boot.php';
+
+if (getenv('CI_ENVIRONMENT') === 'production' && in_array($path, ['/__e2e/error-400', '/__e2e/error-500'], true)) {
+    // Provocar excepciones reales sólo en el servidor desechable, sin rutas de app ni datos reales.
+    $app = CodeIgniter\Boot::bootWorker($paths);
+    $routes = service('routes')->loadRoutes();
+    $routes->get('__e2e/error-400', static function (): never {
+        throw new CodeIgniter\HTTP\Exceptions\BadRequestException('detalle interno de prueba');
+    });
+    $routes->get('__e2e/error-500', static function (): never {
+        throw new RuntimeException('detalle interno de prueba');
+    });
+    $app->run($routes);
+    exit(EXIT_SUCCESS);
+}
+
 exit(CodeIgniter\Boot::bootWeb($paths));
