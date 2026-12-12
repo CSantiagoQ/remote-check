@@ -32,7 +32,7 @@ class CtrlAcreditacionesModel extends Model
      */
     public function contarFallosConsecutivos($usuarioId, $periodoNumero)
     {
-        $ultimoExito = $this->where('usuario_id', $usuarioId)
+        $ultimoExito = $this->sinFallosDeRegistroPresencial()->where('usuario_id', $usuarioId)
             ->where('periodo_numero', $periodoNumero)
             ->where('exito !=', 'F')
             ->orderBy('created_at', 'DESC')
@@ -56,7 +56,7 @@ class CtrlAcreditacionesModel extends Model
     public function contarFallosLocales($usuarioId, $periodoNumero)
     {
         // Último registro que no sea fallo local (éxito real o cambio de foto)
-        $ultimoExito = $this->where('usuario_id', $usuarioId)
+        $ultimoExito = $this->sinFallosDeRegistroPresencial()->where('usuario_id', $usuarioId)
             ->where('periodo_numero', $periodoNumero)
             ->where('exito !=', 'I')
             ->orderBy('created_at', 'DESC')
@@ -73,22 +73,32 @@ class CtrlAcreditacionesModel extends Model
         return $builder->countAllResults();
     }
 
-    /**
-     * Calcula el siguiente valor del contador de fallos para un usuario en un periodo dado.
-     * Incrementa solo si el último intento corresponde al mismo tipo de fallo.
-     *
-     * @param int    $usuarioId
-     * @param string $periodoNumero
-     * @param string $tipoFallo
-     * @return int
-     */
-    public function siguienteContadorFallos($usuarioId, $periodoNumero, string $tipoFallo = 'F')
+    public function contarFallosEspeciales(int $usuarioId, string $periodoNumero, bool $presencial = false): int
     {
-        $ultimo = $this->where('usuario_id', $usuarioId)
+        return $this->where('usuario_id', $usuarioId)
+            ->where('periodo_numero', $periodoNumero)
+            ->where('exito', 'X')
+            ->where($presencial ? 'operario_id !=' : 'operario_id', null)
+            ->countAllResults();
+    }
+
+    public function siguienteContadorFallos(int $usuarioId, string $periodoNumero, string $tipoFallo = 'F', ?int $operarioId = null): int
+    {
+        if ($tipoFallo === 'X') {
+            return $this->contarFallosEspeciales($usuarioId, $periodoNumero, $operarioId !== null) + 1;
+        }
+
+        $ultimo = $this->sinFallosDeRegistroPresencial()->where('usuario_id', $usuarioId)
             ->where('periodo_numero', $periodoNumero)
             ->orderBy('created_at', 'DESC')
             ->first();
 
         return ($ultimo && $ultimo->exito == $tipoFallo) ? ((int) $ultimo->contador_fallos + 1) : 1;
+    }
+
+    private function sinFallosDeRegistroPresencial(): self
+    {
+        $this->groupStart()->where('exito !=', 'X')->orWhere('operario_id', null)->groupEnd();
+        return $this;
     }
 }

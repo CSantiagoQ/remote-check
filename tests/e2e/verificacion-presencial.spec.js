@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
-const imagen = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
+const { fotoSintetica } = require('./support/fotos-sinteticas');
+const imagen = fotoSintetica();
 
 test.skip(process.env.PLAYWRIGHT_PRESENCIAL !== '1', 'Ejecute php tests/e2e/support/run-login.php --presencial.');
 

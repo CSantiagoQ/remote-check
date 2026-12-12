@@ -6,10 +6,13 @@ use App\Models\UsuarioModel;
 use App\Models\ConfAcreditacionesModel;
 use App\Models\CtrlAcreditacionesModel;
 use Aws\Exception\AwsException;
+use CodeIgniter\HTTP\Exceptions\HTTPException;
+use App\Libraries\CargaImagen;
 use App\Libraries\ValidacionRostro;
 use App\Libraries\GeneradorPDF;
 use App\Libraries\RutasArchivos;
 use App\Libraries\RekognitionFactory;
+use App\Libraries\RegistroIntentosAcreditacion;
 
 class FotoUsuarioController extends BaseController
 {
@@ -21,7 +24,7 @@ class FotoUsuarioController extends BaseController
 
     public function __construct()
     {
-        $this->rekognition = RekognitionFactory::crearCliente();
+        $this->rekognition = RekognitionFactory::crearCliente(sinReintentos: true);
         $this->collectionId = RekognitionFactory::obtenerCollectionId();
     }
 
@@ -52,6 +55,10 @@ class FotoUsuarioController extends BaseController
             'prevalidación de registro'
         );
         if (!$validacionRostro['success']) {
+            $this->registrarFalloEspecialPresencial(
+                $contexto,
+                $validacionRostro['reason'] === 'aws' ? RegistroIntentosAcreditacion::MOTIVO_FALLO_AWS : $validacionRostro['message']
+            );
             return $this->responderJson([
                 'success' => false,
                 'razon' => $validacionRostro['reason'],
@@ -94,6 +101,7 @@ class FotoUsuarioController extends BaseController
             $nuevoFaceId = $this->indexarEnRekognition($imagenBytes, (string) $usuarioId);
         } catch (AwsException $e) {
             log_message('error', 'Error al indexar en Rekognition: ' . $e->getAwsErrorMessage());
+            $this->registrarFalloEspecialPresencial($contexto, RegistroIntentosAcreditacion::MOTIVO_FALLO_AWS);
             return $this->responderJson([
                 'success' => false,
                 'razon' => 'aws',
@@ -101,7 +109,9 @@ class FotoUsuarioController extends BaseController
             ]);
         }
         if (!$nuevoFaceId) {
-            return $this->responderJson(['success' => false, 'message' => 'No se pudo indexar el rostro en el servicio de verificación. Intente de nuevo.']);
+            $mensaje = 'No se pudo indexar el rostro en el servicio de verificación. Intente de nuevo.';
+            $this->registrarFalloEspecialPresencial($contexto, $mensaje);
+            return $this->responderJson(['success' => false, 'message' => $mensaje]);
         }
 
         // ================= 2. Si es cambio, eliminar face anterior =================
@@ -186,8 +196,16 @@ class FotoUsuarioController extends BaseController
             return ['success' => false, 'message' => 'Acceso no permitido.'];
         }
 
-        $json = $this->request->getJSON();
-        if (!$json || !isset($json->imagen) || !isset($json->user_id)) {
+        if (!CargaImagen::solicitudTieneTamanoAdmitido($this->request)) {
+            return ['success' => false, 'message' => CargaImagen::MENSAJE_TAMANO_SOLICITUD];
+        }
+
+        try {
+            $json = $this->request->getJSON();
+        } catch (HTTPException) {
+            return ['success' => false, 'message' => 'El cuerpo de la solicitud no es JSON válido.'];
+        }
+        if (!is_object($json) || !isset($json->imagen, $json->user_id)) {
             return ['success' => false, 'message' => 'Faltan datos: imagen o user_id.'];
         }
 
@@ -216,14 +234,9 @@ class FotoUsuarioController extends BaseController
             return ['success' => false, 'message' => 'Formato de periodo incorrecto. Contacte al administrador.'];
         }
 
-        if (!is_string($json->imagen) || !preg_match('/^data:image\/png;base64,/', $json->imagen)) {
-            return ['success' => false, 'message' => 'Formato de imagen no válido.'];
-        }
-
-        $base64Str = substr($json->imagen, strpos($json->imagen, ',') + 1);
-        $imagenBytes = base64_decode($base64Str, true);
-        if ($imagenBytes === false || $imagenBytes === '') {
-            return ['success' => false, 'message' => 'No se pudo procesar la imagen.'];
+        $carga = CargaImagen::desdeBase64($json->imagen, requiereDataUrlPng: true);
+        if (!$carga['success']) {
+            return $carga;
         }
 
         return [
@@ -232,9 +245,20 @@ class FotoUsuarioController extends BaseController
             'periodo_activo' => $periodoActivo,
             'face_id_existente' => $faceIdExistente,
             'tipo' => $tipo,
-            'imagen_bytes' => $imagenBytes,
+            'imagen_bytes' => $carga['imagen_bytes'],
             'token_validacion' => is_string($json->token_validacion ?? null) ? $json->token_validacion : '',
         ];
+    }
+
+    private function registrarFalloEspecialPresencial(array $contexto, string $motivo): void
+    {
+        RegistroIntentosAcreditacion::registrarFallo(
+            $contexto['usuario_id'],
+            $contexto['periodo_activo'],
+            $motivo,
+            'X',
+            (int) session()->get('id_usuario')
+        );
     }
 
     private function resolveUserEligibility(int $usuarioId): array

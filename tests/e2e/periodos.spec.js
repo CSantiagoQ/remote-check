@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { fotoSintetica } = require('./support/fotos-sinteticas');
 
 test.skip(process.env.PLAYWRIGHT_PERIODOS !== '1', 'Use --periodos, --periodo-bloqueado o --periodo-reinicio con el runner E2E.');
 
@@ -50,7 +51,7 @@ test('una aprobación pendiente bloquea el siguiente periodo sin invalidar otro 
     await comenzar.click();
     await expect(persona.getByRole('heading', { name: 'Captura de foto', exact: true })).toBeVisible();
     const captura = JSON.parse(await persona.locator('script#page-config').textContent());
-    const foto = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
+    const foto = fotoSintetica();
     const envio = await persona.request.post(new URL('registro-remoto/procesar-foto', origen).href, {
       maxRedirects: 0,
       headers: { [captura.CSRF_HEADER]: captura.CSRF_HASH, 'X-Requested-With': 'XMLHttpRequest' },
@@ -163,7 +164,7 @@ async function abrirSiguientePeriodo(admin) {
 async function verificarSinCaptura(pagina, origen) {
   await pagina.getByRole('navigation').getByRole('link', { name: 'Verificación sin prueba de vida', exact: true }).click();
   const { csrfHash, currentUserId } = JSON.parse(await pagina.locator('script#page-config').textContent());
-  const foto = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
+  const foto = fotoSintetica();
   const respuesta = await pagina.request.post(new URL('rekognition/verificar-1a1', origen).href, {
     maxRedirects: 0,
     headers: { 'X-CSRF-TOKEN': csrfHash, 'X-Requested-With': 'XMLHttpRequest' },

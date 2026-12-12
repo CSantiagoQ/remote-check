@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
-// PNG sintético de 1 píxel. La prueba comienza en el contrato de envío, no en la cámara.
-const imagen = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+const { fotoSintetica } = require('./support/fotos-sinteticas');
+const imagen = fotoSintetica();
 
 test.skip(process.env.PLAYWRIGHT_REGISTRO_REMOTO !== '1', 'Ejecute php tests/e2e/support/run-login.php --registro-remoto.');
 
@@ -14,7 +14,7 @@ test('el administrador aprueba la foto enviada por enlace y la persona consulta 
       const solicitud = admin.getByRole('row').filter({ hasText: 'Prueba USER' });
       await expect(solicitud.getByRole('cell', { name: 'pendiente', exact: true })).toBeVisible();
       await solicitud.getByTitle('Visualizar foto', { exact: true }).click();
-      await expect(admin.getByRole('dialog').getByRole('img')).toHaveJSProperty('naturalWidth', 1);
+      await expect(admin.getByRole('dialog').getByRole('img')).toHaveJSProperty('naturalWidth', 80);
       await admin.getByRole('button', { name: 'Aprobar', exact: true }).click();
       await admin.getByRole('button', { name: 'Sí, aprobar', exact: true }).click();
       await expect(admin.getByRole('heading', { name: 'Aprobada', exact: true })).toBeVisible();
@@ -121,7 +121,7 @@ test('un segundo administrador no puede aprobar una solicitud que no generó', a
 test('reenviar otra foto mientras la primera está en revisión no crea otra solicitud ni reemplaza la foto', async ({ browser, page: admin, baseURL }) => {
   const nombre = 'Prueba reenvio';
   await conFotoPendiente({ browser, admin, baseURL }, nombre, async ({ persona, origen, enviarFoto }) => {
-    const otraFoto = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAFklEQVQImWPUbNjJwMDAxMDAwMDAAAAQMgFmusnMvgAAAABJRU5ErkJggg==', 'base64');
+    const otraFoto = fotoSintetica(81);
     const reenvio = await enviarFoto('reenvio.png', otraFoto);
     expect(reenvio.status()).toBe(200);
     expect(await reenvio.json()).toMatchObject({
@@ -142,7 +142,7 @@ test('reenviar otra foto mientras la primera está en revisión no crea otra sol
       solicitud.getByTitle('Visualizar foto', { exact: true }).click(),
     ]);
     expect(primeraFoto.status()).toBe(200);
-    expect(await primeraFoto.body()).toEqual(Buffer.from(imagen, 'base64'));
+    expect(await primeraFoto.body()).toEqual(imagen);
   });
 });
 
@@ -176,12 +176,22 @@ async function conFotoPendiente({ browser, admin, baseURL }, nombre, comprobar) 
       const config = JSON.parse(await persona.locator('script#page-config').textContent());
       const destino = new URL('registro-remoto/procesar-foto', config.BASE_URL);
       expect(destino.origin).toBe(origen.origin);
+      const headers = { [config.CSRF_HEADER]: config.CSRF_HASH, 'X-Requested-With': 'XMLHttpRequest' };
       const enviar = (nombreFoto, foto) => persona.request.post(destino.href, {
         maxRedirects: 0,
-        headers: { [config.CSRF_HEADER]: config.CSRF_HASH, 'X-Requested-With': 'XMLHttpRequest' },
+        headers,
         multipart: { token: config.TOKEN, foto: { name: nombreFoto, mimeType: 'image/png', buffer: foto } },
       });
-      const envio = await enviar('registro_remoto.png', Buffer.from(imagen, 'base64'));
+      if (nombre === 'Prueba reenvio') {
+        const enviarBase64 = (imagen) => persona.request.post(destino.href, {
+          maxRedirects: 0, headers, form: { token: config.TOKEN, imagen },
+        });
+        const invalida = await enviarBase64('!!!!');
+        expect(await invalida.json()).toMatchObject({ success: false, message: expect.stringContaining('Base64') });
+        const errorAWS = await enviarBase64(fotoSintetica(82).toString('base64'));
+        expect(await errorAWS.json()).toMatchObject({ success: false, razon: 'aws', intentosRestantes: 4 });
+      }
+      const envio = await enviar('registro_remoto.png', imagen);
       expect(envio.status()).toBe(200);
       expect(await envio.json()).toMatchObject({ success: true });
       await persona.goto(enlace);

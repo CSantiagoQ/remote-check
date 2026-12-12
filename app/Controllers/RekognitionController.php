@@ -6,6 +6,7 @@ use Aws\Exception\AwsException;
 use App\Models\ConfAcreditacionesModel;
 use App\Models\CtrlAcreditacionesModel;
 use App\Models\UsuarioModel;
+use App\Libraries\CargaImagen;
 use App\Libraries\ValidacionRostro;
 use App\Libraries\GeneradorPDF;
 use App\Libraries\RutasArchivos;
@@ -101,10 +102,14 @@ class RekognitionController extends BaseController
 
     /**
      * Método interno que orquesta la verificación.
-     * @param bool $esPresencial Si true, omite límite de intentos y registra al operario.
+     * @param bool $esPresencial Selecciona el flujo local y registra al operario.
      */
     private function _verificar(bool $esPresencial)
     {
+        if (!CargaImagen::solicitudTieneTamanoAdmitido($this->request)) {
+            return $this->response->setJSON(['success' => false, 'message' => CargaImagen::MENSAJE_TAMANO_SOLICITUD]);
+        }
+
         $file = $this->request->getFile('foto_test');
         $targetId = $this->request->getPost('user_id');
 
@@ -136,11 +141,11 @@ class RekognitionController extends BaseController
         $periodoActivo = $estado['periodo_activo'];
 
         // Validación de archivo
-        $validacion = $this->validarYObtenerImagen($file);
+        $validacion = CargaImagen::desdeArchivo($file);
         if (!$validacion['success']) {
             return $this->response->setJSON($validacion);
         }
-        $imageData = $validacion['imageData'];
+        $imageData = $validacion['imagen_bytes'];
 
         // Obtener imagen de referencia
         $imagenReferencia = $this->obtenerImagenReferencia($targetId);
@@ -217,14 +222,20 @@ class RekognitionController extends BaseController
         //
         // El valor '60' que se envia a detectarYValidar(), es el Brillo Minimo que se necesita para la Verificación presencial y remota.
         //
-        $validacionRostro = ValidacionRostro::detectarYValidar($this->rekognition, $imagenCapturada, 60, 'captura');
+        $rekognition = RekognitionFactory::crearCliente(sinReintentos: true);
+        $validacionRostro = ValidacionRostro::detectarYValidar($rekognition, $imagenCapturada, 60, 'captura');
         if (!$validacionRostro['success']) {
-            if ($validacionRostro['reason'] === 'aws') {
-                return ['success' => false, 'razon' => 'aws', 'message' => $validacionRostro['message']];
-            }
-            $motivo = $validacionRostro['reason'] === 'no_face' ? 'No hay rostros en la imagen' : $validacionRostro['message'];
+            $motivo = match ($validacionRostro['reason']) {
+                'aws' => RegistroIntentosAcreditacion::MOTIVO_FALLO_AWS,
+                'no_face' => 'No hay rostros en la imagen',
+                default => $validacionRostro['message'],
+            };
             $this->registrarIntentoFallido($targetId, $periodoActivo, $motivo, $operarioId);
-            return ['success' => false, 'message' => $validacionRostro['message']];
+            $respuesta = ['success' => false, 'message' => $validacionRostro['message']];
+            if ($validacionRostro['reason'] === 'aws') {
+                $respuesta['razon'] = 'aws';
+            }
+            return $respuesta;
         }
 
         $faceDetail = $validacionRostro['faceDetail'];
@@ -233,13 +244,14 @@ class RekognitionController extends BaseController
         // CompareFaces recibe la foto de referencia como SourceImage y la captura como TargetImage.
 
         try {
-            $compareResult = $this->rekognition->compareFaces([
+            $compareResult = $rekognition->compareFaces([
                 'SourceImage'      => ['Bytes' => $imagenReferencia],
                 'TargetImage'      => ['Bytes' => $imagenCapturada],
                 'SimilarityThreshold' => 90,
             ]);
         } catch (AwsException $e) {
             log_message('error', 'Error AWS compareFaces: ' . $e->getAwsErrorMessage());
+            $this->registrarIntentoFallido($targetId, $periodoActivo, RegistroIntentosAcreditacion::MOTIVO_FALLO_AWS, $operarioId);
             return ['success' => false, 'razon' => 'aws', 'message' => RekognitionFactory::MENSAJE_SERVICIO_NO_DISPONIBLE];
         }
 
@@ -355,47 +367,6 @@ class RekognitionController extends BaseController
     {
         $ruta = RutasArchivos::archivoLegible(RutasArchivos::rutaFotoPerfil($userId));
         return $ruta !== null ? (@file_get_contents($ruta) ?: null) : null;
-    }
-
-    /**
-     * Valida el archivo de imagen recibido y devuelve los bytes de la imagen.
-     */
-    private function validarYObtenerImagen($file): array
-    {
-        if (!$file || !$file->isValid()) {
-            return [
-                'success'   => false,
-                'message'   => 'Archivo de imagen no válido o no recibido.'
-            ];
-        }
-
-        $mime = $file->getMimeType();
-        if (!in_array($mime, ['image/jpeg', 'image/png', 'image/jpg'])) {
-            return [
-                'success' => false,
-                'message' => 'Formato de imagen no permitido. Use JPEG o PNG.'
-            ];
-        }
-
-        if ($file->getSize() > 5 * 1024 * 1024) {
-            return [
-                'success' => false,
-                'message' => 'La imagen excede el tamaño máximo permitido (5 MB).'
-            ];
-        }
-
-        $imageData = file_get_contents($file->getTempName());
-        if ($imageData === false) {
-            return [
-                'success' => false,
-                'message' => 'No se pudo leer el archivo de imagen.'
-            ];
-        }
-
-        return [
-            'success'   => true,
-            'imageData' => $imageData,
-        ];
     }
 
     private function registrarIntentoFallido($userId, $periodoActivo, $motivo, $operarioId = null)

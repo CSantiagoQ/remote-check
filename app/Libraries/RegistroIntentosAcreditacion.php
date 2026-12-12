@@ -9,6 +9,7 @@ use RuntimeException;
 
 class RegistroIntentosAcreditacion
 {
+    public const MOTIVO_FALLO_AWS = 'Error AWS/Rekognition al analizar la imagen.';
     /**
      * Registra un intento fallido en asistencias_history y su motivo asociado.
      *
@@ -27,7 +28,7 @@ class RegistroIntentosAcreditacion
         $db->transStart();
 
         $acreditacionModel = new CtrlAcreditacionesModel();
-        $contador = $acreditacionModel->siguienteContadorFallos($userId, $periodoNumero, $tipoFallo);
+        $contador = $acreditacionModel->siguienteContadorFallos($userId, $periodoNumero, $tipoFallo, $operarioId);
 
         $intentoId = $acreditacionModel->insert([
             'usuario_id' => $userId,

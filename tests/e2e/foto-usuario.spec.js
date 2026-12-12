@@ -1,7 +1,8 @@
 const { test, expect } = require('@playwright/test');
+const { readFileSync } = require('node:fs');
+const { fotoSintetica } = require('./support/fotos-sinteticas');
 
-// PNG sintético de 2 × 2, distinto de la referencia de 1 × 1 precargada para el cambio.
-const fotoNueva = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAFklEQVQImWPUbNjJwMDAxMDAwMDAAAAQMgFmusnMvgAAAABJRU5ErkJggg==', 'base64');
+const fotoNueva = fotoSintetica(81);
 
 test.skip(process.env.PLAYWRIGHT_FOTO_USUARIO !== '1', 'Ejecute php tests/e2e/support/run-login.php --foto-usuario.');
 
@@ -96,7 +97,7 @@ test('se bloquea el cambio de foto si la persona se verifica antes del guardado'
         headers: { 'X-CSRF-TOKEN': captura.csrfHash, 'X-Requested-With': 'XMLHttpRequest' },
         multipart: {
           user_id: String(captura.currentUserId),
-          foto_test: { name: 'verificacion.png', mimeType: 'image/png', buffer: fotoOriginal },
+          foto_test: { name: 'verificacion.png', mimeType: 'image/png', buffer: fotoSintetica() },
         },
       });
       expect(respuesta.status()).toBe(200);
@@ -120,6 +121,64 @@ test('se bloquea el cambio de foto si la persona se verifica antes del guardado'
   } finally {
     await titular.close();
   }
+});
+
+test('los fallos del registro especial presencial se guardan sin bloquear ni alterar la verificación 1:1', async ({ page, baseURL }) => {
+  const origen = new URL(baseURL);
+  expect(origen.hostname).toBe('127.0.0.1');
+  await page.context().route('**/*', (route) => new URL(route.request().url()).origin === origen.origin
+    ? route.continue() : route.abort());
+  await iniciarSesion(page, 'operador');
+  const persona = await buscarEnPersonal(page, 'Prueba foto-intentos');
+  await persona.getByTitle('Registrar imagen', { exact: true }).click();
+  const { csrfHash, currentUserId } = JSON.parse(await page.locator('script#page-config').textContent());
+  const estado = async (tipo) => {
+    const respuesta = await page.request.get(new URL(`rekognition/estado-verificacion/${currentUserId}?tipo=${tipo}`, origen).href);
+    expect(respuesta.status()).toBe(200);
+    return respuesta.json();
+  };
+  const subir = async (accion, data) => {
+    const respuesta = await enviarFoto(page, origen, accion, csrfHash, { user_id: currentUserId, ...data });
+    expect(respuesta.status()).toBe(200);
+    return respuesta.json();
+  };
+  const datos = (lado) => ({ imagen: `data:image/png;base64,${fotoSintetica(lado).toString('base64')}` });
+
+  await expect(estado('local')).resolves.toMatchObject({ intentosRestantes: 3 });
+  const comparacion = await page.request.post(new URL('rekognition/verificar-1a1-presencial', origen).href, {
+    headers: { 'X-CSRF-TOKEN': csrfHash, 'X-Requested-With': 'XMLHttpRequest' },
+    multipart: {
+      user_id: String(currentUserId),
+      foto_test: { name: 'captura.png', mimeType: 'image/png', buffer: fotoSintetica(83) },
+    },
+  });
+  expect(await comparacion.json()).toMatchObject({ success: false, razon: 'aws' });
+  await expect(estado('local')).resolves.toMatchObject({ intentosRestantes: 2 });
+
+  for (const accion of ['validar-calidad', 'procesar-imagen']) {
+    const rechazada = await subir(accion, { imagen: 'data:image/png;base64,!!!!' });
+    expect(rechazada).toMatchObject({ success: false, message: expect.stringContaining('Base64') });
+  }
+
+  for (let i = 0; i < 3; i++) {
+    expect(await subir('validar-calidad', datos(82))).toMatchObject({ success: false, razon: 'aws' });
+  }
+  const validada = await subir('validar-calidad', datos(84));
+  expect(validada).toMatchObject({ success: true, token_validacion: expect.any(String) });
+  expect(await subir('procesar-imagen', { ...datos(84), token_validacion: validada.token_validacion }))
+    .toMatchObject({ success: false, razon: 'aws' });
+  expect(await subir('procesar-imagen', { ...datos(84), token_validacion: validada.token_validacion }))
+    .toMatchObject({ success: false, message: expect.stringContaining('expiró o no corresponde') });
+  await expect(estado('local')).resolves.toMatchObject({ intentosRestantes: 2 });
+  await expect(estado('autoservicio')).resolves.toMatchObject({ intentosRestantes: 5 });
+
+  const fila = await buscarEnPersonal(page, 'Prueba foto-intentos');
+  await fila.getByTitle('Ver historial', { exact: true }).click();
+  await expect(page.getByRole('cell', { name: 'Fallido de Especial', exact: true })).toHaveCount(4);
+  await expect(page.getByRole('cell', { name: 'Fallo Interno', exact: true })).toHaveCount(1);
+
+  const trafico = readFileSync(process.env.PLAYWRIGHT_E2E_REKOGNITION_TRAFFIC, 'utf8').split(/\r?\n/);
+  expect(trafico.filter((operacion) => operacion === 'RekognitionService.IndexFaces.error')).toHaveLength(1);
 });
 
 async function iniciarSesion(pagina, cuenta) {

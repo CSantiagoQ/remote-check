@@ -6,6 +6,8 @@ use App\Models\TokenRegistroModel;
 use App\Models\UsuarioModel;
 use App\Models\ConfAcreditacionesModel;
 use App\Models\AprobacionesFotoModel;
+use App\Models\CtrlAcreditacionesModel;
+use App\Libraries\CargaImagen;
 use App\Libraries\ValidacionRostro;
 use App\Libraries\RutasArchivos;
 use App\Libraries\RekognitionFactory;
@@ -18,7 +20,7 @@ class RegistroRemotoController extends BaseController
 
     public function __construct()
     {
-        $this->rekognition = RekognitionFactory::crearCliente();
+        $this->rekognition = RekognitionFactory::crearCliente(sinReintentos: true);
     }
     /**
      * Muestra la bienvenida o el estado del registro remoto.
@@ -149,6 +151,10 @@ class RegistroRemotoController extends BaseController
      */
     public function procesarFoto(): ResponseInterface
     {
+        if (!CargaImagen::solicitudTieneTamanoAdmitido($this->request)) {
+            return $this->response->setJSON(['success' => false, 'message' => CargaImagen::MENSAJE_TAMANO_SOLICITUD]);
+        }
+
         // Validar token
         $token = $this->request->getPost('token');
         if (empty($token)) {
@@ -204,19 +210,15 @@ class RegistroRemotoController extends BaseController
             return $this->response->setJSON(['success' => false, 'message' => 'Ya existe una solicitud para este enlace']);
         }
 
-        // Recibir imagen (Base64 o archivo)
+        // Mantener ambos formatos de envío; una entrada Base64 inválida no cae al archivo alternativo.
         $imagenBase64 = $this->request->getPost('imagen');
-        if (empty($imagenBase64)) {
-            // intentar como archivo subido
-            $archivo = $this->request->getFile('foto');
-            if ($archivo && $archivo->isValid()) {
-                $imagenBase64 = base64_encode(file_get_contents($archivo->getTempName()));
-            } else {
-                return $this->response->setJSON(['success' => false, 'message' => 'No se recibió imagen']);
-            }
+        $carga = $imagenBase64 !== null && $imagenBase64 !== ''
+            ? CargaImagen::desdeBase64($imagenBase64)
+            : CargaImagen::desdeArchivo($this->request->getFile('foto'));
+        if (!$carga['success']) {
+            return $this->response->setJSON($carga);
         }
-
-        $imagenBytes = base64_decode($imagenBase64);
+        $imagenBytes = $carga['imagen_bytes'];
 
         // Validación de calidad facial
         try {
@@ -226,7 +228,7 @@ class RegistroRemotoController extends BaseController
             $validacionRostro = ValidacionRostro::detectarYValidar($this->rekognition, $imagenBytes, 80, 'registro remoto');
             if (!$validacionRostro['success']) {
                 $motivo = ($validacionRostro['reason'] ?? '') === 'aws'
-                    ? 'Error AWS/Rekognition al analizar la imagen.'
+                    ? RegistroIntentosAcreditacion::MOTIVO_FALLO_AWS
                     : (string) $validacionRostro['message'];
 
                 RegistroIntentosAcreditacion::registrarFallo(
@@ -282,11 +284,7 @@ class RegistroRemotoController extends BaseController
 
     private function contarIntentosFallidosEspeciales(int $userId, string $periodoActivo): int
     {
-        return \Config\Database::connect()->table('asistencias_history')
-            ->where('usuario_id', $userId)
-            ->where('periodo_numero', $periodoActivo)
-            ->where('exito', 'X')
-            ->countAllResults();
+        return (new CtrlAcreditacionesModel())->contarFallosEspeciales($userId, $periodoActivo);
     }
 
     private function tokenPerteneceAlPeriodoActivo(object $registroToken, ?string $periodoActivo): bool

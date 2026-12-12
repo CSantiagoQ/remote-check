@@ -120,7 +120,7 @@ try {
     }
     if ($fotoUsuario) {
         $insert->execute(['foto-registro@login.example.invalid', password_hash($fixturePassword, PASSWORD_ARGON2ID), 'Prueba foto-registro', 'USER']);
-        foreach (['foto-cambio', 'foto-verificada'] as $cuenta) {
+        foreach (['foto-cambio', 'foto-verificada', 'foto-intentos'] as $cuenta) {
             prepararPersonaConFoto($db, $insert, $fixturePassword, $runtime, $cuenta);
             $idCambio = $db->insert_id;
             $db->query("UPDATE users SET face_id = '33333333-3333-4333-8333-333333333333' WHERE user_id = $idCambio");
@@ -209,6 +209,7 @@ try {
     }
     if ($fotoUsuario) {
         $browserEnv['PLAYWRIGHT_FOTO_USUARIO'] = '1';
+        $browserEnv['PLAYWRIGHT_E2E_REKOGNITION_TRAFFIC'] = $rekognitionTraffic;
         $specs[] = 'tests/e2e/foto-usuario.spec.js';
     }
     if ($periodos) {

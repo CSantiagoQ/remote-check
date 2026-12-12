@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { fotoSintetica } = require('./support/fotos-sinteticas');
 
 test.skip(process.env.PLAYWRIGHT_LIVENESS !== '1', 'Ejecute php tests/e2e/support/run-login.php --liveness.');
 
@@ -78,7 +79,7 @@ test('el sexto intento se bloquea después de cinco comparaciones sin coincidenc
   await expect(page.locator('iframe[title="Verificación con prueba de vida"]')).toBeHidden();
 
   // En el simulador esta captura coincide. La prueba no depende solo del bloqueo de la pantalla.
-  const fotoValida = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
+  const fotoValida = fotoSintetica();
   const respuesta = await page.request.post(new URL('rekognition/verificar-1a1', origen).href, {
     maxRedirects: 0,
     headers: { 'X-CSRF-TOKEN': csrfHash, 'X-Requested-With': 'XMLHttpRequest' },

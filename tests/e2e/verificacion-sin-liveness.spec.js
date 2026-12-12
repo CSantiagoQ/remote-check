@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 
-const foto = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
+const { fotoSintetica } = require('./support/fotos-sinteticas');
 
 test.skip(process.env.PLAYWRIGHT_SIN_LIVENESS !== '1', 'Ejecute php tests/e2e/support/run-login.php --sin-liveness.');
 
@@ -20,7 +20,7 @@ test('la persona se verifica sin prueba de vida y consulta su comprobante', asyn
 
   // La prueba toma el contrato de envío de esta pantalla, sin ejecutar cámara ni encuadre.
   const { csrfHash, currentUserId } = JSON.parse(await page.locator('script#page-config').textContent());
-  const respuesta = await page.request.post(new URL('rekognition/verificar-1a1', origen).href, {
+  const enviar = (foto) => page.request.post(new URL('rekognition/verificar-1a1', origen).href, {
     maxRedirects: 0,
     headers: { 'X-CSRF-TOKEN': csrfHash, 'X-Requested-With': 'XMLHttpRequest' },
     multipart: {
@@ -28,6 +28,18 @@ test('la persona se verifica sin prueba de vida y consulta su comprobante', asyn
       foto_test: { name: 'sin_liveness.png', mimeType: 'image/png', buffer: foto },
     },
   });
+  const intentos = async () => {
+    const respuesta = await page.request.get(new URL(`rekognition/estado-verificacion/${currentUserId}`, origen).href);
+    return (await respuesta.json()).intentosRestantes;
+  };
+  const invalida = await enviar(Buffer.from('no es una imagen'));
+  expect(await invalida.json()).toMatchObject({ success: false, message: expect.stringContaining('Formato') });
+  await expect(intentos()).resolves.toBe(5);
+  const falloAWS = await enviar(fotoSintetica(82));
+  expect(await falloAWS.json()).toMatchObject({ success: false, razon: 'aws' });
+  await expect(intentos()).resolves.toBe(4);
+
+  const respuesta = await enviar(fotoSintetica());
   expect(respuesta.status()).toBe(200);
   expect(await respuesta.json()).toMatchObject({ success: true, resultado: 'MATCH_EXITOSO' });
 

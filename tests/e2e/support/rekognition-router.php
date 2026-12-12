@@ -77,6 +77,21 @@ foreach ($imagenes as $imagen) {
     return;
 }
 
+// Un error HTTP 500 repetible permite comprobar también que el SDK no lo reintenta.
+$ladoError = match ($operation) {
+    'RekognitionService.DetectFaces' => 82,
+    'RekognitionService.CompareFaces' => 83,
+    'RekognitionService.IndexFaces' => 84,
+    default => null,
+};
+$captura = $operation === 'RekognitionService.CompareFaces' ? 'TargetImage' : 'Image';
+if ($ladoError !== null && ladoCuadrado($input[$captura]['Bytes']) === $ladoError) {
+    registrarOperacion($operation . '.error');
+    http_response_code(500);
+    echo '{"__type":"InternalServerError","message":"Error de servicio simulado"}';
+    return;
+}
+
 $response = match ($operation) {
     'RekognitionService.DetectFaces' => ['FaceDetails' => [[
         'Quality' => ['Brightness' => 95.0, 'Sharpness' => 95.0],
@@ -148,17 +163,20 @@ function resultadosLiveness(string $sesion): ?array
         'SessionId' => $sesion,
         'Status' => 'SUCCEEDED',
         'Confidence' => $sesion === SESIONES_LIVENESS['confianza-baja'] ? 79.0 : 99.0,
-        'ReferenceImage' => ['Bytes' => imagenLiveness($sesion === SESIONES_LIVENESS['sin-coincidencia'] ? 31 : 32)],
+        'ReferenceImage' => ['Bytes' => imagenLiveness($sesion === SESIONES_LIVENESS['sin-coincidencia'] ? 91 : 92)],
     ];
 }
 
 function compararFotos(string $captura): array
 {
-    // El lado de 31 px identifica la captura sintética sin coincidencia tras convertirla a PNG.
-    // Otras pruebas pueden comparar fotos simultáneamente sin compartir este resultado.
+    // El lado de 91 px identifica la captura sintética sin coincidencia tras convertirla a PNG.
+    return ['FaceMatches' => ladoCuadrado($captura) === 91 ? [] : [['Similarity' => 98.0]]];
+}
+
+function ladoCuadrado(string $captura): ?int
+{
     $dimensiones = @getimagesizefromstring(base64_decode($captura, true));
-    $sinCoincidencia = ($dimensiones[0] ?? null) === 31 && ($dimensiones[1] ?? null) === 31;
-    return ['FaceMatches' => $sinCoincidencia ? [] : [['Similarity' => 98.0]]];
+    return $dimensiones !== false && $dimensiones[0] === $dimensiones[1] ? $dimensiones[0] : null;
 }
 
 function imagenLiveness(int $lado): string
