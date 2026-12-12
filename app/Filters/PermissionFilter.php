@@ -16,7 +16,11 @@ class PermissionFilter implements FilterInterface
             return null;
         }
 
-        if (!session()->get('logged_in')) {
+        $teniaSesion = (bool) session()->get('logged_in');
+        $role = (string) session()->get('rol');
+        $permitido = $teniaSesion && config(Permissions::class)->roleHasAnyPermission($role, $permissions);
+
+        if (!$teniaSesion || !service('authenticatedSession')->validar($request, $permitido)) {
             if ($this->expectsJson($request)) {
                 return service('response')
                     ->setStatusCode(401)
@@ -26,12 +30,11 @@ class PermissionFilter implements FilterInterface
                     ]);
             }
 
-            return redirect()->to('/login')->with('error', 'Inicie Sesión');
+            $login = redirect()->to('/login');
+            return $teniaSesion ? $login : $login->with('error', 'Inicie Sesión');
         }
 
-        $role = (string) session()->get('rol');
-        $permissionConfig = config(Permissions::class);
-        if ($permissionConfig->roleHasAnyPermission($role, $permissions)) {
+        if ($permitido) {
             return null;
         }
 

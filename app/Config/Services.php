@@ -2,6 +2,8 @@
 
 namespace Config;
 
+use App\Libraries\AuthenticatedSession;
+use App\Models\AuthSessionModel;
 use CodeIgniter\Config\BaseService;
 
 /**
@@ -19,6 +21,15 @@ use CodeIgniter\Config\BaseService;
  */
 class Services extends BaseService
 {
+    public static function authenticatedSession(bool $getShared = true): AuthenticatedSession
+    {
+        if ($getShared) {
+            return static::getSharedInstance('authenticatedSession');
+        }
+
+        return new AuthenticatedSession(model(AuthSessionModel::class), config(SessionPolicy::class), static fn (): int => time());
+    }
+
     /*
      * public static function example($getShared = true)
      * {

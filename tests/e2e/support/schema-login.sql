@@ -27,6 +27,15 @@ CREATE TABLE `users` (
   KEY `benapellidonom` (`full_name_by_lastnames`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+CREATE TABLE `auth_sessions` (
+  `token_hash` char(64) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `expires_at` bigint unsigned NOT NULL,
+  PRIMARY KEY (`token_hash`),
+  KEY (`user_id`, `expires_at`),
+  FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 CREATE TABLE `cfg_asistencias` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `max_intentos_remotos` tinyint(3) unsigned NOT NULL DEFAULT 5,

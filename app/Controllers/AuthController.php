@@ -41,7 +41,7 @@ class AuthController extends Controller
             return $this->loginError('Credenciales inválidas', 'invalid_credentials');
         }
 
-        $this->session->regenerate(true);
+        service('authenticatedSession')->iniciar((int) $usuario->user_id, $usuario->role);
 
         $nombre = $usuario->user_names ?? null;
 
@@ -88,7 +88,13 @@ class AuthController extends Controller
     */
     public function logout()
     {
-        $this->session->destroy();
+        service('authenticatedSession')->cerrar();
+        return redirect()->to('/login');
+    }
+
+    public function logoutAll()
+    {
+        service('authenticatedSession')->cerrar(true);
         return redirect()->to('/login');
     }
 }

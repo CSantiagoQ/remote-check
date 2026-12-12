@@ -65,7 +65,7 @@
 
     let loading = false;
 
-    async function checkStatus() {
+    async function checkStatus({ passive = true } = {}) {
         if (loading) return;
         loading = true;
         linkGroup.hidden = true;
@@ -76,7 +76,9 @@
         const timeout = window.setTimeout(() => controller.abort(), 10000);
         try {
             const response = await fetch(statusUrl, {
-                headers: { Accept: 'application/json' },
+                headers: passive
+                    ? { Accept: 'application/json', 'X-Session-Activity': 'passive' }
+                    : { Accept: 'application/json' },
                 cache: 'no-store',
                 signal: controller.signal,
             });
@@ -96,7 +98,7 @@
         }
     }
 
-    retry.addEventListener('click', checkStatus);
+    retry.addEventListener('click', () => void checkStatus({ passive: false }));
     window.addEventListener('pageshow', (event) => {
         if (event.persisted) void checkStatus();
     });

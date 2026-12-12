@@ -10,7 +10,8 @@ class AuthFilter implements FilterInterface
 {
     public function before(RequestInterface $request, $arguments = null)
     {
-        if (session()->get('logged_in')) {
+        $teniaSesion = (bool) session()->get('logged_in');
+        if ($teniaSesion && service('authenticatedSession')->validar($request)) {
             return null;
         }
 
@@ -23,7 +24,8 @@ class AuthFilter implements FilterInterface
                 ]);
         }
 
-        return redirect()->to('/login')->with('error', 'Inicie Sesión');
+        $login = redirect()->to('/login');
+        return $teniaSesion ? $login : $login->with('error', 'Inicie Sesión');
     }
 
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)

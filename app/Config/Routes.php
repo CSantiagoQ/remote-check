@@ -63,6 +63,7 @@ $routes->group('login', function ($routes) {
 
 // Ruta de Logout
 $routes->post('/logout', 'AuthController::logout', ['filter' => 'auth']);
+$routes->post('/logout-all', 'AuthController::logoutAll', ['filter' => 'auth']);
 
 //
 // Actualización de datos del personal

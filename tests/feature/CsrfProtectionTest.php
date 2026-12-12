@@ -76,13 +76,21 @@ final class CsrfProtectionTest extends CIUnitTestCase
         $response->assertJSONFragment(['code' => 'csrf_invalid']);
     }
 
+    public function testGlobalLogoutAlsoRequiresCsrfToken(): void
+    {
+        $response = $this->withSession(['logged_in' => true])->post('logout-all');
+
+        $response->assertStatus(403);
+        $response->assertJSONFragment(['code' => 'csrf_invalid']);
+    }
+
     public function testLogoutAndMaintenanceRoutesArePostOnly(): void
     {
         $routes = service('routes')->loadRoutes();
         $get = $routes->getRoutes('GET');
         $post = $routes->getRoutes('POST');
 
-        foreach (['logout', 'rekognition/setup', 'rekognition/indexar'] as $path) {
+        foreach (['logout', 'logout-all', 'rekognition/setup', 'rekognition/indexar'] as $path) {
             $this->assertArrayNotHasKey($path, $get);
             $this->assertArrayHasKey($path, $post);
         }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Libraries\AuthenticatedSession;
 use App\Libraries\GeneradorPDF;
 use App\Libraries\RutasArchivos;
 use App\Models\AprobacionesFotoModel;
@@ -9,6 +10,7 @@ use CodeIgniter\Config\Factories;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\FeatureTestTrait;
 use CodeIgniter\Test\TestResponse;
+use Config\Services;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 final class ArchivosPrivadosTest extends CIUnitTestCase
@@ -228,6 +230,10 @@ final class ArchivosPrivadosTest extends CIUnitTestCase
 
     private function autenticado(string $rol, int $id): self
     {
+        $sesion = $this->createStub(AuthenticatedSession::class);
+        $sesion->method('validar')->willReturn(true);
+        Services::injectMock('authenticatedSession', $sesion);
+
         return $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
             ->withSession(['logged_in' => true, 'rol' => $rol, 'id_usuario' => $id]);
     }
