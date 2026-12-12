@@ -1,4 +1,3 @@
-/* Contenedor del detector de vivacidad. */
 .liveness-wrapper {
     position: relative;
     width: 100%;
@@ -24,7 +23,6 @@
     display: none;
 }
 
-/* Temporizador. */
 .liveness-timer {
     position: absolute;
     top: 12px;

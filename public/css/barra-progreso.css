@@ -1,6 +1,4 @@
-/* ========== BARRA DE PROGRESO UNIFICADA ========== */
 
-/* Contenedor externo: posicionamiento absoluto sobre la parte inferior del video */
 .barra-contenedor {
   position: absolute;
   bottom: 0;
@@ -11,13 +9,11 @@
   z-index: 10;
 }
 
-/* Fondo de la barra (color base) */
 .barra-fondo {
   position: relative;
   height: 38px;
 }
 
-/* Relleno que crece con el progreso */
 .barra-relleno {
   height: 100%;
   width: 0%;
@@ -28,7 +24,6 @@
   border-radius: inherit;
 }
 
-/* Nombre de la persona sobre la barra de progreso. */
 .barra-etiqueta {
   position: absolute;
   left: 50%;

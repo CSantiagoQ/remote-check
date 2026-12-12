@@ -2,9 +2,16 @@
   "name": "remote-check",
   "private": true,
   "scripts": {
+    "lint:comments": "node tools/comment-lint.mjs",
+    "test:comment-lint": "node --test tools/comment-lint.test.mjs",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.1"
+    "@csstools/css-tokenizer": "4.0.3",
+    "@playwright/test": "1.65.1",
+    "acorn": "8.19.2",
+    "parse5": "8.1.1",
+    "saxes": "6.0.0",
+    "yaml": "2.9.1"
   }
 }

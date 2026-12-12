@@ -1,4 +1,3 @@
-/* ===== CONTENEDOR Y WRAPPER DE CÁMARA ===== */
 #contenedorCamara {
   width: 100%;
   max-width: 320px;
@@ -16,7 +15,6 @@
   background: black;
 }
 
-/* ===== VIDEO Y OVERLAY ===== */
 #video,
 #overlay {
   position: absolute;
@@ -30,7 +28,6 @@
   transform: scaleX(-1);
 }
 
-/* ===== MÁSCARA OVALO ===== */
 .mascaraOvalo {
   position: absolute;
   top: 0;
@@ -83,7 +80,6 @@
   mask: var(--trazo-ovalo) center / 100% 100% no-repeat;
 }
 
-/* ===== ESTADO (TEXTO SUPERIOR) ===== */
 #estado {
   color: var(--blanco);
   font-weight: bold;
@@ -99,7 +95,6 @@
   opacity: 0;
 }
 
-/* ===== BOTÓN DE INICIO ===== */
 #uiInicio {
   position: absolute;
   inset: 0;
@@ -114,12 +109,10 @@
   display: none;
 }
 
-/* ===== BARRA DE PROGRESO ===== */
 #barraCargaContainer {
   z-index: 10;
 }
 
-/* Indicaciones de captura remota y aviso de límite de intentos. */
 .verificacion-dialogo-indicaciones,
 .verificacion-dialogo-limite {
   font-size: 1.25rem;
@@ -148,7 +141,6 @@
   margin-bottom: 8px;
 }
 
-/* ===== TOAST DE INTENTOS EN MÓVILES ===== */
 @media (max-width: 768px) {
   .toast-intentos {
     padding: 0 !important;
