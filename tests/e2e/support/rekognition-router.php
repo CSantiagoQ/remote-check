@@ -195,5 +195,8 @@ function imagenLiveness(int $lado): string
 
 function imagenValida(mixed $bytes): bool
 {
-    return is_string($bytes) && $bytes !== '' && base64_decode($bytes, true) !== false;
+    $imagen = is_string($bytes) && $bytes !== '' ? base64_decode($bytes, true) : false;
+    // Los PNG de prueba con eXIf deben llegar recodificados al transporte (también al indexar).
+    return $imagen !== false
+        && !str_contains($imagen, "\x00\x00\x00\x1AeXIfII\x2A\x00");
 }

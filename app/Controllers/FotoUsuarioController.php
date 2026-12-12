@@ -246,6 +246,7 @@ class FotoUsuarioController extends BaseController
             'face_id_existente' => $faceIdExistente,
             'tipo' => $tipo,
             'imagen_bytes' => $carga['imagen_bytes'],
+            'imagen_hash_original' => $carga['imagen_hash_original'],
             'token_validacion' => is_string($json->token_validacion ?? null) ? $json->token_validacion : '',
         ];
     }
@@ -322,7 +323,7 @@ class FotoUsuarioController extends BaseController
         $validaciones[$token] = [
             'usuario_id' => $contexto['usuario_id'],
             'periodo_activo' => $contexto['periodo_activo'],
-            'imagen_hash' => hash('sha256', $contexto['imagen_bytes']),
+            'imagen_hash' => $contexto['imagen_hash_original'],
             'expira_en' => $ahora + self::VIGENCIA_VALIDACION_SEGUNDOS,
         ];
         $sesion->set(self::SESSION_VALIDACIONES_CALIDAD, $validaciones);
@@ -360,7 +361,7 @@ class FotoUsuarioController extends BaseController
 
         $hashEsperado = (string) ($comprobante['imagen_hash'] ?? '');
         return $hashEsperado !== ''
-            && hash_equals($hashEsperado, hash('sha256', $contexto['imagen_bytes']));
+            && hash_equals($hashEsperado, $contexto['imagen_hash_original']);
     }
 
     private function responderJson(array $datos)

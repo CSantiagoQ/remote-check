@@ -7,4 +7,38 @@ const fotos = {
   84: 'iVBORw0KGgoAAAANSUhEUgAAAFQAAABUCAIAAACTCYeWAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAK0lEQVR42u3BMQEAAADCoPVPbQo/oAAAAAAAAAAAAAAAAAAAAAAAAAAA4GtTBAABKrmpSAAAAABJRU5ErkJggg==',
 };
 
-module.exports.fotoSintetica = (lado = 80) => Buffer.from(fotos[lado], 'base64');
+function fotoSintetica(lado = 80) {
+  return Buffer.from(fotos[lado], 'base64');
+}
+
+function fotoSinteticaConExif(lado = 80, variante = 0) {
+  // Bloques PNG eXIf con CRC válido: cambian los metadatos, no los píxeles.
+  const bloque = Buffer.from([
+    '0000001a6548496649492a00080000000100120103000100000001000000000000003b459535',
+    '0000001a6548496649492a0008000000010012010300010000000200000000000000b5ca92d6',
+  ][variante], 'hex');
+  const png = fotoSintetica(lado);
+  return Buffer.concat([png.subarray(0, 33), bloque, png.subarray(33)]);
+}
+
+function fotoJpegConExifDanado() {
+  // JPEG sintético negro de 80 × 80. El IFD de orientación apunta fuera del APP1.
+  const jpeg = Buffer.from(
+    '/9j/4AAQSkZJRgABAQEAYABgAAD//gA7Q1JFQVRPUjogZ2QtanBlZyB2MS4wICh1c2luZyBJSkcgSlBFRyB2ODApLCBxdWFs' +
+    'aXR5ID0gODUK/9sAQwAFAwQEBAMFBAQEBQUFBgcMCAcHBwcPCwsJDBEPEhIRDxERExYcFxMUGhURERghGBodHR8fHxMXIiQi' +
+    'HiQcHh8e/9sAQwEFBQUHBgcOCAgOHhQRFB4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4e' +
+    'Hh4e/8AAEQgAUABQAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQE' +
+    'AAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RV' +
+    'VldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY' +
+    '2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQE' +
+    'AAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNU' +
+    'VVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW' +
+    '19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/aAAwDAQACEQMRAD8A+MqKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooo' +
+    'oAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/9k=',
+    'base64',
+  );
+  const exif = Buffer.from('ffe1001045786966000049492a00ffffff7f', 'hex');
+  return Buffer.concat([jpeg.subarray(0, 2), exif, jpeg.subarray(2)]);
+}
+
+module.exports = { fotoSintetica, fotoSinteticaConExif, fotoJpegConExifDanado };

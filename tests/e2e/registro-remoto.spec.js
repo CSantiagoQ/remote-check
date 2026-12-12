@@ -1,7 +1,8 @@
 const { test, expect } = require('@playwright/test');
 
-const { fotoSintetica } = require('./support/fotos-sinteticas');
-const imagen = fotoSintetica();
+const { fotoSintetica, fotoSinteticaConExif, fotoJpegConExifDanado } = require('./support/fotos-sinteticas');
+const imagen = fotoSinteticaConExif();
+const jpegOriginal = fotoJpegConExifDanado();
 
 test.skip(process.env.PLAYWRIGHT_REGISTRO_REMOTO !== '1', 'Ejecute php tests/e2e/support/run-login.php --registro-remoto.');
 
@@ -13,7 +14,13 @@ test('el administrador aprueba la foto enviada por enlace y la persona consulta 
       await admin.getByRole('navigation').getByRole('link', { name: 'Aprobaciones' }).click();
       const solicitud = admin.getByRole('row').filter({ hasText: 'Prueba USER' });
       await expect(solicitud.getByRole('cell', { name: 'pendiente', exact: true })).toBeVisible();
-      await solicitud.getByTitle('Visualizar foto', { exact: true }).click();
+      const fotos = new URL('admin/aprobaciones/ver-foto/', origen);
+      const [fotoPendiente] = await Promise.all([
+        admin.waitForResponse((respuesta) => respuesta.url().startsWith(fotos.href)),
+        solicitud.getByTitle('Visualizar foto', { exact: true }).click(),
+      ]);
+      expect(fotoPendiente.status()).toBe(200);
+      expect((await fotoPendiente.body()).includes('eXIf')).toBe(false);
       await expect(admin.getByRole('dialog').getByRole('img')).toHaveJSProperty('naturalWidth', 80);
       await admin.getByRole('button', { name: 'Aprobar', exact: true }).click();
       await admin.getByRole('button', { name: 'Sí, aprobar', exact: true }).click();
@@ -118,7 +125,7 @@ test('un segundo administrador no puede aprobar una solicitud que no generó', a
   });
 });
 
-test('reenviar otra foto mientras la primera está en revisión no crea otra solicitud ni reemplaza la foto', async ({ browser, page: admin, baseURL }) => {
+test('si no se puede limpiar la foto se guarda el original y otro envío no lo reemplaza', async ({ browser, page: admin, baseURL }) => {
   const nombre = 'Prueba reenvio';
   await conFotoPendiente({ browser, admin, baseURL }, nombre, async ({ persona, origen, enviarFoto }) => {
     const otraFoto = fotoSintetica(81);
@@ -142,7 +149,7 @@ test('reenviar otra foto mientras la primera está en revisión no crea otra sol
       solicitud.getByTitle('Visualizar foto', { exact: true }).click(),
     ]);
     expect(primeraFoto.status()).toBe(200);
-    expect(await primeraFoto.body()).toEqual(imagen);
+    expect(await primeraFoto.body()).toEqual(jpegOriginal);
   });
 });
 
@@ -177,10 +184,10 @@ async function conFotoPendiente({ browser, admin, baseURL }, nombre, comprobar) 
       const destino = new URL('registro-remoto/procesar-foto', config.BASE_URL);
       expect(destino.origin).toBe(origen.origin);
       const headers = { [config.CSRF_HEADER]: config.CSRF_HASH, 'X-Requested-With': 'XMLHttpRequest' };
-      const enviar = (nombreFoto, foto) => persona.request.post(destino.href, {
+      const enviar = (nombreFoto, foto, mimeType = 'image/png') => persona.request.post(destino.href, {
         maxRedirects: 0,
         headers,
-        multipart: { token: config.TOKEN, foto: { name: nombreFoto, mimeType: 'image/png', buffer: foto } },
+        multipart: { token: config.TOKEN, foto: { name: nombreFoto, mimeType, buffer: foto } },
       });
       if (nombre === 'Prueba reenvio') {
         const enviarBase64 = (imagen) => persona.request.post(destino.href, {
@@ -191,7 +198,9 @@ async function conFotoPendiente({ browser, admin, baseURL }, nombre, comprobar) 
         const errorAWS = await enviarBase64(fotoSintetica(82).toString('base64'));
         expect(await errorAWS.json()).toMatchObject({ success: false, razon: 'aws', intentosRestantes: 4 });
       }
-      const envio = await enviar('registro_remoto.png', imagen);
+      const envio = nombre === 'Prueba reenvio'
+        ? await enviar('registro_remoto.jpg', jpegOriginal, 'image/jpeg')
+        : await enviar('registro_remoto.png', imagen);
       expect(envio.status()).toBe(200);
       expect(await envio.json()).toMatchObject({ success: true });
       await persona.goto(enlace);

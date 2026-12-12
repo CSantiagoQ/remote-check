@@ -14,13 +14,73 @@ use PHPUnit\Framework\TestCase;
 
 final class CargaImagenTest extends TestCase
 {
-    public function testAceptaPngCanonicoYJpegSinModificarLosBytes(): void
+    public function testRecodificaPngSinExifNiPerderTransparencia(): void
     {
-        $png = self::imagen(80, 320);
-        $jpeg = self::imagen(320, 80, true);
-        self::assertSame($png, CargaImagen::desdeBase64('data:image/png;base64,' . base64_encode($png), true)['imagen_bytes']);
-        self::assertSame($jpeg, CargaImagen::desdeBase64(base64_encode($jpeg))['imagen_bytes']);
-        self::assertFalse(CargaImagen::desdeBase64('data:image/png;base64,' . base64_encode($jpeg), true)['success']);
+        $imagen = imagecreatetruecolor(80, 320);
+        imagealphablending($imagen, false);
+        imagesavealpha($imagen, true);
+        imagefill($imagen, 0, 0, imagecolorallocatealpha($imagen, 25, 50, 75, 65));
+        $png = self::codificar($imagen);
+        $tiff = self::tiff(1);
+        $exif = 'eXIf' . $tiff;
+        $conExif = substr($png, 0, 33) . pack('N', strlen($tiff)) . $exif . hash('crc32b', $exif, true) . substr($png, 33);
+
+        $resultado = CargaImagen::desdeBase64('data:image/png;base64,' . base64_encode($conExif), true);
+        self::assertTrue($resultado['success']);
+        self::assertSame(hash('sha256', $conExif), $resultado['imagen_hash_original']);
+        self::assertStringNotContainsString('eXIf', $resultado['imagen_bytes']);
+        self::assertSame([80, 320, IMAGETYPE_PNG], array_slice(getimagesizefromstring($resultado['imagen_bytes']), 0, 3));
+        $recodificada = imagecreatefromstring($resultado['imagen_bytes']);
+        self::assertInstanceOf(GdImage::class, $recodificada);
+        self::assertSame(imagecolorat($imagen, 40, 160), imagecolorat($recodificada, 40, 160));
+    }
+
+    #[DataProvider('orientacionesJpeg')]
+    public function testEliminaExifJpegYConservaLaOrientacionVisual(int $orientacion, array $coloresEsperados): void
+    {
+        $imagen = imagecreatetruecolor(160, 80);
+        imagefilledrectangle($imagen, 0, 0, 79, 39, 0xFF0000);
+        imagefilledrectangle($imagen, 80, 0, 159, 39, 0x00FF00);
+        imagefilledrectangle($imagen, 0, 40, 79, 79, 0x0000FF);
+        $jpeg = self::codificar($imagen, true);
+        $conExif = self::agregarExifJpeg($jpeg, self::tiff($orientacion, $orientacion % 2 === 0));
+
+        $resultado = CargaImagen::desdeBase64(base64_encode($conExif));
+        self::assertTrue($resultado['success']);
+        self::assertSame(hash('sha256', $conExif), $resultado['imagen_hash_original']);
+        self::assertStringNotContainsString("Exif\0\0", $resultado['imagen_bytes']);
+        $dimensiones = $orientacion >= 5 ? [80, 160] : [160, 80];
+        self::assertSame([...$dimensiones, IMAGETYPE_JPEG], array_slice(getimagesizefromstring($resultado['imagen_bytes']), 0, 3));
+        $recodificada = imagecreatefromstring($resultado['imagen_bytes']);
+        self::assertInstanceOf(GdImage::class, $recodificada);
+        [$x, $y] = array_map(static fn (int $lado): int => intdiv($lado, 4), $dimensiones);
+        $colores = [];
+        foreach ([[$x, $y], [3 * $x, $y], [$x, 3 * $y], [3 * $x, 3 * $y]] as [$posX, $posY]) {
+            // Ignorar pequeñas variaciones de color de JPEG al comprobar cada cuadrante.
+            $colores[] = imagecolorat($recodificada, $posX, $posY) & 0x808080;
+        }
+        self::assertSame($coloresEsperados, $colores);
+        self::assertFalse(CargaImagen::desdeBase64('data:image/png;base64,' . base64_encode($conExif), true)['success']);
+    }
+
+    public static function orientacionesJpeg(): array
+    {
+        [$r, $v, $a, $n] = [0x800000, 0x008000, 0x000080, 0];
+        return [
+            [1, [$r, $v, $a, $n]], [2, [$v, $r, $n, $a]], [3, [$n, $a, $v, $r]], [4, [$a, $n, $r, $v]],
+            [5, [$r, $a, $v, $n]], [6, [$a, $r, $n, $v]], [7, [$n, $v, $a, $r]], [8, [$v, $n, $r, $a]],
+        ];
+    }
+
+    public function testConservaElOriginalSiElExifNoSePuedeInterpretar(): void
+    {
+        $jpeg = self::imagen(80, 80, true);
+        // El directorio de orientación apunta fuera del segmento, pero los píxeles son válidos.
+        $original = self::agregarExifJpeg($jpeg, "II\x2A\x00\xFF\xFF\xFF\x7F");
+        $resultado = CargaImagen::desdeBase64(base64_encode($original));
+        self::assertTrue($resultado['success']);
+        self::assertSame($original, $resultado['imagen_bytes']);
+        self::assertSame(hash('sha256', $original), $resultado['imagen_hash_original']);
     }
 
     public function testRechazaBase64NoCanonicoYContenidoInvalido(): void
@@ -90,10 +150,27 @@ final class CargaImagenTest extends TestCase
 
     private static function imagen(int $ancho, int $alto, bool $jpeg = false): string
     {
-        $imagen = imagecreatetruecolor($ancho, $alto);
+        return self::codificar(imagecreatetruecolor($ancho, $alto), $jpeg);
+    }
+
+    private static function codificar(GdImage $imagen, bool $jpeg = false): string
+    {
         ob_start();
         $jpeg ? imagejpeg($imagen) : imagepng($imagen);
         return ob_get_clean();
+    }
+
+    private static function tiff(int $orientacion, bool $bigEndian = false): string
+    {
+        return $bigEndian
+            ? 'MM' . pack('nNnnnNnnN', 42, 8, 1, 0x0112, 3, 1, $orientacion, 0, 0)
+            : 'II' . pack('vVvvvVvvV', 42, 8, 1, 0x0112, 3, 1, $orientacion, 0, 0);
+    }
+
+    private static function agregarExifJpeg(string $jpeg, string $tiff): string
+    {
+        $exif = "Exif\0\0" . $tiff;
+        return substr($jpeg, 0, 2) . "\xFF\xE1" . pack('n', strlen($exif) + 2) . $exif . substr($jpeg, 2);
     }
 
     private static function solicitud(string $cuerpo): IncomingRequest

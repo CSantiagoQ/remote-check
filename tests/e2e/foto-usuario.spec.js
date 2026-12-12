@@ -1,8 +1,8 @@
 const { test, expect } = require('@playwright/test');
 const { readFileSync } = require('node:fs');
-const { fotoSintetica } = require('./support/fotos-sinteticas');
+const { fotoSintetica, fotoSinteticaConExif } = require('./support/fotos-sinteticas');
 
-const fotoNueva = fotoSintetica(81);
+const fotoNueva = fotoSinteticaConExif(81);
 
 test.skip(process.env.PLAYWRIGHT_FOTO_USUARIO !== '1', 'Ejecute php tests/e2e/support/run-login.php --foto-usuario.');
 
@@ -29,16 +29,32 @@ test('el operador registra y cambia fotos de referencia y los dos resultados que
       if (tipo === 'C') {
         const anterior = await page.request.get(referencia.href, { maxRedirects: 0 });
         expect(anterior.status()).toBe(200);
-        expect(await anterior.body()).not.toEqual(fotoNueva);
+        const fotoAnterior = await anterior.body();
+        expect(fotoAnterior.readUInt32BE(16)).not.toBe(81);
       }
       await page.getByRole('button', { name: 'Confirmar y continuar', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Capturar foto', exact: true })).toBeVisible();
 
       const datos = { user_id: currentUserId, imagen: `data:image/png;base64,${fotoNueva.toString('base64')}` };
-      const validacion = await enviarFoto(page, origen, 'validar-calidad', csrfHash, datos);
-      expect(validacion.status()).toBe(200);
-      const validada = await validacion.json();
-      expect(validada).toMatchObject({ success: true, token_validacion: expect.any(String) });
+      const prevalidar = async (csrf) => {
+        const respuesta = await enviarFoto(page, origen, 'validar-calidad', csrf, datos);
+        expect(respuesta.status()).toBe(200);
+        const validada = await respuesta.json();
+        expect(validada).toMatchObject({ success: true, token_validacion: expect.any(String) });
+        return validada;
+      };
+      const primeraValidacion = await prevalidar(csrfHash);
+      const fotoAlterna = fotoSinteticaConExif(81, 1);
+      const rechazada = await enviarFoto(page, origen, 'procesar-imagen', primeraValidacion.csrf_token, {
+        ...datos,
+        imagen: `data:image/png;base64,${fotoAlterna.toString('base64')}`,
+        token_validacion: primeraValidacion.token_validacion,
+      });
+      expect(rechazada.status()).toBe(200);
+      const rechazo = await rechazada.json();
+      expect(rechazo).toMatchObject({ success: false, message: expect.stringContaining('no corresponde') });
+
+      const validada = await prevalidar(rechazo.csrf_token);
       const guardado = await enviarFoto(page, origen, 'procesar-imagen', validada.csrf_token, {
         ...datos, token_validacion: validada.token_validacion,
       });
@@ -48,7 +64,10 @@ test('el operador registra y cambia fotos de referencia y los dos resultados que
       const actual = await page.request.get(referencia.href, { maxRedirects: 0 });
       expect(actual.status()).toBe(200);
       expect(actual.headers()['content-type']).toContain('image/png');
-      expect(await actual.body()).toEqual(fotoNueva);
+      const fotoGuardada = await actual.body();
+      expect(fotoGuardada.includes('eXIf')).toBe(false);
+      expect(fotoGuardada.readUInt32BE(16)).toBe(81);
+      expect(fotoGuardada.readUInt32BE(20)).toBe(81);
       const filaPersonal = await buscarEnPersonal(page, nombre);
       await filaPersonal.getByTitle('Ver historial', { exact: true }).click();
       const fila = page.getByRole('row').filter({ has: page.getByRole('cell', { name: resultado, exact: true }) });
@@ -76,7 +95,7 @@ test('se bloquea el cambio de foto si la persona se verifica antes del guardado'
     const antes = await operador.request.get(referencia.href, { maxRedirects: 0 });
     expect(antes.status()).toBe(200);
     const fotoOriginal = await antes.body();
-    expect(fotoOriginal).not.toEqual(fotoNueva);
+    expect(fotoOriginal.readUInt32BE(16)).not.toBe(81);
 
     const datos = { user_id: currentUserId, imagen: `data:image/png;base64,${fotoNueva.toString('base64')}` };
     const validada = await test.step('El operador valida la foto nueva antes de que la persona se verifique', async () => {
