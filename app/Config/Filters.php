@@ -4,6 +4,7 @@ namespace Config;
 
 use CodeIgniter\Config\Filters as BaseFilters;
 use App\Filters\AuthFilter;
+use App\Filters\CspEnforcementFilter;
 use App\Filters\CsrfFilter;
 use App\Filters\DebugToolbarFilter;
 use App\Filters\PermissionFilter;
@@ -34,6 +35,7 @@ class Filters extends BaseFilters
         'invalidchars'  => InvalidChars::class,
         'secureheaders' => SecureHeaders::class,
         'permissionspolicy' => PermissionsPolicyFilter::class,
+        'cspenforcement' => CspEnforcementFilter::class,
         'cors'          => Cors::class,
         'forcehttps'    => ForceHTTPS::class,
         'pagecache'     => PageCache::class,
@@ -67,6 +69,7 @@ class Filters extends BaseFilters
             // También en redirecciones y rechazos previos al controlador.
             'secureheaders',
             'permissionspolicy',
+            'cspenforcement',
         ],
     ];
 

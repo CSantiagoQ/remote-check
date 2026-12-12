@@ -25,6 +25,12 @@ class ContentSecurityPolicy extends BaseConfig
     public bool $reportOnly = true;
 
     /**
+     * Activa la CSP sólo para las pantallas validadas por CspEnforcementFilter.
+     * Desactivar para volver a sólo reporte sin cambiar las directivas.
+     */
+    public bool $enforceValidatedPages = false;
+
+    /**
      * Specifies a URL where a browser will send reports
      * when a content security policy is violated.
      */

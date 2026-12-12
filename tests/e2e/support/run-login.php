@@ -5,6 +5,7 @@ declare(strict_types=1);
 // Uso: E2E_DB_USER=<usuario local> php tests/e2e/support/run-login.php
 // Use --presencial, --liveness, --sin-liveness o --foto-usuario. Combine con --registro-remoto para incluir las regresiones.
 // Ejecute --periodos, --periodo-bloqueado, --periodo-reinicio y --limites-intentos por separado: modifican el estado global.
+// Use --csp-enforcement o --csp-report-only por separado para verificar la CSP HTTP real, sin Rekognition.
 // E2E_DB_PASSWORD (opcional) y E2E_DB_PORT (3306 por defecto) son variables de proceso.
 // La cuenta local necesita crear y eliminar bases temporales remote_check_e2e_*.
 if (PHP_SAPI !== 'cli') {
@@ -25,6 +26,13 @@ $periodoReinicio = in_array('--periodo-reinicio', $argv, true);
 $limitesIntentos = in_array('--limites-intentos', $argv, true);
 $escenariosPeriodo = count(array_filter([$abrirPeriodo, $periodoBloqueado, $periodoReinicio]));
 $periodos = $escenariosPeriodo > 0;
+$cspEnforcement = in_array('--csp-enforcement', $argv, true);
+$cspReportOnly = in_array('--csp-report-only', $argv, true);
+$csp = $cspEnforcement || $cspReportOnly;
+if (($cspEnforcement && $cspReportOnly) || ($csp && ($usaRekognition || $periodos || $limitesIntentos))) {
+    fwrite(STDERR, "Ejecute cada modo de CSP sin otros escenarios.\n");
+    exit(1);
+}
 if (($periodos && $usaRekognition) || $escenariosPeriodo > 1 || ($limitesIntentos && ($periodos || $usaRekognition))) {
     fwrite(STDERR, "Ejecute cada escenario de periodos o límites de intentos por separado.\n");
     exit(1);
@@ -79,7 +87,9 @@ try {
     $db->query("CREATE DATABASE `$database` CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci");
     $created = true;
     $db->select_db($database);
-    $esquemas = ($usaRekognition || $periodos) ? ['schema-login.sql', 'schema-registro-remoto.sql'] : ['schema-login.sql'];
+    $esquemas = ($usaRekognition || $periodos || $csp)
+        ? ['schema-login.sql', 'schema-registro-remoto.sql']
+        : ['schema-login.sql'];
     foreach ($esquemas as $esquema) {
         $db->multi_query(file_get_contents(__DIR__ . '/' . $esquema));
         while ($db->more_results()) {
@@ -115,6 +125,7 @@ try {
         'liveness-limite' => $liveness,
         'sin-liveness' => $sinLiveness,
         'periodo-reinicio' => $periodoReinicio,
+        'csp-revision' => $csp,
     ] as $cuenta => $habilitada) {
         if ($habilitada) {
             prepararPersonaConFoto($db, $insert, $fixturePassword, $runtime, $cuenta);
@@ -132,7 +143,7 @@ try {
         $insert->execute(['enlace-vigente@login.example.invalid', password_hash($fixturePassword, PASSWORD_ARGON2ID), 'Prueba enlace-vigente', 'USER']);
     }
     $insert->close();
-    if ($periodos) {
+    if ($periodos || $csp) {
         $db->query("INSERT INTO cfg_asistencias (id, periodo_activo) VALUES (1, '2020-01')");
         $db->query("INSERT INTO asistencias_periodos_history (numero_periodo, fecha_inicio, fecha_fin, activo) VALUES ('2020-01', '2020-01-01', '2020-01-31 23:59:59', 1)");
     } elseif ($usaRekognition) {
@@ -140,6 +151,9 @@ try {
         $db->query("INSERT INTO asistencias_periodos_history (numero_periodo, fecha_inicio, fecha_fin, activo) VALUES ('2040-01', '2040-01-01', '2040-01-31 23:59:59', 1)");
     } else {
         $db->query('INSERT INTO cfg_asistencias (id) VALUES (1)');
+    }
+    if ($csp) {
+        prepararDatosCsp($db);
     }
 
     $rekognitionURL = 'http://127.0.0.1:1';
@@ -184,7 +198,7 @@ try {
             'AWS_REKOGNITION_COLLECTION' => 'e2e-registro-remoto',
             'AWS_ENDPOINT_URL_REKOGNITION' => $rekognitionURL,
             'AWS_ENDPOINT_URL_STS' => $rekognitionURL,
-        ],
+        ] + ($csp ? ['contentsecuritypolicy.enforceValidatedPages' => $cspEnforcement ? 'true' : 'false'] : []),
     );
     if (!is_resource($server) || !servidorListo($server, $baseURL . 'login', '<h1 class="ui-title">Iniciar sesión</h1>')) {
         throw new RuntimeException('La instancia de pruebas no sirvió el formulario de login.');
@@ -192,6 +206,10 @@ try {
 
     $browserEnv = $platform + ['PLAYWRIGHT_BASE_URL' => $baseURL, 'PLAYWRIGHT_LOGIN_PASSWORD' => $fixturePassword];
     $specs = ($registroRemoto || (!$usaRekognition && !$periodos && !$limitesIntentos)) ? ['tests/e2e/login.spec.js'] : [];
+    if ($csp) {
+        $browserEnv['PLAYWRIGHT_CSP_MODE'] = $cspEnforcement ? 'enforce' : 'report';
+        $specs = ['tests/e2e/csp-enforcement.spec.js'];
+    }
     if ($limitesIntentos) {
         $browserEnv['PLAYWRIGHT_LIMITES_INTENTOS'] = '1';
         $specs[] = 'tests/e2e/limites-intentos.spec.js';
@@ -308,6 +326,22 @@ function prepararPersonaConFoto(mysqli $db, mysqli_stmt $insert, string $passwor
     if ((!is_dir($fotos) && !mkdir($fotos, 0700, true)) || file_put_contents($fotos . '/' . $id . '.png', $imagen) !== strlen($imagen)) {
         throw new RuntimeException('No se pudo preparar la foto sintética de referencia.');
     }
+}
+
+function prepararDatosCsp(mysqli $db): void
+{
+    $usuario = (int) $db->query("SELECT user_id FROM users WHERE email = 'user@login.example.invalid'")->fetch_column();
+    $admin = (int) $db->query("SELECT user_id FROM users WHERE email = 'admin@login.example.invalid'")->fetch_column();
+    $revision = (int) $db->query("SELECT user_id FROM users WHERE email = 'csp-revision@login.example.invalid'")->fetch_column();
+
+    $db->query("INSERT INTO asistencias_history (usuario_id, periodo_numero, exito, contador_fallos)
+        VALUES ($usuario, '2019-12', 'F', 1), ($usuario, '2020-01', 'F', 1)");
+    // Solicitud ya resuelta: permite abrir su foto sin bloquear el diálogo de Periodos ni usar AWS.
+    $db->query("INSERT INTO tokens_registro (token, id_usuario, id_admin, periodo_numero, fecha_expiracion, estado)
+        VALUES (SHA2('csp-revision', 256), $revision, $admin, '2020-01', '2020-01-31 23:59:59', 'aprobado')");
+    $token = $db->insert_id;
+    $db->query("INSERT INTO aprobaciones_fotos (id_token, id_usuario, id_admin_generador, foto_nombre, estado)
+        VALUES ($token, $revision, $admin, '$revision.png', 'aprobada')");
 }
 
 function direccionLibre(string $host): string

@@ -10,6 +10,7 @@ use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\FeatureTestTrait;
 use CodeIgniter\Test\TestResponse;
+use Config\ContentSecurityPolicy;
 use Config\Database;
 use Config\Exceptions;
 use Config\Services;
@@ -66,6 +67,7 @@ final class SecurityHeadersTest extends CIUnitTestCase
 
     public function testLoginSoloReportaYNoEnviaDatosAUnRecolector(): void
     {
+        self::assertFalse(config(ContentSecurityPolicy::class)->enforceValidatedPages);
         // Evitar los nonces que añade la barra de depuración de PHPUnit.
         $resultado = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->get('login');
         $resultado->assertStatus(200);
@@ -80,6 +82,20 @@ final class SecurityHeadersTest extends CIUnitTestCase
             "style-src 'self' https://cdnjs.cloudflare.com", "style-src-elem 'self' https://cdnjs.cloudflare.com",
             "style-src-attr 'none'", "font-src 'self' https://cdnjs.cloudflare.com",
         ], explode('; ', $csp));
+    }
+
+    public function testFueraDeProduccionLoginSigueEnSoloReporteConBanderaActiva(): void
+    {
+        $config = config(ContentSecurityPolicy::class);
+        $anterior = $config->enforceValidatedPages;
+        $config->enforceValidatedPages = true;
+        try {
+            $resultado = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->get('login');
+            $resultado->assertStatus(200);
+            $this->comprobarCabeceras($resultado);
+        } finally {
+            $config->enforceValidatedPages = $anterior;
+        }
     }
 
     public function testPartialDeSweetAlertCargaRecursosLocalesSinAgregarExcepcionesCsp(): void
