@@ -12,6 +12,7 @@ use App\Libraries\ValidacionRostro;
 use App\Libraries\RutasArchivos;
 use App\Libraries\RekognitionFactory;
 use App\Libraries\RegistroIntentosAcreditacion;
+use App\Libraries\ValidacionEntrada;
 use CodeIgniter\HTTP\ResponseInterface;
 
 class RegistroRemotoController extends BaseController
@@ -26,9 +27,9 @@ class RegistroRemotoController extends BaseController
      * Muestra la bienvenida o el estado del registro remoto.
      * GET /registro-remoto/{token}
      */
-    public function index(string $token = null)
+    public function index(?string $token = null)
     {
-        if (empty($token)) {
+        if (!ValidacionEntrada::token($token)) {
             return view('user/registro_Remoto/VW_error', ['mensaje' => 'Enlace no válido.']);
         }
 
@@ -157,8 +158,11 @@ class RegistroRemotoController extends BaseController
 
         // Validar token
         $token = $this->request->getPost('token');
-        if (empty($token)) {
+        if ($token === null || $token === '') {
             return $this->response->setJSON(['success' => false, 'message' => 'Token requerido']);
+        }
+        if (!ValidacionEntrada::token($token)) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Enlace inválido']);
         }
 
         $tokenModel = new TokenRegistroModel();
@@ -313,10 +317,13 @@ class RegistroRemotoController extends BaseController
         };
     }
 
-    public function captura(string $token = null)
+    public function captura(?string $token = null)
     {
-        if (empty($token)) {
+        if ($token === null || $token === '') {
             return redirect()->to('/');
+        }
+        if (!ValidacionEntrada::token($token)) {
+            return view('user/registro_Remoto/VW_error', ['mensaje' => 'Enlace inválido.']);
         }
 
         $tokenModel = new TokenRegistroModel();

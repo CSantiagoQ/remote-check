@@ -4,13 +4,19 @@ namespace App\Controllers;
 
 use App\Libraries\RespuestaArchivoPrivado;
 use App\Libraries\RutasArchivos;
+use App\Libraries\ValidacionEntrada;
 use App\Models\CtrlAcreditacionesModel;
 use CodeIgniter\HTTP\ResponseInterface;
 
 class ComprobanteController extends BaseController
 {
-    public function consultarComprobante(int $id): ResponseInterface
+    public function consultarComprobante(string $id): ResponseInterface
     {
+        $id = ValidacionEntrada::idRegistro($id);
+        if ($id === null) {
+            return RespuestaArchivoPrivado::noEncontrado($this->response);
+        }
+
         $acreditacion = model(CtrlAcreditacionesModel::class)->find($id);
         $rol = (string) session()->get('rol');
         $solicitante = (int) session()->get('id_usuario');

@@ -2,16 +2,19 @@
 
 namespace App\Controllers;
 
+use App\Libraries\EntradaDataTables;
 use App\Libraries\RespuestaArchivoPrivado;
 use App\Libraries\RutasArchivos;
+use App\Libraries\ValidacionEntrada;
 use App\Models\CtrlAcreditacionesModel;
 use App\Models\HistoricoIntentosVerificacionModel;
 
 class HistoricoIntentosVerificacionController extends BaseController
 {
-    public function index(?int $selectedUserId = null)
+    public function index(?string $selectedUserId = null)
     {
-        $contexto = $this->resolveUserContext($selectedUserId);
+        $id = ValidacionEntrada::idPersona($selectedUserId);
+        $contexto = $selectedUserId !== null && $id === null ? null : $this->resolveUserContext($id);
         if ($contexto === null) {
             return redirect()->to('/listado-personal')->with('error', 'No se encontró el registro de la persona seleccionada.');
         }
@@ -29,37 +32,31 @@ class HistoricoIntentosVerificacionController extends BaseController
         ]);
     }
 
-    public function obtenerDatos(?int $selectedUserId = null)
+    public function obtenerDatos(?string $selectedUserId = null)
     {
-        $contexto = $this->resolveUserContext($selectedUserId);
+        $query = $this->request->getGet();
+        $tabla = EntradaDataTables::leer($query, [0, 1, 2, 3, 4, 5], 3, 'desc');
+        $periodoFiltro = $query['periodo_filtro'] ?? '*';
+        $id = ValidacionEntrada::idPersona($selectedUserId);
+        if ($tabla === null || ($selectedUserId !== null && $id === null)
+            || ($periodoFiltro !== '*' && (!is_string($periodoFiltro) || strlen($periodoFiltro) !== 7
+                || RutasArchivos::partesPeriodo($periodoFiltro) === null))) {
+            return $this->response->setJSON(EntradaDataTables::error($query));
+        }
+
+        $contexto = $this->resolveUserContext($id);
         if ($contexto === null) {
             return $this->response->setJSON(['error' => 'No se encontró el registro de la persona seleccionada.']);
         }
 
-        $userId = $contexto['userId'];
-
-        $draw = (int)($this->request->getGet('draw') ?? 1);
-        $start = (int)($this->request->getGet('start') ?? 0);
-        $length = (int)($this->request->getGet('length') ?? 10);
-        $orderColumn = (int)($this->request->getGet('order[0][column]') ?? 3);  // Ordenamiento por fecha por defecto
-        $orderDir = strtoupper($this->request->getGet('order[0][dir]') ?? 'DESC');
-        $periodoFiltro = $this->request->getGet('periodo_filtro') ?? '*';
-
-        $searchParam = $this->request->getGet('search');
-        if (is_array($searchParam) && isset($searchParam['value'])) {
-            $globalSearch = trim((string) $searchParam['value']);
-        } else {
-            $globalSearch = trim((string) ($this->request->getGet('search[value]') ?? ''));
-        }
-
         $model = new HistoricoIntentosVerificacionModel();
-        $result = $model->obtenerIntentosDatatable($userId, [
+        $result = $model->obtenerIntentosDatatable($contexto['userId'], [
             'periodo_filtro' => $periodoFiltro,
-            'global_search'  => $globalSearch,
-            'start'          => $start,
-            'length'         => $length,
-            'order_column'   => $orderColumn,
-            'order_dir'      => $orderDir,
+            'global_search'  => $tabla['search'],
+            'start'          => $tabla['start'],
+            'length'         => $tabla['length'],
+            'order_column'   => $tabla['column'],
+            'order_dir'      => $tabla['dir'],
         ]);
 
         $aData = [];
@@ -121,7 +118,7 @@ class HistoricoIntentosVerificacionController extends BaseController
         }
 
         return $this->response->setJSON([
-            'draw'            => $draw,
+            'draw'            => $tabla['draw'],
             'recordsTotal'    => $result['recordsTotal'],
             'recordsFiltered' => $result['recordsFiltered'],
             'data'            => $aData,
@@ -229,11 +226,16 @@ class HistoricoIntentosVerificacionController extends BaseController
     /**
      * Sirve la foto de una verificación exitosa.
      *
-     * @param int $id ID de la acreditación
+     * @param string $id ID de la acreditación
      * @return \CodeIgniter\HTTP\Response|mixed
      */
-    public function foto(int $id)
+    public function foto(string $id)
     {
+        $id = ValidacionEntrada::idRegistro($id);
+        if ($id === null) {
+            return RespuestaArchivoPrivado::noEncontrado($this->response);
+        }
+
         $acreditacion = model(CtrlAcreditacionesModel::class)->find($id);
         if (!$acreditacion || !in_array($acreditacion->exito, ['A', 'P', 'R', 'C', 'E'], true)
             || ((string) session()->get('rol') === 'USER' && (int) $acreditacion->usuario_id !== (int) session()->get('id_usuario'))) {

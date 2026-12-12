@@ -4,14 +4,16 @@ namespace App\Controllers;
 
 use App\Libraries\RespuestaArchivoPrivado;
 use App\Libraries\RutasArchivos;
+use App\Libraries\ValidacionEntrada;
 use App\Models\UsuarioModel;
 use CodeIgniter\HTTP\ResponseInterface;
 
 class FotoPerfilController extends BaseController
 {
-    public function mostrar(int $userId): ResponseInterface
+    public function mostrar(string $userId): ResponseInterface
     {
-        if ($userId <= 0 || ((string) session()->get('rol') === 'USER' && $userId !== (int) session()->get('id_usuario'))) {
+        $userId = ValidacionEntrada::idPersona($userId);
+        if ($userId === null || ((string) session()->get('rol') === 'USER' && $userId !== (int) session()->get('id_usuario'))) {
             return RespuestaArchivoPrivado::noEncontrado($this->response);
         }
 

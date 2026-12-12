@@ -8,10 +8,12 @@ use App\Models\TokenRegistroModel;
 use App\Models\UsuarioModel;
 use App\Models\ConfAcreditacionesModel;
 use App\Models\CtrlAcreditacionesModel;
+use App\Libraries\EntradaDataTables;
 use App\Libraries\GeneradorPDF;
 use App\Libraries\RespuestaArchivoPrivado;
 use App\Libraries\RutasArchivos;
 use App\Libraries\RekognitionFactory;
+use App\Libraries\ValidacionEntrada;
 use Aws\Exception\AwsException;
 
 class AprobacionesController extends BaseController
@@ -31,23 +33,21 @@ class AprobacionesController extends BaseController
     {
         $idAdmin = session()->get('id_usuario');
 
-        // Parámetros DataTables
-        $draw = (int)($this->request->getGet('draw') ?? 1);
-        $start = (int)($this->request->getGet('start') ?? 0);
-        $length = (int)($this->request->getGet('length') ?? 10);
-        $orderColumn = (int)($this->request->getGet('order[0][column]') ?? 0);
-        $orderDir = strtolower($this->request->getGet('order[0][dir]') ?? 'asc');
-        $estado = $this->request->getGet('estado') ?? AprobacionesFotoModel::ESTADO_PENDIENTE; // por defecto pendiente
-
-        // Validar
-        if ($length > 100) $length = 100;
-        if ($length < 1) $length = 10;
-        if (!in_array($orderDir, ['asc', 'desc'])) $orderDir = 'asc';
-
-        // Mapeo de columnas (0->Acciones, 1->Nombre, 2->Primer Apellido, 3->Segundo Apellido, 4->Fecha Solicitud, 5->Estado)
-        $columns = ['', 'users.user_names', 'users.first_last_name', 'users.second_last_name', 'aprobaciones_fotos.created_at', 'aprobaciones_fotos.estado'];
-        $orderCol = $columns[$orderColumn] ?? 'aprobaciones_fotos.created_at';
-        if ($orderCol === '') $orderCol = 'aprobaciones_fotos.created_at'; // no ordenar por acciones
+        $query = $this->request->getGet();
+        $columns = [
+            'aprobaciones_fotos.created_at', 'users.user_names', 'users.first_last_name',
+            'users.second_last_name', 'aprobaciones_fotos.created_at', 'aprobaciones_fotos.estado',
+        ];
+        $tabla = EntradaDataTables::leer($query, array_keys($columns), 0, 'asc');
+        $estado = $query['estado'] ?? AprobacionesFotoModel::ESTADO_PENDIENTE;
+        if ($tabla === null || !in_array($estado, [
+            AprobacionesFotoModel::ESTADO_PENDIENTE,
+            AprobacionesFotoModel::ESTADO_APROBADA,
+            AprobacionesFotoModel::ESTADO_RECHAZADA,
+            'todas',
+        ], true)) {
+            return $this->response->setJSON(EntradaDataTables::error($query));
+        }
 
         $db = \Config\Database::connect();
         $builder = $db->table('aprobaciones_fotos');
@@ -65,12 +65,12 @@ class AprobacionesController extends BaseController
         $builder->where('aprobaciones_fotos.id_admin_generador', $idAdmin);
 
         // Filtro de estado
-        if (!empty($estado) && $estado !== 'todas') {
+        if ($estado !== 'todas') {
             $builder->where('aprobaciones_fotos.estado', $estado);
         }
 
         // Búsqueda global
-        $searchValue = $this->request->getGet('search[value]');
+        $searchValue = $tabla['search'];
         if (!empty($searchValue)) {
             $builder->groupStart()
                 ->like('users.user_names', $searchValue)
@@ -82,8 +82,8 @@ class AprobacionesController extends BaseController
         $totalRecords = $builder->countAllResults(false);
 
         // Orden y paginación
-        $builder->orderBy($orderCol, $orderDir)
-            ->limit($length, $start);
+        $builder->orderBy($columns[$tabla['column']], $tabla['dir'])
+            ->limit($tabla['length'], $tabla['start']);
         $solicitudes = $builder->get()->getResultArray();
 
         $data = [];
@@ -105,7 +105,7 @@ class AprobacionesController extends BaseController
         }
 
         return $this->response->setJSON([
-            'draw' => $draw,
+            'draw' => $tabla['draw'],
             'recordsTotal' => $totalRecords,
             'recordsFiltered' => $totalRecords,
             'data' => $data
@@ -117,8 +117,13 @@ class AprobacionesController extends BaseController
      * Pendiente: foto temporal pendiente.
      * Aprobada: foto de perfil actual.
      */
-    public function verFoto(int $idSolicitud)
+    public function verFoto(string $idSolicitud)
     {
+        $idSolicitud = ValidacionEntrada::idRegistro($idSolicitud);
+        if ($idSolicitud === null) {
+            return RespuestaArchivoPrivado::noEncontrado($this->response);
+        }
+
         $solicitud = model(AprobacionesFotoModel::class)->find($idSolicitud);
 
         if (!$solicitud || $solicitud->id_admin_generador != session()->get('id_usuario')) {
@@ -138,8 +143,13 @@ class AprobacionesController extends BaseController
      * Aprobar una solicitud
      * POST /admin/aprobaciones/aprobar/{id}
      */
-    public function aprobar(int $idSolicitud)
+    public function aprobar(string $idSolicitud)
     {
+        $idSolicitud = ValidacionEntrada::idRegistro($idSolicitud);
+        if ($idSolicitud === null) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Solicitud no válida']);
+        }
+
         $aprobModel = new AprobacionesFotoModel();
         $solicitud = $aprobModel->find($idSolicitud);
 
@@ -280,9 +290,17 @@ class AprobacionesController extends BaseController
      * Rechazar una solicitud
      * POST /admin/aprobaciones/rechazar/{id}
      */
-    public function rechazar(int $idSolicitud)
+    public function rechazar(string $idSolicitud)
     {
+        $idSolicitud = ValidacionEntrada::idRegistro($idSolicitud);
+        if ($idSolicitud === null) {
+            return $this->response->setJSON(['success' => false, 'message' => 'Solicitud no válida']);
+        }
+
         $motivo = $this->request->getPost('motivo') ?? '';
+        if (!ValidacionEntrada::texto($motivo, 255)) {
+            return $this->response->setJSON(['success' => false, 'message' => 'El motivo debe tener como máximo 255 caracteres.']);
+        }
 
         $aprobModel = new AprobacionesFotoModel();
         $solicitud = $aprobModel->find($idSolicitud);

@@ -2,24 +2,31 @@
 
 namespace App\Controllers;
 
+use App\Libraries\ValidacionEntrada;
 use App\Models\UsuarioModel;
+use CodeIgniter\Exceptions\PageNotFoundException;
 
 class ActualizarDatosController extends BaseController
 {
-    public function index(?int $userId = null): string
+    public function index(?string $userId = null): string
     {
+        $id = ValidacionEntrada::idPersona($userId);
+        if ($userId !== null && $id === null) {
+            throw PageNotFoundException::forPageNotFound();
+        }
+
         $personaModel = new UsuarioModel();
 
         $data['personas'] = $personaModel->findALL();
-        $data['userId'] = $userId;
+        $data['userId'] = $id;
 
         return view('operador/VW_actualizarDatos', $data);
     }
 
-    public function getPersonaData($id_usuario = null)
+    public function getPersonaData(?string $id_usuario = null)
     {
-        $usuarioModel = new UsuarioModel();
-        $persona = $usuarioModel->find($id_usuario);
+        $id = ValidacionEntrada::idPersona($id_usuario);
+        $persona = $id === null ? null : (new UsuarioModel())->find($id);
 
         if ($persona) {
             // Devuelve los campos que necesitas

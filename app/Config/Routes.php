@@ -27,7 +27,7 @@ $routes->group('verificacion-local', ['filter' => 'permission:verification.local
 $routes->group('verificacion-liveness', ['filter' => 'permission:verification.remote'], function ($routes) {
   $routes->get('',                  'VerificacionLivenessController::index');
   $routes->post('crear-sesion',     'VerificacionLivenessController::crearSesion');
-  $routes->get('resultados/(:any)', 'VerificacionLivenessController::obtenerResultados/$1');
+  $routes->get('resultados/(:segment)', 'VerificacionLivenessController::obtenerResultados/$1');
 });
 
 //
@@ -99,8 +99,8 @@ $routes->get('verificacion/comprobante/(:num)', 'ComprobanteController::consulta
 
 // Rutas para el Registro Remoto público con token
 $routes->post('admin/generar-enlace/(:num)',   'Admin\GenerarLinkController::generar/$1', ['filter' => 'permission:admin.remote_links.create']);
-$routes->get('registro-remoto/captura/(:any)', 'RegistroRemotoController::captura/$1');
-$routes->get('registro-remoto/(:any)',         'RegistroRemotoController::index/$1');
+$routes->get('registro-remoto/captura/(:segment)', 'RegistroRemotoController::captura/$1');
+$routes->get('registro-remoto/(:segment)',         'RegistroRemotoController::index/$1');
 $routes->post('registro-remoto/procesar-foto', 'RegistroRemotoController::procesarFoto');
 
 // Panel de Aprobaciones (ADMIN)

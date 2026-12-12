@@ -2,10 +2,17 @@
 
 namespace App\Controllers;
 
+use App\Libraries\ValidacionEntrada;
+
 class NombreUsuarioController extends BaseController
 {
-    public function nombre(int $userId)
+    public function nombre(string $userId)
     {
+        $userId = ValidacionEntrada::idPersona($userId);
+        if ($userId === null) {
+            return $this->response->setJSON(['success' => false, 'message' => 'No se encontró el registro trabajador.']);
+        }
+
         $rol = (string) session()->get('rol');
 
         if ($rol === 'USER' && $userId !== (int) session()->get('id_usuario')) {

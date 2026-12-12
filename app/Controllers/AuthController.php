@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\UsuarioModel;
+use App\Libraries\ValidacionEntrada;
 use CodeIgniter\Controller;
 
 class AuthController extends Controller
@@ -31,7 +32,7 @@ class AuthController extends Controller
         $correo   = $this->request->getPost('email');
         $password = $this->request->getPost('password');
 
-        if (!is_string($correo) || $correo === '' || !is_string($password) || $password === '') {
+        if (!ValidacionEntrada::correo($correo) || !ValidacionEntrada::password($password)) {
             return $this->loginError('Datos incompletos', 'incomplete_data');
         }
 

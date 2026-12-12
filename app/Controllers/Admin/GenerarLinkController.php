@@ -3,6 +3,7 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
+use App\Libraries\ValidacionEntrada;
 use App\Models\TokenRegistroModel;
 use App\Models\UsuarioModel;
 use App\Models\ConfAcreditacionesModel;
@@ -14,10 +15,11 @@ class GenerarLinkController extends BaseController
      * Genera un enlace de registro remoto.
      * Endpoint: POST /admin/generar-enlace/{id_usuario}
      */
-    public function generar(int $userId): ResponseInterface
+    public function generar(string $userId): ResponseInterface
     {
+        $userId = ValidacionEntrada::idPersona($userId);
         $userModel = new UsuarioModel();
-        $user = $userModel->find($userId);
+        $user = $userId === null ? null : $userModel->find($userId);
         if (!$user) {
             return $this->response->setJSON([
                 'success' => false,

@@ -13,6 +13,7 @@ use App\Libraries\GeneradorPDF;
 use App\Libraries\RutasArchivos;
 use App\Libraries\RekognitionFactory;
 use App\Libraries\RegistroIntentosAcreditacion;
+use App\Libraries\ValidacionEntrada;
 
 class FotoUsuarioController extends BaseController
 {
@@ -28,9 +29,10 @@ class FotoUsuarioController extends BaseController
         $this->collectionId = RekognitionFactory::obtenerCollectionId();
     }
 
-    public function index(?int $userId = null)
+    public function index(?string $userId = null)
     {
-        if (!$userId) {
+        $userId = ValidacionEntrada::idPersona($userId);
+        if ($userId === null) {
             return redirect()->to('/listado-personal')->with('error', 'Seleccione a una persona del listado de personal.');
         }
         $usuarioModel = new UsuarioModel();
@@ -77,17 +79,13 @@ class FotoUsuarioController extends BaseController
 
     public function procesarImagen()
     {
-        $contexto = $this->prepararSolicitudImagen();
+        $contexto = $this->prepararSolicitudImagen(requiereToken: true);
         if (!$contexto['success']) {
             return $this->responderJson($contexto);
         }
 
-        $tokenValidacion = trim((string) ($contexto['token_validacion'] ?? ''));
-        if (!$this->consumirComprobanteValidacion($tokenValidacion, $contexto)) {
-            return $this->responderJson([
-                'success' => false,
-                'message' => 'La validación de calidad expiró o no corresponde con la fotografía. Capture la imagen nuevamente.',
-            ]);
+        if (!$this->consumirComprobanteValidacion($contexto['token_validacion'], $contexto)) {
+            return $this->responderJson($this->rechazoTokenValidacion());
         }
 
         $usuarioId = $contexto['usuario_id'];
@@ -156,13 +154,10 @@ class FotoUsuarioController extends BaseController
         ]);
     }
 
-    public function puedeCambiarFoto($userId)
+    public function puedeCambiarFoto(string $userId)
     {
-        $userIdInput = trim((string) $userId);
-        $normalizedUserId = filter_var($userIdInput, FILTER_VALIDATE_INT, [
-            'options' => ['min_range' => 1],
-        ]);
-        if ($normalizedUserId === false || !preg_match('/^[1-9]\d*$/', $userIdInput)) {
+        $normalizedUserId = ValidacionEntrada::idPersona($userId);
+        if ($normalizedUserId === null) {
             return $this->response->setJSON([
                 'permitido' => false,
                 'razon' => 'usuario_invalido',
@@ -190,7 +185,7 @@ class FotoUsuarioController extends BaseController
     // Métodos privados
     // ----------------------------------------------------------------
 
-    private function prepararSolicitudImagen(): array
+    private function prepararSolicitudImagen(bool $requiereToken = false): array
     {
         if (!$this->request->isAJAX()) {
             return ['success' => false, 'message' => 'Acceso no permitido.'];
@@ -209,14 +204,8 @@ class FotoUsuarioController extends BaseController
             return ['success' => false, 'message' => 'Faltan datos: imagen o user_id.'];
         }
 
-        if (!is_int($json->user_id) && !is_string($json->user_id)) {
-            return ['success' => false, 'message' => 'ID de usuario inválido.'];
-        }
-        $usuarioIdEntrada = trim((string) $json->user_id);
-        $usuarioId = filter_var($usuarioIdEntrada, FILTER_VALIDATE_INT, [
-            'options' => ['min_range' => 1],
-        ]);
-        if ($usuarioId === false || !preg_match('/^[1-9]\d*$/', $usuarioIdEntrada)) {
+        $usuarioId = ValidacionEntrada::idPersona($json->user_id);
+        if ($usuarioId === null) {
             return ['success' => false, 'message' => 'ID de usuario inválido.'];
         }
 
@@ -239,6 +228,11 @@ class FotoUsuarioController extends BaseController
             return $carga;
         }
 
+        $tokenValidacion = $requiereToken ? ($json->token_validacion ?? null) : null;
+        if ($requiereToken && !ValidacionEntrada::token($tokenValidacion)) {
+            return $this->rechazoTokenValidacion();
+        }
+
         return [
             'success' => true,
             'usuario_id' => $usuarioId,
@@ -247,7 +241,7 @@ class FotoUsuarioController extends BaseController
             'tipo' => $tipo,
             'imagen_bytes' => $carga['imagen_bytes'],
             'imagen_hash_original' => $carga['imagen_hash_original'],
-            'token_validacion' => is_string($json->token_validacion ?? null) ? $json->token_validacion : '',
+            'token_validacion' => $tokenValidacion,
         ];
     }
 
@@ -333,10 +327,6 @@ class FotoUsuarioController extends BaseController
 
     private function consumirComprobanteValidacion(string $token, array $contexto): bool
     {
-        if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
-            return false;
-        }
-
         $sesion = session();
         $validaciones = $sesion->get(self::SESSION_VALIDACIONES_CALIDAD);
         $validaciones = is_array($validaciones) ? $validaciones : [];
@@ -362,6 +352,14 @@ class FotoUsuarioController extends BaseController
         $hashEsperado = (string) ($comprobante['imagen_hash'] ?? '');
         return $hashEsperado !== ''
             && hash_equals($hashEsperado, $contexto['imagen_hash_original']);
+    }
+
+    private function rechazoTokenValidacion(): array
+    {
+        return [
+            'success' => false,
+            'message' => 'La validación de calidad expiró o no corresponde con la fotografía. Capture la imagen nuevamente.',
+        ];
     }
 
     private function responderJson(array $datos)

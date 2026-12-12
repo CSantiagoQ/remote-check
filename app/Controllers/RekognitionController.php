@@ -12,6 +12,7 @@ use App\Libraries\GeneradorPDF;
 use App\Libraries\RutasArchivos;
 use App\Libraries\RekognitionFactory;
 use App\Libraries\RegistroIntentosAcreditacion;
+use App\Libraries\ValidacionEntrada;
 
 class RekognitionController extends BaseController
 {
@@ -110,10 +111,17 @@ class RekognitionController extends BaseController
             return $this->response->setJSON(['success' => false, 'message' => CargaImagen::MENSAJE_TAMANO_SOLICITUD]);
         }
 
+        $targetId = ValidacionEntrada::idPersona($this->request->getPost('user_id'));
+        if ($targetId === null) {
+            return $this->response->setJSON([
+                'success' => false,
+                'razon' => 'usuario_invalido',
+                'message' => 'El identificador de la persona seleccionada no es válido.',
+            ]);
+        }
         $file = $this->request->getFile('foto_test');
-        $targetId = $this->request->getPost('user_id');
 
-        if (!$esPresencial && (string) session()->get('rol') === 'USER' && (int) $targetId !== (int) session()->get('id_usuario')) {
+        if (!$esPresencial && (string) session()->get('rol') === 'USER' && $targetId !== (int) session()->get('id_usuario')) {
             return $this->response->setJSON([
                 'success' => false,
                 'message' => 'No tiene permiso para verificar la identidad de la persona seleccionada.',
@@ -171,7 +179,7 @@ class RekognitionController extends BaseController
                     'success'   => true,
                     'resultado' => 'MATCH_EXITOSO',
                     'similitud' => $resultado['similitud'],
-                    'user_id'   => $targetId,
+                    'user_id'   => (string) $targetId,
                     'ruta_foto' => $resultado['ruta_foto'],
                     'pdf_url'   => $resultado['pdf_url'],
                     'csrf_token' => csrf_hash(),
@@ -392,9 +400,18 @@ class RekognitionController extends BaseController
         return $model->getInsertID();
     }
 
-    public function estadoVerificacion($usuarioId)
+    public function estadoVerificacion(string $usuarioId)
     {
-        if ((string) session()->get('rol') === 'USER' && (int) $usuarioId !== (int) session()->get('id_usuario')) {
+        $usuarioId = ValidacionEntrada::idPersona($usuarioId);
+        if ($usuarioId === null) {
+            return $this->response->setJSON([
+                'permitido' => false,
+                'razon' => 'usuario_invalido',
+                'mensaje' => 'El identificador de la persona seleccionada no es válido.',
+            ]);
+        }
+
+        if ((string) session()->get('rol') === 'USER' && $usuarioId !== (int) session()->get('id_usuario')) {
             return $this->response->setJSON([
                 'permitido' => false,
                 'razon' => 'acceso_denegado',
@@ -402,9 +419,16 @@ class RekognitionController extends BaseController
             ]);
         }
 
-        $tipo = $this->request->getGet('tipo') === 'local' ? 'local' : 'autoservicio';
-        $estado = $this->puedeVerificar((int) $usuarioId, $tipo);
-        return $this->response->setJSON($estado);
+        $tipo = $this->request->getGet('tipo') ?? 'autoservicio';
+        if (!in_array($tipo, ['local', 'autoservicio'], true)) {
+            return $this->response->setJSON([
+                'permitido' => false,
+                'razon' => 'tipo_invalido',
+                'mensaje' => 'El tipo de verificación no es válido.',
+            ]);
+        }
+
+        return $this->response->setJSON($this->puedeVerificar($usuarioId, $tipo));
     }
 
     private function puedeVerificar($userId, $tipo = 'autoservicio')

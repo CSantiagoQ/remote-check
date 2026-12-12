@@ -3,6 +3,7 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
+use App\Libraries\ValidacionEntrada;
 use App\Models\AprobacionesFotoModel;
 use App\Models\ConfAcreditacionesModel;
 use App\Models\CtrlAcreditacionesPeriodosModel;
@@ -37,19 +38,24 @@ class PeriodosController extends BaseController
 
     public function abrir()
     {
-        $fechaInicioInput = trim((string) $this->request->getPost('fecha_inicio'));
-        $fechaFinInput = trim((string) $this->request->getPost('fecha_fin'));
-        $confirmacion = trim((string) $this->request->getPost('confirmacion'));
+        $fechaInicioInput = $this->request->getPost('fecha_inicio');
+        $fechaFinInput = $this->request->getPost('fecha_fin');
+        $confirmacion = $this->request->getPost('confirmacion');
 
-        if ($fechaInicioInput === '' || $fechaFinInput === '') {
-            return $this->response->setJSON(['success' => false, 'message' => 'Debe seleccionar fecha de inicio y fecha fin.']);
+        if ($fechaInicioInput === null || $fechaInicioInput === '' || $fechaFinInput === null || $fechaFinInput === '') {
+            return $this->errorDeEntrada('Debe seleccionar fecha de inicio y fecha fin.');
+        }
+        if (!ValidacionEntrada::fecha($fechaInicioInput) || !ValidacionEntrada::fecha($fechaFinInput)) {
+            return $this->errorDeEntrada('Formato de fechas inválido.');
+        }
+        if (!ValidacionEntrada::texto($confirmacion, 32)
+            || !preg_match('/\AABRIR [0-9]{4}-(?:0[1-9]|1[0-2])\z/', trim($confirmacion))) {
+            return $this->errorDeEntrada('Escriba la confirmación con el formato ABRIR AAAA-NN.');
         }
 
-        $fechaInicio = $this->normalizarFechaInicio($fechaInicioInput);
-        $fechaFin = $this->normalizarFechaFin($fechaFinInput);
-        if ($fechaInicio === null || $fechaFin === null) {
-            return $this->response->setJSON(['success' => false, 'message' => 'Formato de fechas inválido.']);
-        }
+        $confirmacion = trim($confirmacion);
+        $fechaInicio = (new \DateTimeImmutable($fechaInicioInput . ' 00:00:00'))->format('Y-m-d H:i:s');
+        $fechaFin = (new \DateTimeImmutable($fechaFinInput . ' 23:59:59'))->format('Y-m-d H:i:s');
 
         $db = \Config\Database::connect();
         $db->transBegin();
@@ -163,21 +169,8 @@ class PeriodosController extends BaseController
         return sprintf('%04d-%02d', $anio, $numero);
     }
 
-    private function normalizarFechaInicio(string $fecha): ?string
+    private function errorDeEntrada(string $mensaje)
     {
-        $dt = \DateTime::createFromFormat('!Y-m-d H:i:s', $fecha . ' 00:00:00');
-        $errors = \DateTime::getLastErrors();
-        return $dt && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))
-            ? $dt->format('Y-m-d H:i:s')
-            : null;
-    }
-
-    private function normalizarFechaFin(string $fecha): ?string
-    {
-        $dt = \DateTime::createFromFormat('!Y-m-d H:i:s', $fecha . ' 23:59:59');
-        $errors = \DateTime::getLastErrors();
-        return $dt && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))
-            ? $dt->format('Y-m-d H:i:s')
-            : null;
+        return $this->response->setJSON(['success' => false, 'message' => $mensaje, 'csrf_token' => csrf_hash()]);
     }
 }

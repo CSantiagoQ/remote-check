@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Libraries\RekognitionFactory;
+use App\Libraries\ValidacionEntrada;
 use Aws\Exception\AwsException;
 use Aws\Exception\CredentialsException;
 use Aws\Rekognition\RekognitionClient;
@@ -92,7 +93,8 @@ class VerificacionLivenessController extends BaseController
         $usuario = (int) $sesion->get('id_usuario');
         $captura = $sesion->get(self::CLAVE_SESION);
 
-        if ($usuario <= 0
+        if (!ValidacionEntrada::idVivacidad($sessionId)
+            || $usuario <= 0
             || ($captura['id'] ?? null) !== $sessionId
             || ($captura['usuario'] ?? null) !== $usuario
             || ($captura['operacion'] ?? null) !== self::OPERACION

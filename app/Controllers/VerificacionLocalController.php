@@ -3,12 +3,14 @@
 namespace App\Controllers;
 
 use App\Models\UsuarioModel;
+use App\Libraries\ValidacionEntrada;
 
 class VerificacionLocalController extends BaseController
 {
-    public function index(?int $userId = null)
+    public function index(?string $userId = null)
     {
-        if (!$userId) {
+        $userId = ValidacionEntrada::idPersona($userId);
+        if ($userId === null) {
             return redirect()->to('/listado-personal')->with('error', 'Seleccione a una persona del listado de personal para verificar su identidad.');
         }
 

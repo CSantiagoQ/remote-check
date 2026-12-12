@@ -3,6 +3,7 @@
 namespace App\Controllers\Admin;
 
 use App\Controllers\BaseController;
+use App\Libraries\ValidacionEntrada;
 use App\Models\ConfAcreditacionesModel;
 use App\Models\UsuarioModel;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -45,9 +46,8 @@ class LimitesIntentosController extends BaseController
         $errores = [];
 
         foreach (['max_intentos_remotos', 'max_intentos_locales'] as $campo) {
-            $valor = $this->request->getPost($campo);
-            $limite = is_string($valor) && preg_match('/\A[0-9]{1,3}\z/', $valor) ? (int) $valor : null;
-            if ($limite === null || $limite < self::MIN_INTENTOS || $limite > self::MAX_INTENTOS) {
+            $limite = ValidacionEntrada::entero($this->request->getPost($campo), self::MIN_INTENTOS, self::MAX_INTENTOS);
+            if ($limite === null) {
                 $errores[$campo] = 'Ingrese un número entero entre ' . self::MIN_INTENTOS . ' y ' . self::MAX_INTENTOS . '.';
             } else {
                 $limites[$campo] = $limite;
@@ -66,6 +66,9 @@ class LimitesIntentosController extends BaseController
         $password = $this->request->getPost('confirmacion_password');
         if (!is_string($password) || $password === '') {
             return $this->rechazar('password_required', 'Ingrese su contraseña actual para confirmar los cambios.', $resultado);
+        }
+        if (!ValidacionEntrada::password($password)) {
+            return $this->rechazar('invalid_credentials', 'La contraseña no es correcta. Vuelva a intentarlo.', $resultado);
         }
 
         try {

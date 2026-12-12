@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\EntradaDataTables;
 use App\Libraries\RutasArchivos;
 use App\Models\ConfAcreditacionesModel;
 use App\Models\CtrlAcreditacionesPeriodosModel;
@@ -26,23 +27,29 @@ class ListadoPersonalController extends BaseController
 
     public function obtenerDatos()
     {
-        // Parámetros de DataTables
-        $draw = (int)($this->request->getGet('draw') ?? 1);
-        $start = (int)($this->request->getGet('start') ?? 0);
-        $length = (int)($this->request->getGet('length') ?? 10);
-        $orderColumn = (int)($this->request->getGet('order[0][column]') ?? 1);
-        $columnIndex = $orderColumn - 1; // descartar columna Acciones
-        $orderDir = strtolower($this->request->getGet('order[0][dir]') ?? 'asc');
+        $query = $this->request->getGet();
+        // El índice 0 es Acciones; conserva el ID como orden alternativo.
+        $columns = ['user_id', 'user_id', 'user_names', 'first_last_name', 'second_last_name', 'rfc', 'curp', 'email'];
+        $tabla = EntradaDataTables::leer($query, array_keys($columns), 1, 'asc');
+        if ($tabla === null) {
+            return $this->response->setJSON(EntradaDataTables::error($query));
+        }
 
-        // Validar limites
-        if ($length > 100) $length = 100;
-        if ($length < 1) $length = 10;
-        if (!in_array($orderDir, ['asc', 'desc'], true)) $orderDir = 'asc';
+        $filtros = [];
+        foreach (array_unique($columns) as $campo) {
+            $valor = EntradaDataTables::busqueda($query['search_' . $campo] ?? '');
+            if ($valor === null) {
+                return $this->response->setJSON(EntradaDataTables::error($query));
+            }
+            $filtros[$campo] = $valor;
+        }
 
-        // Mapeo de columnas (sin contar acciones)
-        if ($columnIndex < 0) $columnIndex = 0;
-        $columns = ['user_id', 'user_names', 'first_last_name', 'second_last_name', 'rfc', 'curp', 'email'];
-        $orderCol = $columns[$columnIndex] ?? 'user_id';
+        $draw = $tabla['draw'];
+        $start = $tabla['start'];
+        $length = $tabla['length'];
+        $orderCol = $columns[$tabla['column']];
+        $orderDir = $tabla['dir'];
+        $globalSearch = $tabla['search'];
 
         $rol = (string) session()->get('rol');
         $puedeGenerarEnlace = config(\Config\Permissions::class)->roleHasPermission($rol, 'admin.remote_links.create');
@@ -58,43 +65,10 @@ class ListadoPersonalController extends BaseController
         // Contar total sin filtros
         $totalRecords = $builder->countAllResults(false);
 
-        // Búsqueda individual por columna (realtime)
-        $searchId = trim($this->request->getGet('search_user_id') ?? '');
-        $searchNombre = trim($this->request->getGet('search_user_names') ?? '');
-        $searchPrimerApellido = trim($this->request->getGet('search_first_last_name') ?? '');
-        $searchSegundoApellido = trim($this->request->getGet('search_second_last_name') ?? '');
-        $searchRFC = trim($this->request->getGet('search_rfc') ?? '');
-        $searchCURP = trim($this->request->getGet('search_curp') ?? '');
-        $searchCorreo = trim($this->request->getGet('search_email') ?? '');
-        $globalSearch = '';
-        $searchParam = $this->request->getGet('search');
-        if (is_array($searchParam) && isset($searchParam['value'])) {
-            $globalSearch = trim((string) $searchParam['value']);
-        } else {
-            $globalSearch = trim((string) ($this->request->getGet('search[value]') ?? ''));
-        }
-
-        // Aplicar filtros individuales
-        if (!empty($searchId)) {
-            $builder->like('user_id', $searchId);
-        }
-        if (!empty($searchNombre)) {
-            $builder->like('user_names', $searchNombre);
-        }
-        if (!empty($searchPrimerApellido)) {
-            $builder->like('first_last_name', $searchPrimerApellido);
-        }
-        if (!empty($searchSegundoApellido)) {
-            $builder->like('second_last_name', $searchSegundoApellido);
-        }
-        if (!empty($searchRFC)) {
-            $builder->like('rfc', $searchRFC);
-        }
-        if (!empty($searchCURP)) {
-            $builder->like('curp', $searchCURP);
-        }
-        if (!empty($searchCorreo)) {
-            $builder->like('email', $searchCorreo);
+        foreach ($filtros as $campo => $valor) {
+            if (!empty($valor)) {
+                $builder->like($campo, $valor);
+            }
         }
 
         if (!empty($globalSearch)) {
