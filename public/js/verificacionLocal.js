@@ -18,7 +18,6 @@ import { crearControladorInstrucciones, crearControladorBarraProgreso, actualiza
 import { prepararCamaraLocal, detenerCamara, configurarOverlay, capturarBlobEstandarizado } from './utilidadesCamara.js';
 import { calcularEAR, evaluarPosicion, acercarse, calcularPitch, miradaDelante } from './utilidadesGeometria.js';
 
-// Controladores e instancias
 const controlador = crearControladorInstrucciones(linea1, linea2);
 const barraProgreso = crearControladorBarraProgreso(barraCargaContainer, barraCarga, spanNombre);
 
@@ -174,7 +173,6 @@ function iniciarEvaluacion() {
                     barraProgreso.iniciar();
                 }
 
-                // 1. Distancia a la cámara
                 if (distanciaActual <= 240) {
                     falloValidacion("Acérquese", "a la cámara");
                     return;
@@ -188,7 +186,6 @@ function iniciarEvaluacion() {
                     barraProgreso.setProgresoObjetivo(20);
                 }
 
-                // 2. Centrado en el óvalo
                 if (!centrado) {
                     falloValidacion("Coloque su cabeza", "en el centro del óvalo");
                     return;
@@ -198,7 +195,6 @@ function iniciarEvaluacion() {
                     barraProgreso.setProgresoObjetivo(40);
                 }
 
-                // 3. Mirada al frente
                 if (!miradaDelante(deteccion.landmarks)) {
                     falloValidacion("Gire la cabeza", "hacia el frente");
                     return;
@@ -208,7 +204,6 @@ function iniciarEvaluacion() {
                     barraProgreso.setProgresoObjetivo(60);
                 }
 
-                // 4. Inclinación vertical
                 if (pitch <= 0.5) {
                     falloValidacion("Incline la cabeza", "hacia abajo");
                     return;
@@ -222,7 +217,6 @@ function iniciarEvaluacion() {
                     barraProgreso.setProgresoObjetivo(80);
                 }
 
-                // 5. Ojos abiertos
                 if (!EAR_BASE) {
                     falloValidacion("Abra los ojos", "y mire a la cámara");
                     evaluarOjoAbierto(deteccion.landmarks);
@@ -235,7 +229,6 @@ function iniciarEvaluacion() {
 
                 framesVerificacion++;
 
-                // 6. Verificar cuando se alcancen los cuadros estables
                 if (!verificacionEnCurso && framesVerificacion >= Frames_para_Verificacion) {
                     verificacionEnCurso = true;
                     framesVerificacion = 0;

@@ -158,7 +158,6 @@ function iniciarEvaluacion() {
                     barraProgreso.iniciar();
                 }
 
-                // 1. Distancia a la cámara
                 if (distanciaActual <= 240) {
                     falloValidacion("Acérquese", "a la cámara");
                     return;
@@ -172,7 +171,6 @@ function iniciarEvaluacion() {
                     barraProgreso.setProgresoObjetivo(20);
                 }
 
-                // 2. Centrado en el óvalo
                 if (!centrado) {
                     falloValidacion("Centre la Cara", "dentro del óvalo");
                     return;
@@ -182,7 +180,6 @@ function iniciarEvaluacion() {
                     barraProgreso.setProgresoObjetivo(40);
                 }
 
-                // 3. Mirada al frente
                 if (!miradaDelante(deteccion.landmarks)) {
                     falloValidacion("Gire la cabeza", "hacia el frente");
                     return;
@@ -192,7 +189,6 @@ function iniciarEvaluacion() {
                     barraProgreso.setProgresoObjetivo(60);
                 }
 
-                // 4. Inclinación vertical
                 if (pitch <= 0.5) {
                     falloValidacion("Incline la cabeza", "hacia abajo");
                     return;
@@ -206,7 +202,6 @@ function iniciarEvaluacion() {
                     barraProgreso.setProgresoObjetivo(80);
                 }
 
-                // 5. Ojos abiertos
                 if (!EAR_BASE) {
                     falloValidacion("Abra los ojos", "y mire a la cámara");
                     evaluarOjoAbierto(deteccion.landmarks);
@@ -219,7 +214,6 @@ function iniciarEvaluacion() {
 
                 framesRegistro++;
 
-                // 6. Captura automática tras suficientes cuadros estables
                 if (!registroEnCurso && framesRegistro >= Frames_para_Registro) {
                     registroEnCurso = true;
                     botonVolver.disabled = true;

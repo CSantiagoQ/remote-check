@@ -18,7 +18,7 @@ import { iniciarDetector } from './detectorCara.js';
 import { crearControladorInstrucciones, crearControladorBarraProgreso, actualizarUI, crearControladorToast } from './controladorUI.js';
 import { cargarModelos, iniciarCamara, esperarVideoListo, configurarOverlay, capturarBlobEstandarizado } from './utilidadesCamara.js';
 import { calcularEAR, evaluarPosicion, miradaDelante, calcularPitch } from './utilidadesGeometria.js';
-import { acercarse } from './utilidadesGeometria.js'; // asumiendo que existe
+import { acercarse } from './utilidadesGeometria.js';
 
 const controlador = crearControladorInstrucciones(linea1, linea2);
 const barraProgreso = crearControladorBarraProgreso(barraCargaContainer, barraCarga, spanNombre);
@@ -108,7 +108,6 @@ async function iniciarEvaluacion() {
                     barraProgreso.iniciar();
                 }
 
-                // 1. Distancia
                 if (distanciaActual <= 240) {
                     falloValidacion("Acérquese", "a la cámara");
                     return;
@@ -122,7 +121,6 @@ async function iniciarEvaluacion() {
                     barraProgreso.setProgresoObjetivo(20);
                 }
 
-                // 2. Centrado en el óvalo
                 if (!centrado) {
                     falloValidacion("Coloque su cabeza", "en el centro del óvalo");
                     return;
@@ -132,7 +130,6 @@ async function iniciarEvaluacion() {
                     barraProgreso.setProgresoObjetivo(40);
                 }
 
-                // 3. Mirada al frente
                 if (!miradaDelante(deteccion.landmarks)) {
                     falloValidacion("Gire la cabeza", "hacia el frente");
                     return;
@@ -142,7 +139,6 @@ async function iniciarEvaluacion() {
                     barraProgreso.setProgresoObjetivo(60);
                 }
 
-                // 4. Inclinación
                 if (pitch <= 0.5) {
                     falloValidacion("Incline la cabeza", "hacia abajo");
                     return;
@@ -156,7 +152,6 @@ async function iniciarEvaluacion() {
                     barraProgreso.setProgresoObjetivo(80);
                 }
 
-                // 5. Ojos abiertos
                 if (!EAR_BASE) {
                     falloValidacion("Abra los ojos", "y mire a la cámara");
                     evaluarOjoAbierto(deteccion.landmarks);
@@ -231,7 +226,6 @@ function falloValidacion(mensaje1, mensaje2) {
     framesVerificacion = 0;
 }
 
-// --- Envío de foto al backend ---
 async function enviarFoto() {
     try {
         const blob = await capturarBlobEstandarizado(video);
@@ -284,7 +278,6 @@ async function enviarFoto() {
         toast.ocultar();
 
         if (data.success) {
-            // Éxito: foto enviada a revisión
             finalizarCaptura();
             Swal.fire({
                 title: '¡Foto enviada!',
@@ -307,7 +300,6 @@ async function enviarFoto() {
                     confirmButtonText: "Reintentar"
                 }).then((result) => {
                     if (result.isConfirmed) {
-                        // Reiniciar estado para reintentar
                         verificacionEnCurso = false;
                         pasoActual = 0;
                         EAR_BASE = null;

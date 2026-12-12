@@ -60,7 +60,6 @@
                 codigo = resultado.code;
             }
         } catch {
-            // Si la respuesta no llega, el servidor no ha confirmado el guardado.
         }
 
         password.value = '';

@@ -63,7 +63,6 @@ $(function () {
     });
 });
 
-// Manejador de clic para el botón "Ver foto de verificación" en el historial
 $(document).on('click', '.ver-foto-btn', function (e) {
     e.preventDefault();
 

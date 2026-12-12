@@ -1,5 +1,3 @@
-// Módulo compartido: utilidadesCamara.js
-// Funciones de carga de modelos, activación de cámara, espera de video, overlay y captura.
 
 export async function cargarModelos() {
     const modelsUrl = window.MODELS_URL;

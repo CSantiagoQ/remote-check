@@ -1,9 +1,4 @@
-// Módulo compartido: controladorUI.js
-// Componentes de interfaz de usuario reutilizables.
 
-// ----------------------------------------------------------
-// Controlador de instrucciones (estabilidad + animación)
-// ----------------------------------------------------------
 export function crearControladorInstrucciones(linea1, linea2, claseAnimacion = 'cambiando') {
     const ESTABILIDAD = 5;
     let colaObservada = [];
@@ -80,9 +75,6 @@ export function crearControladorInstrucciones(linea1, linea2, claseAnimacion = '
     return { actualizar, forzar, reiniciar };
 }
 
-// ----------------------------------------------------------
-// Controlador de la barra de progreso
-// ----------------------------------------------------------
 export function crearControladorBarraProgreso(barraCargaContainer, barraCarga, spanNombre) {
     let intervaloBarra = null;
     let barraIniciada = false;
@@ -153,9 +145,6 @@ export function crearControladorBarraProgreso(barraCargaContainer, barraCarga, s
     return { establecerNombre, iniciar, reiniciar, setProgresoObjetivo, completar, estaIniciada };
 }
 
-// ----------------------------------------------------------
-// Actualizar el óvalo y el fondo exterior según el encuadre
-// ----------------------------------------------------------
 export function actualizarUI(estado, mascaraOvalo) {
     if (mascaraOvalo.dataset.estadoEncuadre !== estado) {
         mascaraOvalo.dataset.estadoEncuadre = estado;
@@ -171,9 +160,6 @@ export function actualizarUI(estado, mascaraOvalo) {
     return estado;
 }
 
-// ----------------------------------------------------------
-// Toast de intentos
-// ----------------------------------------------------------
 export function crearControladorToast() {
     let toastIntentos = null;
 

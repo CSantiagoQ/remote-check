@@ -206,7 +206,6 @@ async function iniciarLiveness() {
 }
 
 async function verificarFacialConLiveness(imagenBase64) {
-    // El endpoint de comparación recibe una captura en PNG.
     const img = new Image();
     await new Promise((resolve, reject) => {
         img.onload = resolve;

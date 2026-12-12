@@ -1,5 +1,3 @@
-// Módulo compartido: utilidadesGeometria.js
-// Funciones matemáticas puras para análisis facial.
 
 export function calcularEAR(eye) {
     const v1 = distancia(eye[1], eye[5]);

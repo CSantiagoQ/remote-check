@@ -91,7 +91,6 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 });
 
-// Carga automática si la ruta contiene el ID de la persona
 document.addEventListener('DOMContentLoaded', function () {
     const idUrl = normalizarIdPersona(window.currentUserId);
     if (idUrl) {
@@ -99,7 +98,6 @@ document.addEventListener('DOMContentLoaded', function () {
         if (select) {
             if (select.querySelector(`option[value="${idUrl}"]`)) {
                 select.value = idUrl;
-                // Dispara el evento change para que se ejecuten los listeners existentes
                 select.dispatchEvent(new Event('change'));
             } else {
                 console.warn('El ID ' + idUrl + ' no está en el listado de personal.');
