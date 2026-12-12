@@ -339,18 +339,31 @@
 }
 
 .ui-login-form {
+    --ui-login-spacing: 1rem;
     display: grid;
-    gap: 1rem;
-    margin-top: 0.5rem;
+    gap: var(--ui-login-spacing);
+    margin-top: var(--ui-login-spacing);
 }
 
 .ui-login-error,
 .limites-intentos-dialog-error {
-    min-block-size: 2.6em;
-    margin: 0.5rem 0 0;
     color: var(--ui-danger);
     font-size: 0.875rem;
     line-height: 1.3;
+}
+
+.ui-login-error {
+    margin: 0;
+}
+
+/* Keep the live region available without adding an empty grid row. */
+.ui-login-error:empty {
+    position: absolute;
+}
+
+.limites-intentos-dialog-error {
+    min-block-size: 2.6em;
+    margin: 0.5rem 0 0;
 }
 
 .ui-login-form #password[aria-invalid="true"],

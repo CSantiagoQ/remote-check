@@ -23,8 +23,6 @@
                 <p class="ui-description">Ingresa tus credenciales para acceder al sistema.</p>
             </div>
 
-            <p id="login-error" class="ui-login-error" role="alert"><?= esc(session()->getFlashdata('error') ?? '') ?></p>
-
             <form id="login-form" class="ui-login-form" method="post" action="<?= base_url('login') ?>">
                 <?= csrf_field() ?>
                 <div class="ui-field">
@@ -36,6 +34,8 @@
                     <label for="password">Contraseña</label>
                     <input class="ui-input" id="password" type="password" name="password" autocomplete="current-password" aria-describedby="login-error" required>
                 </div>
+
+                <p id="login-error" class="ui-login-error" role="alert"><?= esc(session()->getFlashdata('error') ?? '') ?></p>
 
                 <button class="ui-primary-button" type="submit" id="btnEntrar">Iniciar sesión</button>
             </form>
