@@ -353,12 +353,9 @@
 }
 
 .ui-login-error {
+    /* Reserve two lines so showing the alert does not move the form. */
+    min-block-size: 2.6em;
     margin: 0;
-}
-
-/* Keep the live region available without adding an empty grid row. */
-.ui-login-error:empty {
-    position: absolute;
 }
 
 .limites-intentos-dialog-error {
