@@ -134,5 +134,4 @@ _modules/*
 /.claude/
 /prototypes/
 
-# Migraciones locales de base de datos
 /app/Database/Migrations/

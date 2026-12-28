@@ -19,15 +19,8 @@ class ContentSecurityPolicy extends BaseConfig
     // Broadbrush CSP management
     // -------------------------------------------------------------------------
 
-    /**
-     * Diagnóstico local en el navegador, sin enviar URLs con tokens a un recolector.
-     */
     public bool $reportOnly = true;
 
-    /**
-     * Activa la CSP sólo para las pantallas validadas por CspEnforcementFilter.
-     * Desactivar para volver a sólo reporte sin cambiar las directivas.
-     */
     public bool $enforceValidatedPages = false;
 
     /**
@@ -215,8 +208,5 @@ class ContentSecurityPolicy extends BaseConfig
      */
     public string $scriptNonceTag = '{csp-script-nonce}';
 
-    /**
-     * No buscar ni sustituir marcadores en respuestas JSON, imágenes o comprobantes.
-     */
     public bool $autoNonce = false;
 }

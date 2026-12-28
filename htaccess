@@ -1,7 +1,5 @@
 <IfModule mod_rewrite.c>
   RewriteEngine On
-  # cuando la URL no apunte a un archivo/carperta real,
-  # reescribe todo a public/ excelente
   RewriteCond %{REQUEST_URI} !^/remote-check/public/
   RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>

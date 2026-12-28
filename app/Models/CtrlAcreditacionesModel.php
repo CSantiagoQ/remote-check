@@ -51,7 +51,6 @@ class CtrlAcreditacionesModel extends Model
 
     public function contarFallosLocales($usuarioId, $periodoNumero)
     {
-        // Último registro que no sea fallo local (éxito real o cambio de foto)
         $ultimoExito = $this->sinFallosDeRegistroPresencial()->where('usuario_id', $usuarioId)
             ->where('periodo_numero', $periodoNumero)
             ->where('exito !=', 'I')
