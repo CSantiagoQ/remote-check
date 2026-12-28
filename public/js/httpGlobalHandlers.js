@@ -147,7 +147,6 @@
     if (window.jQuery && jQuery.fn && jQuery.fn.dataTable) {
         jQuery.fn.dataTable.ext.errMode = 'none';
 
-        // DataTables 3 uses native XHR, so jQuery's ajaxError won't see these responses.
         jQuery(document).on('xhr.dt', function (event, settings, json, xhr) {
             if (xhr && manejarEstadoHttp(xhr.status)) {
                 event.preventDefault();

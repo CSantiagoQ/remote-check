@@ -86,7 +86,6 @@ window.addEventListener('message', async (event) => {
 
     if (data?.type === 'LIVENESS_ERROR') {
         cerrarCaptura();
-        // El detector incrustado entrega texto, no el código de estado del SDK.
         const falloServicio = data.payload === 'Problema del servidor. Inténtalo de nuevo más tarde.'
             || data.payload === 'Invalid region in FaceLivenessDetector or credentials are scoped to the wrong region.'
             || (typeof data.payload === 'string' && /^The security token included in the request is (invalid|expired)/i.test(data.payload));

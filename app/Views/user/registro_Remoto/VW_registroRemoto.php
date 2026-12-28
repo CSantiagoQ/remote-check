@@ -8,7 +8,6 @@
     <link rel="stylesheet" href="<?= base_url('css/w3.css') ?>">
     <link rel="stylesheet" href="<?= base_url('css/checador-ui.css') ?>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css">
-    <!-- CSS reutilizados -->
     <link rel="stylesheet" href="<?= base_url('css/procesos-con-Camara.css') ?>">
     <link rel="stylesheet" href="<?= base_url('css/barra-progreso.css') ?>">
 </head>

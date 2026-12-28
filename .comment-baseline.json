@@ -615,26 +615,6 @@
     "e0cde060737c9e453f341b7acc9bbbf3853e2e272fcd3233855ad7352e746edf": 1,
     "e902d486af64b6bc6d8fc3a28f84288c2853280f1374ab97af7c2ab7b7d9d45b": 1
   },
-  "app/Views/operador/VW_fotoUsuario.php": {
-    "0915a734d20fc020aa92e34522a0f86cd7dcf869c6d960c859fffa24a9d5dca9": 1,
-    "d9e72be6f073aeb2f041281b75681e35e2609ab8fe127c68987d8fcde9a9cd5b": 1
-  },
-  "app/Views/operador/VW_verificacionLocal.php": {
-    "0915a734d20fc020aa92e34522a0f86cd7dcf869c6d960c859fffa24a9d5dca9": 1,
-    "5eec2025f9e40af668942c7a237fccc930e7d451ea47375097181ae3c4573935": 1,
-    "bdcdf52bd00b5f1423b9fd8edad23118d6b82a04aafae5d610f982cff2378b7f": 1,
-    "d9e72be6f073aeb2f041281b75681e35e2609ab8fe127c68987d8fcde9a9cd5b": 1
-  },
-  "app/Views/user/VW_verificacionLiveness.php": {
-    "bce72e27b0db55c3ef385253f6dc635c0a2b574f2c7e1f132f25bc34f60cb46b": 1
-  },
-  "app/Views/user/VW_verificacionSinLiveness.php": {
-    "0915a734d20fc020aa92e34522a0f86cd7dcf869c6d960c859fffa24a9d5dca9": 1,
-    "d9e72be6f073aeb2f041281b75681e35e2609ab8fe127c68987d8fcde9a9cd5b": 1
-  },
-  "app/Views/user/registro_Remoto/VW_registroRemoto.php": {
-    "f3c66827bc6ac772376ec7fe3c6d7b3267fd75d53e32b93f996bf157c35a4d47": 1
-  },
   "builds": {
     "2ccbd41d6ab5624cafc558203a5b9269d327f5074af0617b425ad54fb1fb87bd": 1,
     "87fa28d8839fb3e451b8cd90af9463eceb71eae93a4afefae6c9ae804fe016de": 1,
@@ -694,34 +674,6 @@
     "e9194daf14bd02d83fca3f45236623cd8c02562f39d9dff393ddc1a77073140f": 1,
     "f4aaba043dcc4905bf59e3948748cddcb6298cbab0d4af40636860cc370c819e": 1
   },
-  "public/css/checador-ui.css": {
-    "1a07cbdce44ae9b03984b03b65377ce3ba918645a2cae1c248ddee4b348ba77c": 1,
-    "23d56dcd796e63d802124d3bbbc134a3aa554e672ca48a95e95e35fe4ebd0e3e": 1,
-    "24e8c4e83994b608e24209ae4ce0876d50f45dc94636cc5caf8eaa47f5b0beef": 1,
-    "3b1e68947071a0689dc3c2447736bd18208bf67dca222891aff2f52b315f30cf": 1,
-    "491ed2671cb5f4ff2f7adf32ecf7f445f23bcad85b612075830ab277137f96cf": 1,
-    "70547dc697aa87a038fd3ec0ef5d7d8de2a526cbf68c4d19f1c4b59ab0a0a10d": 1,
-    "74e9f71f923467ee577b300d6406adb3a74b67c04c524b9d1d8228d2afeed018": 1,
-    "7d0a733c3c72a125228b541f08fac1fff0864c2352c8b2d34a4927a77a4e55a4": 1,
-    "7d19fffe2f02cbb156de0a886a7423cd3be8b12d8ef0155ec00e953b53b5b357": 1,
-    "83f7760ec457ca14a17c0a5d31044a7fe532dc8be8bfaa261a3fad972573c5f2": 1,
-    "a2a9c72b6a9390b7a345a45dbe2ce4f93ec53f25ccd5f5eaa2de0db8a39e3055": 1,
-    "a665e26efec35d50536034476b229978682822b3888ee2ed7dbf3992b99e3189": 1,
-    "af159ff8315d16008c29064cfb76d87fcb0b8c355584e2bd0e110129c3bf0f34": 1,
-    "b17bd001b8b30b5d4e4a62f8d76459d4b56842e2297dbedd27a40374a7dc331c": 1,
-    "d2f7934866ec31e5aa5df10ea76098b9dd58a51f090bc69ef37373bf81de8977": 1,
-    "e8179ee776647f7cca56780aa6274b404e47704b575f7a03c3ae62648f315df2": 1,
-    "eea87922d5826d94ef490aeafe64ddbb0d84d0fe26d83bf84cdacadcbc65329c": 1,
-    "f50e6c248d790fa7ba1c170d711f01826a9f9c418f37b95ee61f42d1a686a990": 1
-  },
-  "public/css/procesos-con-Camara.css": {
-    "14c9ae086321361b7e857fe37e9506967a3f1505e7d958094ecc89f268c2c187": 1,
-    "c470c621a1982315616d589e69f83b42fb90e0ebd887cb8245b078fa6efbac61": 1
-  },
-  "public/css/verificacion-liveness.css": {
-    "86f8054dcf2e4306c3ea0e73a9574ffd2c72cb2640a8970f0e33cef993346d6d": 1,
-    "e4dd3e8d282f8ca4da4f7e6cbe9f2534e5cae12a4eaf70018802767e690839b5": 1
-  },
   "public/htaccess": {
     "02fc1a33bb713d340bf98a85288fd5827daeacb7c63ed0aff11f2d75a1205647": 1,
     "045b6947a24e9f338d3acfff4d01f993951bddcf0bed2f6b278317ec756d5f8e": 1,
@@ -754,31 +706,6 @@
     "dcdbcc29e688fb16da2ce9cd1c98d11ef1153e45cb68b4daf182732cbb704f6d": 1,
     "e1a2a563addbb1a73528550ef53284b0904474371ceacf82a7fa69e2bf11dc0b": 1,
     "ed21da2c94ddb704e9a56d004c53a5f14c7ec002aaf9bf568e60af52045fff92": 1
-  },
-  "public/js/fotoUsuario.js": {
-    "19425e1660bbc175bb18fff60c6447265d5c134a00befde33e8b347c0c66666c": 1,
-    "83d67cd941c7a936aa6b6961ecfb072f459185ad700c4f908ee8ef4ca1158c25": 1
-  },
-  "public/js/httpGlobalHandlers.js": {
-    "c268e2ff1524b63fe5ac02ea477bc6f7a8ae1be37a2fd600572935f4d507cfbd": 1
-  },
-  "public/js/login-validation.js": {
-    "7449ac97a7e66054360b0ef0842f01015b6fe7a9e953ed9c8143a4b98621ea72": 1,
-    "d3eb4cc600810463cc43ab20e86fa8bcd3f76fd7d5e35692c36ab59f8c91da06": 1
-  },
-  "public/js/registroRemoto.js": {
-    "204149dc8fce6eb10266f8800bbe20468c0a0c4108b0336a691dd118c6d32b6e": 1,
-    "4c21b7ffbea9839f46a3684f72e7134f8ac7f4025a40d67da6414ff4b3e3c323": 1
-  },
-  "public/js/utilidadesCamara.js": {
-    "7ae0450ee05609bf0df49f94c33ed3d1419e4dabff4a70f521ccebbd6227e870": 1
-  },
-  "public/js/verificacionLiveness.js": {
-    "3f37c3d91a39f8fb125c9eb79bddb88914ded4131840e75b455b1f25e970cad4": 1
-  },
-  "public/js/verificacionLocal.js": {
-    "19425e1660bbc175bb18fff60c6447265d5c134a00befde33e8b347c0c66666c": 1,
-    "81891b071491df314d58d4fcbb06c6ba44a7c147c40ad645961c0cdc5248405d": 1
   },
   "spark": {
     "0f0d498e34b5c263a15f19902691081ea30365525580ac000ef66fd7dc3c0b08": 1,

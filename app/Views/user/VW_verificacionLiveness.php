@@ -10,7 +10,6 @@
     </header>
 
     <div class="ui-panel camera-panel">
-        <!-- Contenedor del iframe (inicialmente vacío) -->
         <div id="liveness-container" class="liveness-wrapper" hidden>
             <div id="liveness-timer" class="liveness-timer" hidden>30s</div>
             <iframe id="liveness-iframe"

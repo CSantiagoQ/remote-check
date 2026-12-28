@@ -1,7 +1,6 @@
 @import url("button-press.css");
 
 :root {
-    /* Shared dark UI palette */
     --ui-canvas: #040506;
     --ui-surface: #171d19;
     --ui-ink: #edf4ef;
@@ -19,7 +18,6 @@
     --ui-gutter: clamp(1rem, 3vw, 2.5rem);
     --ui-font: "Segoe UI", system-ui, sans-serif;
 
-    /* Existing views still use these tokens. */
     --tinto-oscuro: #4a1f25;
     --tinto-medio: #6c2f36;
     --tinto-claro: #f6f4f2;
@@ -46,7 +44,6 @@
 .checador-app {
     display: flex;
     flex-direction: column;
-    /* Keep legacy page content on its existing light palette. */
     background: #f5f4f2;
     color: #25282b;
 }
@@ -281,7 +278,6 @@
     background-color: var(--ui-accent-hover);
 }
 
-/* Mi cuenta */
 .ui-session-notice a {
     color: var(--ui-accent);
     font-weight: 600;
@@ -314,7 +310,6 @@
     background: var(--ui-danger-surface);
 }
 
-/* Login */
 .checador-login {
     display: flex;
     flex-direction: column;
@@ -353,7 +348,6 @@
 }
 
 .ui-login-error {
-    /* Reserve two lines so showing the alert does not move the form. */
     min-block-size: 2.6em;
     margin: 0;
 }
@@ -687,7 +681,6 @@
     }
 }
 
-/* Inicio compartido y del operador */
 .welcome-name {
     color: var(--ui-accent);
     overflow-wrap: anywhere;
@@ -713,7 +706,6 @@
     text-decoration: none;
 }
 
-/* Shared table pages */
 .ui-table-heading {
     display: flex;
     flex-wrap: wrap;
@@ -784,7 +776,6 @@
     --personal-row-background: var(--ui-surface);
 }
 
-/* Responsive details share their parent’s stripe without shifting subsequent rows. */
 .personal-page #tablaPersonal > tbody > tr:nth-child(odd of :not(.child)),
 .personal-page #tablaPersonal > tbody > tr:nth-child(odd of :not(.child)) + tr.child {
     --personal-row-background: #2b352e;
@@ -923,7 +914,6 @@
     cursor: pointer;
 }
 
-/* Actualizar datos */
 .actualizar-grid,
 .actualizar-panel,
 .actualizar-fields {
@@ -987,7 +977,6 @@
     }
 }
 
-/* Public remote registration */
 .checador-remote {
     display: grid;
     place-items: center;
@@ -1040,7 +1029,6 @@
     color: var(--ui-danger);
 }
 
-/* Camera pages. Keep capture geometry and script hooks unchanged. */
 .camera-operator {
     --camera-space-reserved: 22rem;
 }
@@ -1452,7 +1440,6 @@
     background: var(--ui-control-border);
 }
 
-/* The capture controller still uses W3 color classes to signal its state. */
 .camera-page .barra-relleno:is(.w3-indigo, .w3-green) {
     background: var(--ui-accent) !important;
 }
@@ -1471,7 +1458,6 @@
         --camera-space-reserved: 23.5rem;
     }
 
-    /* The longer self-service navigation wraps on narrow screens. */
     .camera-self-service:has(> .camara-card) {
         --camera-space-reserved: 24rem;
     }
@@ -1561,7 +1547,6 @@
     text-align: center;
 }
 
-/* Historial de verificaciones */
 .historial-profile {
     display: flex;
     flex-wrap: wrap;
@@ -1625,7 +1610,6 @@
     color: var(--ui-danger);
 }
 
-/* SweetAlert renders its dialogs outside the page wrapper. */
 .checador-app:has(.ui-table-page, .periodos-page, .camera-page, .actualizar-page) .swal2-container,
 .checador-remote .swal2-container {
     --swal2-background: var(--ui-surface);
@@ -1706,7 +1690,6 @@
     outline-offset: 2px;
 }
 
-/* The existing photo prompt sets inline button colors. */
 .checador-app:has(.actualizar-page) .swal2-container .swal2-confirm {
     background-color: var(--ui-accent) !important;
     color: var(--ui-on-accent);
@@ -1717,7 +1700,6 @@
     color: var(--ui-ink);
 }
 
-/* Periodos y límites de intentos */
 .periodos-panel,
 .periodos-form,
 .periodos-dates,
