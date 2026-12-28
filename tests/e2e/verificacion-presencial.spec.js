@@ -17,7 +17,6 @@ test('el operador verifica a la persona y ella consulta su comprobante presencia
   await operador.getByRole('row').filter({ hasText: 'Prueba presencial' }).getByTitle('Verificar usuario').click();
   await expect(operador.getByRole('heading', { name: 'Verificación Presencial', exact: true })).toBeVisible();
 
-  // Sustituye únicamente la captura: el envío, la comparación y el almacenamiento pasan por la aplicación.
   const { csrfHash, currentUserId } = JSON.parse(await operador.locator('script#page-config').textContent());
   const respuesta = await operador.request.post(new URL('rekognition/verificar-1a1-presencial', origen).href, {
     maxRedirects: 0,

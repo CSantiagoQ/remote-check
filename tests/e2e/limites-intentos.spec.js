@@ -41,7 +41,6 @@ test('solo ADMIN puede guardar los límites globales y ambos deben ser válidos'
   await test.step('cancelar cierra el diálogo, limpia la contraseña y conserva los valores escritos', async () => {
     await remoto.fill('7');
     await presencial.fill('4');
-    // Registrar cualquier POST de guardado durante la cancelación.
     let envios = 0;
     const registrarEnvio = peticion => {
       if (peticion.url() === destino && peticion.method() === 'POST') envios++;

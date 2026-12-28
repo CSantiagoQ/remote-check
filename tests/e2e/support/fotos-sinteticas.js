@@ -1,4 +1,3 @@
-// PNG sintéticos sin datos biométricos. Las medidas 82–84 seleccionan errores en el simulador HTTP.
 const fotos = {
   80: 'iVBORw0KGgoAAAANSUhEUgAAAFAAAABQCAIAAAABc2X6AAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAKklEQVR42u3BAQ0AAADCoPdPbQ43oAAAAAAAAAAAAAAAAAAAAAAAAODXAEtQAAEicR4dAAAAAElFTkSuQmCC',
   81: 'iVBORw0KGgoAAAANSUhEUgAAAFEAAABRCAIAAAAl7d1hAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAKklEQVR42u3BMQEAAADCoPVPbQ0PoAAAAAAAAAAAAAAAAAAAAAAAAAB+DU00AAEFuhV6AAAAAElFTkSuQmCC',
@@ -12,7 +11,6 @@ function fotoSintetica(lado = 80) {
 }
 
 function fotoSinteticaConExif(lado = 80, variante = 0) {
-  // Bloques PNG eXIf con CRC válido: cambian los metadatos, no los píxeles.
   const bloque = Buffer.from([
     '0000001a6548496649492a00080000000100120103000100000001000000000000003b459535',
     '0000001a6548496649492a0008000000010012010300010000000200000000000000b5ca92d6',
@@ -22,7 +20,6 @@ function fotoSinteticaConExif(lado = 80, variante = 0) {
 }
 
 function fotoJpegConExifDanado() {
-  // JPEG sintético negro de 80 × 80. El IFD de orientación apunta fuera del APP1.
   const jpeg = Buffer.from(
     '/9j/4AAQSkZJRgABAQEAYABgAAD//gA7Q1JFQVRPUjogZ2QtanBlZyB2MS4wICh1c2luZyBJSkcgSlBFRyB2ODApLCBxdWFs' +
     'aXR5ID0gODUK/9sAQwAFAwQEBAMFBAQEBQUFBgcMCAcHBwcPCwsJDBEPEhIRDxERExYcFxMUGhURERghGBodHR8fHxMXIiQi' +

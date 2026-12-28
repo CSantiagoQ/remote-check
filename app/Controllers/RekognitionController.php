@@ -90,10 +90,6 @@ class RekognitionController extends BaseController
         return $this->_verificar(true);
     }
 
-    /**
-     * Método interno que orquesta la verificación.
-     * @param bool $esPresencial Selecciona el flujo local y registra al operario.
-     */
     private function _verificar(bool $esPresencial)
     {
         if (!CargaImagen::solicitudTieneTamanoAdmitido($this->request)) {
@@ -189,17 +185,6 @@ class RekognitionController extends BaseController
         }
     }
 
-    /**
-     * Procesa la verificación facial 1:1 con CompareFaces.
-     *
-     * @param string $targetId    ID de la persona a verificar
-     * @param string $imagenCapturada Bytes de la imagen de la cámara
-     * @param string $imagenReferencia Bytes de la foto de perfil
-     * @param int|null $operarioId
-     * @param string $periodoActivo
-     * @param string $tipoVerificacion A/P
-     * @return array
-     */
     private function procesarVerificacion(
         string $targetId,
         string $imagenCapturada,

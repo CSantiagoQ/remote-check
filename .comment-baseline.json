@@ -525,19 +525,6 @@
     "e57d2975f3c49c5b3396f267f24e99c5c45e1a720ff12244e5f90ff291df45b6": 1,
     "e7db233d59e2936b76c30f8c9136833404cfec7a6ee490ea29297285a15bb863": 1
   },
-  "app/Controllers/FotoUsuarioController.php": {
-    "cefbe042b2991dc5684e06de62287c56d787158881d7177b7c3a2cdab72ad201": 1
-  },
-  "app/Controllers/HistoricoIntentosVerificacionController.php": {
-    "0b876df6903c60c7e2299b01164e20496a38dbdfcee977d51bba731507bf4341": 1
-  },
-  "app/Controllers/ListadoPersonalController.php": {
-    "033020a98929f07758bee76cebdc2b253c8da30cdb685eb44701d9f07e245c93": 1
-  },
-  "app/Controllers/RekognitionController.php": {
-    "f267c147fbeeba72ff9b47ea96775ade1a0c5f172c2ebc051d37538107cde248": 1,
-    "f3fda3372b215c869765992652b7f307141944cf53fa31903d16314754c86559": 1
-  },
   "app/Language/en/Validation.php": {
     "a42c31c3b948b3500079c579c6f5f19c2700f5d593ec9cffc39de6a1cf29b303": 1
   },
@@ -545,14 +532,10 @@
     "491c532fb3a33981838dcbd39e50062b9b81397a445a6331fbe34badb4cd47b5": 1
   },
   "app/Libraries/CargaImagen.php": {
-    "86db4179725eecf52676787ec658208ba1d80977b444501229bffba87e40df32": 2,
-    "bc325b45b849481efcd5afa48c2c379eba9c30c9ec4a36f7cafe26d1c86d1b8c": 1
+    "86db4179725eecf52676787ec658208ba1d80977b444501229bffba87e40df32": 2
   },
   "app/Libraries/EntradaDataTables.php": {
     "fdc39d24c51a6d0c0f4fdc1ab09e4d56a56584cad29a3dd2c0fb57a5f43ef134": 1
-  },
-  "app/Libraries/GeneradorPDF.php": {
-    "5fdd48c80cf38cba6c6d9846395973c65584248dd87a95d59592960469e60b53": 1
   },
   "app/Libraries/RegistroIntentosAcreditacion.php": {
     "57b3594723b163541535666049800e7fa31956ba851cde3e4d371ff07aa50721": 1
@@ -561,7 +544,6 @@
     "5f1548d7989797323286742375b01a8bb9f0fc1b3ee8f35b43baa98f7c0a8ada": 1
   },
   "app/Libraries/ValidacionRostro.php": {
-    "440ebb5ed806d7fecae7a0599ae1a0714471a48b0465356e4099b91bf84bf9db": 1,
     "fb73293979c6dff0988fc1fbcfad5c2951b561661346df362fda782c7562d268": 1
   },
   "app/Models/ConfAcreditacionesModel.php": {
@@ -570,9 +552,6 @@
   "app/Models/CtrlAcreditacionesModel.php": {
     "d28a0bb26468175a3a458bf715e663f63083b3c2d18d64f2973e11331d37a6c4": 1,
     "f0195323fcb579e2240f67f053026ccf26d3b8934a8ea693e0fc79bad55e0d69": 1
-  },
-  "app/Models/HistoricoIntentosVerificacionModel.php": {
-    "64f98d1c8bc0a90dd0aa58b20312fbc7c33ebff409484fa8608d1a990fbdaa2c": 1
   },
   "app/Views/errors/cli/error_exception.php": {
     "60995bacab8bcb58eb3067fa3e1d748153733edc70e49fcc57e8eea952e68e11": 1,
@@ -630,9 +609,6 @@
     "c68466c476b012fee85020bbdde38e55366b5d01300196fa85695c86a75bfde7": 1,
     "d2c00283773c41bbfa587e6a8416959f8eeff224fa855b91c2d38b2c853fb831": 1,
     "e5264352b372eb0713b90be3f4307fd39be1a1ea6236e4ec8a559d67b7424796": 1
-  },
-  "playwright.config.js": {
-    "c030d8b55ead6e524a3454050448196560e8fc8b95e2010c90dd0c78117b7395": 1
   },
   "preload.php": {
     "0181b8e9a048c4bd32d4a287383fa540653f90d091818bbeb3db7cec907534ec": 1,
@@ -735,94 +711,11 @@
     "f022e29cc231a49d60cf0e7be3fd50d56a5ebfeb13a55557898e5593ed7ce5dd": 1,
     "f65df69118913402af497d2f3e27c4fc5ee5efdf48bfdcb04966cad9bd284a74": 1
   },
-  "tests/e2e/csp-enforcement.spec.js": {
-    "05ca50cb1a0e9c2a757fcd1b990b2d4962aedddd382f83ddff2abb0a06b2998c": 1,
-    "70bd2432ad431410fe875029eb48459598d45d1fc5dc9d27dcfaec62a9794812": 1,
-    "9b22f4d1873e14295617397cf4efc0fc11ffd2c7ca6a36f62bc97570d25b3cbf": 1,
-    "b400aeb8bfc419688b0b9122400f1d8b615caae713365b4bd57f2b170cc1ac46": 1,
-    "e45573c5bfdce198327f98aa3108a016e33e84e05fcd95a399e952065fd676be": 1
-  },
-  "tests/e2e/foto-usuario.spec.js": {
-    "aed8ded56ef9abe527d26b2c89849d78a21893c13d61a13de2d9d776c3cd159b": 1
-  },
-  "tests/e2e/limites-intentos.spec.js": {
-    "a64500ecd63e9019038a30e50f35cd5a87e0e144d2cc9fb5cca38d5fb17ac85b": 1
-  },
-  "tests/e2e/security-headers.spec.js": {
-    "0b396caa7ee120e3115c7b7776deb9a243c1d6fb33e5e5a357e712092e158665": 1,
-    "0f982b174c0168c85c34c1754a2a6391a3c312e4e2c2ea64c45c14418df2e1b2": 1,
-    "1efd8ea32a9b14850a11f35d0aa7bbc371e8e6d5f7155d330d1ba0924d702f4d": 1,
-    "78acab8cb03573cf03995fc8c32b438ba7e3a91d92e54a0269c69ed3e5c68464": 1,
-    "b89c3e812936392ef629f6643528ab615e3a1630a38c725928535bd859ce3341": 1
-  },
-  "tests/e2e/support/fotos-sinteticas.js": {
-    "37464265fa065380bc4a21c5b5d49be836f798407cac0c2e0f9a3f15573034b9": 1,
-    "cb2f134f9067407ed13ebb22457fd019f14b115bb85fa00d90c7f99c034bc23e": 1,
-    "e70a28cfb6b6dc2efdd03610bf780499067090aae89e7e97b489308cf72448fe": 1
-  },
-  "tests/e2e/support/login-router.php": {
-    "14b2e480eb061a779b04237f4981bb1004cb0b347eee65f4ff19c21f6be86bf6": 1,
-    "b727d94278f1956a133b2b7e378ca32f58ac01ccacdb74c79f05518a70b9742c": 1
-  },
-  "tests/e2e/support/rekognition-router.php": {
-    "083bf580ca71cbb7d1530badd24d6b5bcbc28de42a09843e45c87f8bd608a34b": 1,
-    "090681a5a4576c4971af8b91c39e134debc0a6925882f55988e48db2697fe5ea": 1,
-    "29f3fb3a9ee2489b065fd9c2286672f158a22852d83b1742b4d5cbe9a80e901e": 1,
-    "4fbebea6238ff420c2cbddfad0529a5dc23395237c5089db7f4eb7e3b2ee85d4": 1,
-    "57192aea8e65ce6db44cd23c38a0b45bce4e6a26d09b1d69d621710e4bcb0111": 1
-  },
-  "tests/e2e/support/run-login.php": {
-    "091b4a14901032fe768eff3256db18f0e9a15c0c5d787365e606ad19bd06c1d3": 1,
-    "0e55a88c0884162c0dab2742965bd7f049a2e18e5136d60ce942f73b71ff7fe7": 1,
-    "0f9cadb78e9ca2dee9eb7ff4637c92f35255ca213c385a1331f425c96cfbf1b9": 1,
-    "1c2691f088f60985312c65853b0fb2109850a7550a8af54364a068834498685d": 1,
-    "6018d658dab94fa8a26fab2e4093334611eee3debc86e076a79ed785f3496f36": 1,
-    "6b36f9078ad106ff0db8d434abca70b6602183c7d4868c8e4f95d3b631f5161c": 1,
-    "944617dfd8b3c802931cd5b9b0898806d3c476569d1eea979e334c7474eb1163": 1,
-    "99e15fc124b6b8bcea50533170d077742598db18750fbd39a7348107da883527": 1,
-    "ca3f5cba5d55e8b8bfbae0778a58e912f2901dca0c96d68fc505fc2e86c59da6": 1,
-    "d1fd602805cc56ea9b48fb5418f9be744aa9710db8a26ef9a9baea4d06922844": 1
-  },
-  "tests/e2e/support/schema-login.sql": {
-    "493d81c2caa3fd323a340f7cb28ed45b9a48b44c489101d3aa35eb3b6b6a1265": 1
-  },
-  "tests/e2e/support/schema-registro-remoto.sql": {
-    "c9fc2062ecf32011edd0363000b8bae2d009d826bd8baa3501841c851c66cf32": 1
-  },
-  "tests/e2e/verificacion-liveness.spec.js": {
-    "56f0d1eec29739396881011f7f5161cfbfe29c9f2e8abd432c492bd81855715c": 1,
-    "d6c9277cd2f3625b5b093e69f55acab659af6dd897ffd865a91e1de3d8bd3ae8": 1
-  },
-  "tests/e2e/verificacion-presencial.spec.js": {
-    "a79b67693e742ed010d2adf3d9a2137fc2017592f2ef062e23473711f6dc6155": 1
-  },
-  "tests/e2e/verificacion-sin-liveness.spec.js": {
-    "d4023b740fa4e4de63e63ffb88f8909f5d1ce9a3e3d2ad7cb05efcbe89ab9886": 1
-  },
   "tests/feature/ArchivosPrivadosTest.php": {
-    "802560113fa7ba33f65915a4b7f0c8bf5ec9e04256229d49f3f432a91307bddc": 2,
-    "c9472260cf36e594ee72f8dfda150f99441c94bb73f16e884e861edc110ee470": 1
-  },
-  "tests/feature/CsrfProtectionTest.php": {
-    "b39c0673779fcb0ebdc6b6d5cf19ffbf47ac0d25aa08a0fbdb4f8aae04fb98b2": 1
-  },
-  "tests/feature/SecurityHeadersTest.php": {
-    "a540bf78118b6b52e74a38bd4102a958ca42b157ff631ba79b805c3ab2229e3a": 1,
-    "b081fe3467fa0d8d124fe1306672e98275d38f4bab6ddd19b32f191e0fdd0189": 1,
-    "e4ccf58bcef61286622a4699797704cf88bcc5b02964726d35bb44717600f348": 1
-  },
-  "tests/feature/ValidacionEntradasTest.php": {
-    "82b8cb937f09ee4fcdce49830399496872b67bc7aa55a416d3b6ce93c168a6d3": 1,
-    "bfe41b25e13809c71e6072bc4fab360219651dc556159a1892b266b64b29c74c": 1
+    "802560113fa7ba33f65915a4b7f0c8bf5ec9e04256229d49f3f432a91307bddc": 2
   },
   "tests/session/ExampleSessionTest.php": {
     "a2e8d30efc8d3c040d5d456a780cff9102254ce6ae72f5196f0e443807ccd845": 1
-  },
-  "tests/unit/CargaImagenTest.php": {
-    "72072901d51a4a51d6b49da15c17e66ed584bd2826ac1e3bde677a2521849aa2": 1,
-    "a06b368181d20a30f6ae23668d01891a3cc99165071e24a5316b5992a3fbc27d": 1,
-    "cd1c4bd731f0cddb7673e3fb21a66bc0c203fbed83c6d30475149880cd645131": 1,
-    "f3988bd257c59936ed3287c94a3188ab6cdb25c97a0a3f232c6fb2af79ceb75c": 1
   },
   "tests/unit/HealthTest.php": {
     "22f2638362aba463a4ba068f5f1559c25e28af9816aff93698861adf8c120e17": 1,

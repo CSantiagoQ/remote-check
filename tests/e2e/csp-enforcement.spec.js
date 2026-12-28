@@ -5,7 +5,6 @@ const reporteCsp = 'content-security-policy-report-only';
 const aplicadaCsp = 'content-security-policy';
 const modo = process.env.PLAYWRIGHT_CSP_MODE;
 
-// Las dos modalidades deben entregar exactamente estas directivas, sólo cambia el nombre de la cabecera.
 const directivasEsperadas = [
   "default-src 'self'", "base-uri 'self'", "child-src 'self'", "connect-src 'self'",
   "form-action 'self'", "frame-src 'self'", "frame-ancestors 'self'", "media-src 'self'",
@@ -41,7 +40,6 @@ async function prepararEnsayo(page, baseURL) {
   });
   await page.addInitScript(origenSonda => {
     document.addEventListener('securitypolicyviolation', evento => {
-      // Sólo conservar la directiva, el modo y si el recurso era nuestra sonda conocida.
       const bloqueado = evento.blockedURI;
       const esSonda = bloqueado === origenSonda || bloqueado.startsWith(origenSonda + '/');
       window.registrarAvisoCsp(`${evento.disposition}:${evento.effectiveDirective}${esSonda ? ':sonda' : ''}`);
@@ -49,7 +47,6 @@ async function prepararEnsayo(page, baseURL) {
   }, origenSonda);
 
   await page.routeWebSocket('**/*', socket => socket.close());
-  // Aislar la red sin modificar ninguna respuesta del servidor.
   await page.route('**/*', ruta => {
     const url = new URL(ruta.request().url());
     if (url.origin === origen.origin) return ruta.continue();
@@ -78,7 +75,6 @@ async function prepararEnsayo(page, baseURL) {
       await expect(page).toHaveURL(destino);
     },
     async sinAvisos() {
-      // Dejar tiempo para entregar los eventos CSP del último render al proceso de prueba.
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       expect([...avisos]).toEqual([]);
     },
@@ -135,7 +131,6 @@ test('la política HTTP real bloquea o sólo reporta scripts y estilos no autori
     };
   }, `${origenSonda}/prueba.js`);
   const bloquea = modo === 'enforce';
-  // En modo reporte la ruta de aislamiento aborta la sonda externa, no la CSP.
   expect(resultado).toEqual({
     estilo: bloquea ? '' : 'activo', atributo: bloquea ? '' : 'activo',
     script: !bloquea, evento: !bloquea, externo: 'bloqueado',

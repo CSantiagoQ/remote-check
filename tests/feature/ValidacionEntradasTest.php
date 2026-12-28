@@ -25,7 +25,6 @@ final class ValidacionEntradasTest extends CIUnitTestCase
             self::markTestSkipped('Se requiere la base de datos de pruebas en memoria.');
         }
 
-        // Estos rechazos no deben llegar al SDK; no usar credenciales ni un destino real.
         $_ENV['AWS_REGION'] = 'us-east-1';
         $_ENV['AWS_ACCESS_KEY_ID'] = 'fixture-key';
         $_ENV['AWS_SECRET_ACCESS_KEY'] = 'fixture-secret';
@@ -75,7 +74,6 @@ final class ValidacionEntradasTest extends CIUnitTestCase
     #[DataProvider('postsInvalidos')]
     public function testRechazaAntesDeConsultarTablas(string $ruta, ?string $rol, array $datos, array $esperado): void
     {
-        // No se crean tablas: si una entrada inválida llega a una consulta, falla la prueba.
         $this->preparar($rol);
         $respuesta = $this->post($ruta, $datos);
         $respuesta->assertStatus(200);

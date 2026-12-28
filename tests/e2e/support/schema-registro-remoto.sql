@@ -1,4 +1,3 @@
--- Estructura adicional para el caso de registro remoto; cargar después de schema-login.sql.
 CREATE TABLE `tokens_registro` (
   `id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `token` varchar(128) NOT NULL,

@@ -56,7 +56,6 @@ final class CargaImagenTest extends TestCase
         [$x, $y] = array_map(static fn (int $lado): int => intdiv($lado, 4), $dimensiones);
         $colores = [];
         foreach ([[$x, $y], [3 * $x, $y], [$x, 3 * $y], [3 * $x, 3 * $y]] as [$posX, $posY]) {
-            // Ignorar pequeñas variaciones de color de JPEG al comprobar cada cuadrante.
             $colores[] = imagecolorat($recodificada, $posX, $posY) & 0x808080;
         }
         self::assertSame($coloresEsperados, $colores);
@@ -75,7 +74,6 @@ final class CargaImagenTest extends TestCase
     public function testConservaElOriginalSiElExifNoSePuedeInterpretar(): void
     {
         $jpeg = self::imagen(80, 80, true);
-        // El directorio de orientación apunta fuera del segmento, pero los píxeles son válidos.
         $original = self::agregarExifJpeg($jpeg, "II\x2A\x00\xFF\xFF\xFF\x7F");
         $resultado = CargaImagen::desdeBase64(base64_encode($original));
         self::assertTrue($resultado['success']);
@@ -90,7 +88,6 @@ final class CargaImagenTest extends TestCase
         foreach ([$base64 . "\n", '!' . $base64, 'Zm9v====', ['imagen' => $base64], '', base64_encode('no es una imagen')] as $entrada) {
             self::assertFalse(CargaImagen::desdeBase64($entrada)['success']);
         }
-        // Una cabecera PNG con dimensiones válidas no basta.
         self::assertFalse(CargaImagen::desdeBase64(base64_encode(substr($bytes, 0, 33)))['success']);
     }
 
@@ -100,7 +97,6 @@ final class CargaImagenTest extends TestCase
         $sobreMaximo = str_repeat('!', $maxBase64 + 4);
         self::assertSame('La imagen excede 5 MiB.', CargaImagen::desdeBase64($sobreMaximo)['message']);
 
-        // El redondeo Base64 permite codificar un byte más sin aumentar la cadena.
         $sobreMaximoDecodificado = str_repeat('x', CargasImagen::MAX_BYTES_IMAGEN + 1);
         self::assertSame('La imagen excede 5 MiB.', CargaImagen::desdeBase64(base64_encode($sobreMaximoDecodificado))['message']);
     }

@@ -2,7 +2,7 @@
 
 - **Date recorded:** 2026-12-27
 - **Status:** in effect in the code
-- **Code:** `app/Libraries/GeneradorPDF.php`, `app/Libraries/RutasArchivos.php`, `app/Filters/DebugToolbarFilter.php`
+- **Code:** `app/Libraries/GeneradorPDF.php`, `app/Libraries/RutasArchivos.php`, `app/Libraries/RespuestaArchivoPrivado.php`, `app/Filters/DebugToolbarFilter.php`
 
 ## Context
 
@@ -13,6 +13,7 @@ Verification photo names used to combine the person's ID, padded to five digits,
 1. **Random 11-character names for verification photos.** They keep the minimum length of the old names without encoding the ID or the date. With `.png`, they take up 15 characters.
 2. **A new file never overwrites another.** `RutasArchivos::guardarNuevo()` opens files in `xb` mode, so a collision fails instead of replacing the file of another record.
 3. **No debug toolbar on requests with sensitive images or credentials.** `DebugToolbarFilter` skips the toolbar and its data collection on those routes.
+4. **The content determines the type of a served file.** `RespuestaArchivoPrivado` identifies PNG, JPEG and PDF from the bytes, not from the stored extension. Anything else gets a 404.
 
 ## Consequences
 

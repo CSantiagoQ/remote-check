@@ -25,7 +25,6 @@ final class SecurityHeadersTest extends CIUnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        // No heredar el tipo MIME ni la CSP finalizada de otra petición de prueba.
         Services::resetSingle('csp');
         Services::resetSingle('response');
         Services::resetSingle('redirectresponse');
@@ -47,7 +46,6 @@ final class SecurityHeadersTest extends CIUnitTestCase
 
     private function comprobarCabeceras(TestResponse $resultado, bool $camara = false, bool $microfono = false): void
     {
-        // FeatureTestTrait no envía la respuesta; send() finaliza la CSP en HTTP real.
         $respuesta = $resultado->response();
         $respuesta->getCSP()->finalize($respuesta);
 
@@ -68,7 +66,6 @@ final class SecurityHeadersTest extends CIUnitTestCase
     public function testLoginSoloReportaYNoEnviaDatosAUnRecolector(): void
     {
         self::assertFalse(config(ContentSecurityPolicy::class)->enforceValidatedPages);
-        // Evitar los nonces que añade la barra de depuración de PHPUnit.
         $resultado = $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])->get('login');
         $resultado->assertStatus(200);
         $this->comprobarCabeceras($resultado);

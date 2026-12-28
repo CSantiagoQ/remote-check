@@ -28,7 +28,6 @@ class ListadoPersonalController extends BaseController
     public function obtenerDatos()
     {
         $query = $this->request->getGet();
-        // El índice 0 es Acciones; conserva el ID como orden alternativo.
         $columns = ['user_id', 'user_id', 'user_names', 'first_last_name', 'second_last_name', 'rfc', 'curp', 'email'];
         $tabla = EntradaDataTables::leer($query, array_keys($columns), 1, 'asc');
         if ($tabla === null) {

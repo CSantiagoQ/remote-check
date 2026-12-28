@@ -59,13 +59,6 @@ class ValidacionRostro
         ];
     }
 
-    /**
-     * Evalúa brillo, lentes, oclusión, confianza y pose.
-     *
-     * @param array $faceDetail     FaceDetail devuelto por Rekognition
-     * @param int   $brilloMinimoRequerido  Brillo mínimo aceptable de 80% para procesos de Registro Remoto y Presencial. 60% Para Verificaciones Locales y Remotas
-     * @return array ['valido' => bool, 'mensaje' => string]
-     */
     public static function validarAtributosRostro(array $faceDetail, int $brilloMinimoRequerido = 80): array
     {
         $quality = $faceDetail['Quality'] ?? [];

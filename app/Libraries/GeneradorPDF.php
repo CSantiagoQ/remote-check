@@ -23,15 +23,6 @@ class GeneradorPDF
         return bin2hex(random_bytes(10)) . '.pdf';
     }
 
-    /**
-     * Genera un PDF de comprobante de verificación.
-     *
-     * @param array $datos con:
-     *   'ruta_foto', 'nombre_completo', 'curp', 'rfc',
-     *   'face_id', 'periodo', 'fecha_hora',
-     *   'ruta_pdf'; las rutas corresponden al almacenamiento privado.
-     * @return bool true si se generó correctamente
-     */
     public static function generarComprobantePDF(array $datos): bool
     {
         $options = new Options();

@@ -2,12 +2,6 @@
 
 declare(strict_types=1);
 
-// Uso: E2E_DB_USER=<usuario local> php tests/e2e/support/run-login.php
-// Use --presencial, --liveness, --sin-liveness o --foto-usuario. Combine con --registro-remoto para incluir las regresiones.
-// Ejecute --periodos, --periodo-bloqueado, --periodo-reinicio y --limites-intentos por separado: modifican el estado global.
-// Use --csp-enforcement o --csp-report-only por separado para verificar la CSP HTTP real, sin Rekognition.
-// E2E_DB_PASSWORD (opcional) y E2E_DB_PORT (3306 por defecto) son variables de proceso.
-// La cuenta local necesita crear y eliminar bases temporales remote_check_e2e_*.
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit(1);
@@ -60,7 +54,6 @@ $created = false;
 $hasRuntime = false;
 $result = 1;
 
-// Los procesos de prueba no heredan credenciales ni ajustes ajenos al entorno aislado.
 $platform = [];
 foreach (['PATH', 'SystemRoot', 'WINDIR', 'TEMP', 'TMP', 'HOME', 'USERPROFILE', 'LOCALAPPDATA', 'APPDATA', 'XDG_CACHE_HOME'] as $key) {
     if (($value = getenv($key)) !== false) {
@@ -83,7 +76,6 @@ try {
     }
 
     $db = new mysqli($host, $user, $dbPassword, null, $port);
-    // Sin IF NOT EXISTS: nunca se importa ni se borra una base preexistente.
     $db->query("CREATE DATABASE `$database` CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci");
     $created = true;
     $db->select_db($database);
@@ -182,7 +174,7 @@ try {
         $pipes,
         $root,
         $platform + [
-            'CI_ENVIRONMENT' => 'production', // HTTP real y grupo MariaDB, no el SQLite de PHPUnit.
+            'CI_ENVIRONMENT' => 'production',
             'LOGIN_E2E_WRITABLE' => $runtime,
             'app.baseURL' => $baseURL,
             'app.forceGlobalSecureRequests' => 'false',
@@ -336,7 +328,6 @@ function prepararDatosCsp(mysqli $db): void
 
     $db->query("INSERT INTO asistencias_history (usuario_id, periodo_numero, exito, contador_fallos)
         VALUES ($usuario, '2019-12', 'F', 1), ($usuario, '2020-01', 'F', 1)");
-    // Solicitud ya resuelta: permite abrir su foto sin bloquear el diálogo de Periodos ni usar AWS.
     $db->query("INSERT INTO tokens_registro (token, id_usuario, id_admin, periodo_numero, fecha_expiracion, estado)
         VALUES (SHA2('csp-revision', 256), $revision, $admin, '2020-01', '2020-01-31 23:59:59', 'aprobado')");
     $token = $db->insert_id;

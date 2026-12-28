@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-// Adaptador exclusivo del servidor desechable: no carga el .env del proyecto.
 $runtime = getenv('LOGIN_E2E_WRITABLE');
 if (PHP_SAPI !== 'cli-server' || $runtime === false || !is_dir($runtime)
     || ($_SERVER['REMOTE_ADDR'] ?? '') !== '127.0.0.1'
@@ -39,7 +38,6 @@ $paths = new class ($runtime) extends Config\Paths {
 require $paths->systemDirectory . '/Boot.php';
 
 if (getenv('CI_ENVIRONMENT') === 'production' && in_array($path, ['/__e2e/error-400', '/__e2e/error-500'], true)) {
-    // Provocar excepciones reales sólo en el servidor desechable, sin rutas de app ni datos reales.
     $app = CodeIgniter\Boot::bootWorker($paths);
     $routes = service('routes')->loadRoutes();
     $routes->get('__e2e/error-400', static function (): never {

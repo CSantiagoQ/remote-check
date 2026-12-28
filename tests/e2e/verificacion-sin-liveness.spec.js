@@ -18,7 +18,6 @@ test('la persona se verifica sin prueba de vida y consulta su comprobante', asyn
   await expect(page.getByRole('heading', { name: 'Verificación sin prueba de vida', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Activar cámara', exact: true })).toBeVisible();
 
-  // La prueba toma el contrato de envío de esta pantalla, sin ejecutar cámara ni encuadre.
   const { csrfHash, currentUserId } = JSON.parse(await page.locator('script#page-config').textContent());
   const enviar = (foto) => page.request.post(new URL('rekognition/verificar-1a1', origen).href, {
     maxRedirects: 0,

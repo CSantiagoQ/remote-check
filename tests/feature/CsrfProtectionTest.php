@@ -100,7 +100,6 @@ final class CsrfProtectionTest extends CIUnitTestCase
 
     private function withFixtureRoute(): self
     {
-        // Exercise the global filter without instantiating a controller that needs DB or AWS.
         return $this->withRoutes([
             ['POST', 'csrf-test', static fn () => service('response')->setJSON(['reached' => true])],
         ]);

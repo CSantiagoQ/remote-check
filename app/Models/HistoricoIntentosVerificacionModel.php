@@ -23,13 +23,6 @@ class HistoricoIntentosVerificacionModel extends Model
         return array_column($result, 'periodo_numero');
     }
 
-    /**
-     * Devuelve los datos paginados, filtrados y ordenados para el datatable del historial.
-     *
-     * @param int   $usuarioId
-     * @param array $params  Claves: 'periodo_filtro', 'global_search', 'start', 'length', 'order_column', 'order_dir'
-     * @return array         ['data' => array, 'recordsTotal' => int, 'recordsFiltered' => int]
-     */
     public function obtenerIntentosDatatable(int $usuarioId, array $params): array
     {
         $db = \Config\Database::connect();

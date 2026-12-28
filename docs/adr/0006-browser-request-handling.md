@@ -2,7 +2,7 @@
 
 - **Date recorded:** 2026-12-28
 - **Status:** in effect in the code
-- **Code:** `public/js/httpGlobalHandlers.js`, `public/js/fotoUsuario.js`, `public/js/verificacionLocal.js`, `public/js/login-validation.js`
+- **Code:** `public/js/httpGlobalHandlers.js`, `public/js/fotoUsuario.js`, `public/js/verificacionLocal.js`, `public/js/login-validation.js`, `public/js/listadoPersonal.js`, `app/Controllers/ListadoPersonalController.php`
 
 ## Context
 
@@ -16,6 +16,7 @@ Several screens send requests that change state on the server. A response can be
 4. **The photo prevalidation token is never resent.** The server may already have consumed it. If saving fails or cannot be confirmed, the screen returns to the capture step.
 5. **A late login response does not clear new input.** The rejection is ignored if the email or password has changed since the request was sent.
 6. **The login form sets `noValidate` from JavaScript.** The submit handler can then set the Spanish messages before reporting validity. Without JavaScript, the browser's own validation still applies.
+7. **The staff list sends column positions relative to the actions column.** The browser subtracts the expand control, so 0 is the actions column. It is not sortable; if it arrives anyway, the server sorts by ID, which is why `user_id` appears twice in the server's column list.
 
 ## Consequences
 
