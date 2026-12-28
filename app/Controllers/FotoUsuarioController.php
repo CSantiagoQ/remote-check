@@ -94,7 +94,6 @@ class FotoUsuarioController extends BaseController
         $tipo = $contexto['tipo'];
         $imagenBytes = $contexto['imagen_bytes'];
 
-        // ================= 1. Indexar en Rekognition (sin haber guardado archivo) =================
         try {
             $nuevoFaceId = $this->indexarEnRekognition($imagenBytes, (string) $usuarioId);
         } catch (AwsException $e) {
@@ -112,24 +111,19 @@ class FotoUsuarioController extends BaseController
             return $this->responderJson(['success' => false, 'message' => $mensaje]);
         }
 
-        // ================= 2. Si es cambio, eliminar face anterior =================
         if ($tipo === 'C' && !empty($faceIdExistente)) {
             $eliminado = $this->eliminarFaceDeRekognition($faceIdExistente);
             if (!$eliminado) {
-                // No revertimos la indexación nueva; solo registramos el error y continuamos
                 log_message('error', 'No se pudo eliminar la face anterior de Rekognition (face_id: ' . $faceIdExistente . ') para el ID de usuario ' . $usuarioId . '. Se continúa con la nueva face.');
             }
         }
 
-        // ================= 3. Guardar imagen de perfil en disco =================
         $rutaPerfil = $this->guardarImagenPerfil($imagenBytes, $usuarioId);
         if (!$rutaPerfil) {
-            // Revertir la indexación en Rekognition
             $this->eliminarFaceDeRekognition($nuevoFaceId);
             return $this->responderJson(['success' => false, 'message' => 'No se pudo guardar la imagen en el servidor.']);
         }
 
-        // ================= 4. Copiar a antecedentes, insertar en BD, generar PDF =================
         $nombreAntecedente = GeneradorPDF::generarNombreFotoAntecedente();
         $rutaAntecedente = RutasArchivos::rutaAntecedente($periodoActivo, $nombreAntecedente);
         if ($rutaAntecedente === null || !RutasArchivos::guardarNuevo($rutaAntecedente, $imagenBytes)) {
@@ -137,7 +131,6 @@ class FotoUsuarioController extends BaseController
             return $this->responderJson(['success' => false, 'message' => 'Error al archivar la imagen de verificación.']);
         }
 
-        // Registrar verificación automática (insert, PDF, actualización tabla de verdad)
         $resultado = $this->registrarVerificacionAutomatica($usuarioId, $nuevoFaceId, $tipo, $rutaAntecedente, $nombreAntecedente, $periodoActivo);
 
         if (!$resultado['success']) {
@@ -180,10 +173,6 @@ class FotoUsuarioController extends BaseController
             'periodo_activo' => $elegibilidad['periodo_activo'],
         ]);
     }
-
-    // ----------------------------------------------------------------
-    // Métodos privados
-    // ----------------------------------------------------------------
 
     private function prepararSolicitudImagen(bool $requiereToken = false): array
     {

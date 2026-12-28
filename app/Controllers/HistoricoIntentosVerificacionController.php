@@ -61,10 +61,8 @@ class HistoricoIntentosVerificacionController extends BaseController
 
         $aData = [];
         foreach ($result['data'] as $row) {
-            // Logica de motivo
             $motivoTexto = $this->formatearMotivo($row);
 
-            // Badge según el Valor de la columna virtual significado_exito
             $significado = $row['significado_exito'] ?? 'Desconocido';
 
             $esFallo = in_array($row['exito'], ['F', 'I', 'X'], true);
@@ -77,7 +75,6 @@ class HistoricoIntentosVerificacionController extends BaseController
             $contador = is_null($row['contador_fallos']) ? '–' : $row['contador_fallos'];
 
             if ($contexto['modoAcceso'] === 'OPERADOR') {
-                // Acciones: Botón para ver la foto de la verificación seleccionada como OPERADOR
                 $acciones = '';
                 $fotoNombre = $row['foto_nombre'] ?? '';
                 $rutaFoto = RutasArchivos::rutaAntecedente($row['periodo_numero'], $fotoNombre);
@@ -94,7 +91,6 @@ class HistoricoIntentosVerificacionController extends BaseController
                         . '</a></div>';
                 }
             } else {
-                // Acciones: Botón de Ver Comprobante solo en éxito y role USUARIO
                 $acciones = '';
                 if (!$esFallo) {
                     $urlComprobante = base_url('verificacion/comprobante/' . $row['id']);
@@ -104,7 +100,6 @@ class HistoricoIntentosVerificacionController extends BaseController
                 }
             }
 
-            // Formateo de Fecha
             $fecha = date('d/m/Y H:i:s', strtotime($row['created_at']));
 
             $aData[] = [
@@ -125,9 +120,6 @@ class HistoricoIntentosVerificacionController extends BaseController
         ]);
     }
 
-    /**
-     * USER usa su propio registro; OPERADOR/ADMIN consultan a la persona seleccionada desde el listado.
-     */
     private function resolveUserContext(?int $selectedUserId = null): ?array
     {
         $rol = (string) session()->get('rol');
@@ -190,9 +182,6 @@ class HistoricoIntentosVerificacionController extends BaseController
         return null;
     }
 
-    /**
-     * Construye el texto de la columna Motivo según las reglas de negocio.
-     */
     private function formatearMotivo(array $row): string
     {
         $exito = $row['exito'];
@@ -201,17 +190,14 @@ class HistoricoIntentosVerificacionController extends BaseController
 
         $esFallo = in_array($exito, ['F', 'I', 'X'], true);
 
-        // Éxito Con operario
         if (!$esFallo && !is_null($operario)) {
             return 'Verificación Presencial';
         }
 
-        // Éxito Sin operario
         if (!$esFallo) {
             return '–';
         }
 
-        // Fallo Con operario
         if (!is_null($operario)) {
             if (!empty($motivo)) {
                 return 'Presencial: ' . $motivo;
@@ -219,7 +205,6 @@ class HistoricoIntentosVerificacionController extends BaseController
             return 'Fallo en Presencial';
         }
 
-        // Fallo Sin operario
         return $motivo ?? '–';
     }
 
