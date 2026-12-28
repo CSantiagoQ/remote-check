@@ -16,39 +16,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  dependency-audit:
-    name: Dependency audit
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-
-      - name: Set up Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
-        with:
-          node-version: '24'
-
-      - name: Set up PHP
-        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
-        with:
-          php-version: '8.5'
-          tools: composer:v2
-          coverage: none
-
-      - name: Audit Composer packages
-        run: composer audit --locked --abandoned=report
-
-      - name: Audit npm packages
-        if: ${{ !cancelled() }}
-        run: npm audit
-
-  comment-lint:
-    name: Comment lint
-    if: github.event_name != 'schedule'
+  checks:
+    name: Checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -69,43 +38,39 @@ jobs:
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
         with:
           php-version: '8.5'
-          coverage: none
-
-      - name: Install lint dependencies
-        run: npm ci --ignore-scripts
-
-      - name: Test comment lint
-        run: npm run test:comment-lint
-
-      - name: Check comments against the ratchet
-        run: npm run lint:comments
-        env:
-          COMMENT_BASE_REF: ${{ github.event.pull_request.base.sha }}
-
-  phpunit:
-    name: PHPUnit
-    if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-
-      - name: Set up PHP
-        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
-        with:
-          php-version: '8.5'
           extensions: intl, mbstring, sqlite3
           tools: composer:v2
           coverage: none
 
+      - name: Audit Composer packages
+        run: composer audit --locked --abandoned=report
+
+      - name: Audit npm packages
+        if: ${{ !cancelled() }}
+        run: npm audit
+
+      - name: Install npm dependencies
+        id: npm
+        if: ${{ !cancelled() && github.event_name != 'schedule' }}
+        run: npm ci --ignore-scripts
+
+      - name: Test comment lint
+        if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
+        run: npm run test:comment-lint
+
+      - name: Check comments against the ratchet
+        if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
+        run: npm run lint:comments
+        env:
+          COMMENT_BASE_REF: ${{ github.event.pull_request.base.sha }}
+
       - name: Install Composer dependencies
+        id: composer
+        if: ${{ !cancelled() && github.event_name != 'schedule' }}
         run: composer install --no-interaction --no-progress --prefer-dist
 
       - name: Run PHPUnit
+        if: ${{ !cancelled() && steps.composer.outcome == 'success' }}
         run: composer test -- --no-coverage
 
   e2e:
