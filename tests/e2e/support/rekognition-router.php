@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-// Simulación HTTP de Rekognition (JSON) y STS (Query/XML). No identifica rostros ni persiste imágenes.
 if (PHP_SAPI !== 'cli-server' || ($_SERVER['REMOTE_ADDR'] ?? '') !== '127.0.0.1') {
     http_response_code(404);
     return;
@@ -22,7 +21,6 @@ if ($method === 'GET' && $path === '/health') {
     return;
 }
 
-// Configura una sola creación de sesión sin interceptar ninguna ruta de CodeIgniter.
 $fixture = sys_get_temp_dir() . '/liveness-mode';
 if ($method === 'PUT' && preg_match('#^/fixture/liveness/(confianza-baja|sin-coincidencia)$#D', $path, $match)) {
     http_response_code(file_put_contents($fixture, $match[1], LOCK_EX) !== false ? 204 : 500);
@@ -77,7 +75,6 @@ foreach ($imagenes as $imagen) {
     return;
 }
 
-// Un error HTTP 500 repetible permite comprobar también que el SDK no lo reintenta.
 $ladoError = match ($operation) {
     'RekognitionService.DetectFaces' => 82,
     'RekognitionService.CompareFaces' => 83,
@@ -169,7 +166,6 @@ function resultadosLiveness(string $sesion): ?array
 
 function compararFotos(string $captura): array
 {
-    // El lado de 91 px identifica la captura sintética sin coincidencia tras convertirla a PNG.
     return ['FaceMatches' => ladoCuadrado($captura) === 91 ? [] : [['Similarity' => 98.0]]];
 }
 
@@ -196,7 +192,6 @@ function imagenLiveness(int $lado): string
 function imagenValida(mixed $bytes): bool
 {
     $imagen = is_string($bytes) && $bytes !== '' ? base64_decode($bytes, true) : false;
-    // Los PNG de prueba con eXIf deben llegar recodificados al transporte (también al indexar).
     return $imagen !== false
         && !str_contains($imagen, "\x00\x00\x00\x1AeXIfII\x2A\x00");
 }

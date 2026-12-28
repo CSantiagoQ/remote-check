@@ -20,7 +20,6 @@ test('el operador registra y cambia fotos de referencia y los dos resultados que
     await test.step(resultado, async () => {
       const persona = await buscarEnPersonal(page, nombre);
       await persona.getByTitle('Registrar imagen', { exact: true }).click();
-      // El módulo enlaza «Confirmar y continuar» después de cargar el documento.
       await page.waitForLoadState('domcontentloaded');
       await expect(page.getByRole('heading', { name: 'Registro facial', exact: true })).toBeVisible();
       await expect(page.getByText(estado, { exact: true })).toBeVisible();

@@ -208,12 +208,6 @@ class HistoricoIntentosVerificacionController extends BaseController
         return $motivo ?? '–';
     }
 
-    /**
-     * Sirve la foto de una verificación exitosa.
-     *
-     * @param string $id ID de la acreditación
-     * @return \CodeIgniter\HTTP\Response|mixed
-     */
     public function foto(string $id)
     {
         $id = ValidacionEntrada::idRegistro($id);

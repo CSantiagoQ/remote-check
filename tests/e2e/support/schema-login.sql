@@ -1,4 +1,3 @@
--- Estructura de MariaDB para login y sus pantallas de destino; sin filas de origen.
 CREATE TABLE `users` (
   `user_id` int(11) NOT NULL AUTO_INCREMENT,
   `rfc` varchar(20) DEFAULT NULL,

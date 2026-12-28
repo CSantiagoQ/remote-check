@@ -357,11 +357,6 @@ class FotoUsuarioController extends BaseController
         return $this->response->setJSON($datos);
     }
 
-    /**
-     * Realiza la inserción en asistencias_history, genera el PDF y actualiza users.
-     *
-     * @return array Éxito o fallo con mensaje y url del PDF.
-     */
     private function registrarVerificacionAutomatica(int $usuarioId, string $faceId, string $tipo, string $rutaAntecedente, string $nombreAntecedente, string $periodoActivo): array
     {
         $pdfNombre = GeneradorPDF::generarNombreComprobante();

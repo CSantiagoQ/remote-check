@@ -9,7 +9,6 @@ test.beforeEach(async ({ page, baseURL }) => {
   await page.route('**/*', ruta => new URL(ruta.request().url()).origin === origen.origin
     ? ruta.continue() : ruta.abort());
 
-  // Registrar sólo la directiva y el modo, nunca URLs, tokens o fragmentos de código.
   await page.addInitScript(() => {
     window.infraccionesCsp = new Set();
     document.addEventListener('securitypolicyviolation', evento => {
@@ -44,7 +43,6 @@ async function pantalla(page, destino, camara = false, microfono = false) {
 
 async function sinAvisosCsp(page) {
   const avisos = await page.evaluate(async () => {
-    // Dar tiempo al navegador para entregar los eventos del último render.
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     return [...window.infraccionesCsp];
   });
@@ -128,7 +126,6 @@ async function comprobarError(respuesta, estado) {
   for (const nombre of cabecerasDeError) {
     expect(lineas.filter(({ name }) => name.toLowerCase() === nombre)).toHaveLength(1);
   }
-  // Detecta también dos políticas unidas en una sola línea.
   expect(respuesta.headers()['content-security-policy-report-only']).not.toContain(',');
 }
 
@@ -262,7 +259,6 @@ test.describe('pantallas con datos sintéticos', () => {
 
   test('los diálogos de reintento y límite usan estilos externos', async ({ page }) => {
     await entrar(page, 'user', './');
-    // Ejercitar los diálogos reales sin iniciar la cámara ni el detector de rostro.
     await page.route('**/js/verificacionSinLiveness.js', async ruta => {
       const respuesta = await ruta.fetch();
       await ruta.fulfill({ response: respuesta, contentType: 'text/javascript',
@@ -343,7 +339,6 @@ test.describe('pantallas con datos sintéticos', () => {
     await dialogo.getByRole('button', { name: 'Cancelar' }).click();
     await expect(dialogo).toBeHidden();
 
-    // Crear una solicitud de prueba sin encender la cámara.
     const config = JSON.parse(await page.locator('script#page-config').textContent());
     const envio = await page.request.post('./registro-remoto/procesar-foto', {
       maxRedirects: 0,

@@ -78,7 +78,6 @@ test('el sexto intento se bloquea después de cinco comparaciones sin coincidenc
   await expect(estado).toHaveText('Ha superado el límite de 5 intentos fallidos.');
   await expect(page.locator('iframe[title="Verificación con prueba de vida"]')).toBeHidden();
 
-  // En el simulador esta captura coincide. La prueba no depende solo del bloqueo de la pantalla.
   const fotoValida = fotoSintetica();
   const respuesta = await page.request.post(new URL('rekognition/verificar-1a1', origen).href, {
     maxRedirects: 0,
@@ -110,7 +109,6 @@ async function abrirVerificacion(page, origen, cuenta) {
   await page.context().route('**/*', (route) => new URL(route.request().url()).origin === origen.origin
     ? route.continue() : route.abort());
 
-  // Solo se reemplaza el detector embebido; el evento sale del iframe y la página conserva su manejador real.
   await page.route((url) => url.origin === origen.origin && url.pathname === '/liveness-app/index.html', async (route) => {
     expect(new URL(route.request().url()).search).toBe('');
     await route.fulfill({ contentType: 'text/html', body: `<!doctype html>

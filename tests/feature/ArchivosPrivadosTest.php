@@ -185,7 +185,6 @@ final class ArchivosPrivadosTest extends CIUnitTestCase
         $response = $this->autenticado($rol, $idSesion)->get('admin/aprobaciones/ver-foto/1');
         $response->assertStatus($codigo);
         if ($codigo === 200) {
-            // La cabecera corresponde al contenido, no al sufijo guardado.
             $this->assertArchivoPrivado($response, 'image/png', 'foto.png', $foto);
         }
     }

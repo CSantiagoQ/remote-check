@@ -193,7 +193,7 @@ final class CargaImagen
                 return null;
             }
             $tipo = ord($bytes[$marcador]);
-            if ($tipo === 0xDA || $tipo === 0xD9) { // Inicio de datos comprimidos o fin de imagen.
+            if ($tipo === 0xDA || $tipo === 0xD9) {
                 return 1;
             }
             if ($marcador + 2 >= $fin) {
