@@ -793,16 +793,16 @@
         },
         {
             "name": "masterminds/html5",
-            "version": "2.14.0",
+            "version": "2.15.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Masterminds/html5-php.git",
-                "reference": "c5f3b76a93ceee2344b916078e0eda8e2f1118ff"
+                "reference": "cab5d90215aa6a6f9d859735230d5a53e2e34b95"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Masterminds/html5-php/zipball/c5f3b76a93ceee2344b916078e0eda8e2f1118ff",
-                "reference": "c5f3b76a93ceee2344b916078e0eda8e2f1118ff",
+                "url": "https://api.github.com/repos/Masterminds/html5-php/zipball/cab5d90215aa6a6f9d859735230d5a53e2e34b95",
+                "reference": "cab5d90215aa6a6f9d859735230d5a53e2e34b95",
                 "shasum": ""
             },
             "require": {
@@ -855,10 +855,10 @@
             ],
             "support": {
                 "issues": "https://github.com/Masterminds/html5-php/issues",
-                "source": "https://github.com/Masterminds/html5-php/tree/2.14.0"
+                "source": "https://github.com/Masterminds/html5-php/tree/2.15.0"
             },
-            "time": "2026-12-28T16:04:39+00:00",
-            "published-time": "2026-12-28T16:06:13+00:00"
+            "time": "2026-12-28T17:40:19+00:00",
+            "published-time": "2026-12-28T19:22:54+00:00"
         },
         {
             "name": "mtdowling/jmespath.php",
