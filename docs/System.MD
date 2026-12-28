@@ -1,209 +1,209 @@
-# Contexto Compacto de Proyecto — Checador remoto
+# Compact Project Context — Checador remoto
 
-## 1. Resumen General del Proyecto
+## 1. Project Overview
 
-**Checador remoto** es un sistema web de verificación facial para personal activo. Verifica la identidad en modalidad presencial y remota con AWS Rekognition, gestiona fotos de referencia y conserva historial y comprobantes PDF por periodo de acreditación. **No registra entradas, salidas ni asistencia.**
+**Checador remoto** is a web system for facial verification of active staff. It verifies identity in person and remotely with AWS Rekognition, manages reference photos, and keeps history and PDF receipts per accreditation period. **It does not record clock-ins, clock-outs or attendance.**
 
-### Usuarios principales
+### Main users
 
-- **USER**: persona trabajadora. Accede a las vistas `app/Views/user/` y `VW_welcome_user`; realiza verificación remota y solo puede consultar sus propias fotos, historial y comprobantes.
-- **OPERADOR**: accede a las vistas `app/Views/operador/` y `VW_welcome_operador`; consulta el listado de personal, registra o cambia fotos y realiza verificación presencial. No puede generar enlaces remotos ni administrar periodos.
-- **ADMIN**: accede al panel de operador y a las funciones de administración; gestiona aprobaciones remotas, genera enlaces de registro, administra periodos y configura los límites de intentos.
+- **USER**: worker. Accesses the views in `app/Views/user/` and `VW_welcome_user`; performs remote verification and can only view their own photos, history and receipts.
+- **OPERADOR**: accesses the views in `app/Views/operador/` and `VW_welcome_operador`; views the staff list, registers or changes photos and performs in-person verification. Cannot generate remote links or manage periods.
+- **ADMIN**: accesses the operator panel and the administration functions; manages remote approvals, generates registration links, manages periods and configures the attempt limits.
 
-### Funcionalidades principales
+### Main features
 
-- Inicio de sesión por rol, expiración por inactividad y gestión de la propia sesión en **Mi cuenta**.
-- Registro y cambio de fotos de referencia.
-- Verificación facial 1:1 local/presencial y remota.
-- Validación de calidad facial: brillo, lentes, ojos abiertos, oclusión, confianza y pose.
-- Flujo remoto especial con token, foto pendiente y aprobación/rechazo por admin.
-- Historial de intentos de verificación.
-- Generación de comprobantes PDF.
-- Administración de periodos de acreditación.
-- Almacenamiento privado de fotos de perfil, antecedentes, pendientes y comprobantes PDF.
+- Role-based login, inactivity expiration and management of the user's own session in **Mi cuenta**.
+- Registration and change of reference photos.
+- 1:1 facial verification, local/in-person and remote.
+- Facial quality validation: brightness, glasses, open eyes, occlusion, confidence and pose.
+- Special remote flow with token, pending photo and approval/rejection by an admin.
+- Verification attempt history.
+- PDF receipt generation.
+- Accreditation period management.
+- Private storage of profile photos, archived photos, pending photos and PDF receipts.
 
 ---
 
-## 2. Stack Tecnológico
+## 2. Technology Stack
 
 ### Backend
 
 - **PHP**: `^8.2`
 - **Framework**: CodeIgniter 4 `^4.7`
-- **Patrón**: MVC CodeIgniter.
+- **Pattern**: CodeIgniter MVC.
 
-### Base de datos
+### Database
 
-- **MariaDB/MySQL** vía XAMPP.
-- Base de datos local: `remote-check-web`, configurada en `.env` mediante `database.default.database`.
-- El repositorio no incluye un dump ni una migración base para una instalación nueva. El esquema compatible se aprovisiona fuera del repositorio. Los archivos [`schema-login.sql`](../tests/e2e/support/schema-login.sql) y [`schema-registro-remoto.sql`](../tests/e2e/support/schema-registro-remoto.sql) definen esquemas mínimos y sin datos para las pruebas E2E; no son un esquema de instalación.
-- Git excluye `app/Database/Migrations/`. En esta copia hay migraciones locales `2026-12-01-000001` a `2026-12-01-000007` para adaptar `users`, las columnas de auditoría, la configuración y las tablas de historial, y `2026-12-01-000008_CreateAuthSessions.php` para crear `auth_sessions`. No están disponibles en un clon limpio y su presencia no acredita que se hayan aplicado en una base determinada. La migración local `000001` del catálogo a `users` está restringida a `remote-check-web` y requiere MariaDB 12.3.4 o posterior. El esquema de destino debe incluir `auth_sessions` antes de activar el login actualizado.
+- **MariaDB/MySQL** via XAMPP.
+- Local database: `remote-check-web`, configured in `.env` through `database.default.database`.
+- The repository does not include a dump or a base migration for a new installation. The compatible schema is provisioned outside the repository. The files [`schema-login.sql`](../tests/e2e/support/schema-login.sql) and [`schema-registro-remoto.sql`](../tests/e2e/support/schema-registro-remoto.sql) define minimal, data-free schemas for the E2E tests; they are not an installation schema.
+- Git excludes `app/Database/Migrations/`. This copy has local migrations `2026-12-01-000001` to `2026-12-01-000007`, which adapt `users`, the audit columns, the configuration and the history tables, and `2026-12-01-000008_CreateAuthSessions.php`, which creates `auth_sessions`. They are not available in a clean clone, and their presence does not prove that they have been applied to a given database. The local migration `000001` from the catalog to `users` is restricted to `remote-check-web` and requires MariaDB 12.3.4 or later. The target schema must include `auth_sessions` before the updated login is enabled.
 
-### Librerías PHP
+### PHP libraries
 
 - `aws/aws-sdk-php ^3.378`
-  - AWS Rekognition para detección, comparación, indexación y eliminación de rostros.
+  - AWS Rekognition for face detection, comparison, indexing and deletion.
 - `dompdf/dompdf ^3.1`
-  - generación de comprobantes PDF.
+  - PDF receipt generation.
 
 ### Frontend
 
-- Views PHP/CodeIgniter.
-- jQuery local.
-- DataTables local.
-- SweetAlert2 local.
+- PHP/CodeIgniter views.
+- Local jQuery.
+- Local DataTables.
+- Local SweetAlert2.
 - W3.CSS.
 - Font Awesome CDN.
-- `public/css/button-press.css` se carga desde `checador-ui.css` y desde el documento del detector de vivacidad incrustado. Da respuesta visual al pulsar controles habilitados solo si el usuario no ha pedido reducir el movimiento.
+- `public/css/button-press.css` is loaded from `checador-ui.css` and from the document of the embedded liveness detector. It gives visual feedback when enabled controls are pressed, only if the user has not asked for reduced motion.
 
-### Servicios externos
+### External services
 
 - **AWS Rekognition**.
-- Variables `.env` esperadas:
+- Expected `.env` variables:
   - `AWS_REGION`
   - `AWS_ACCESS_KEY_ID`
   - `AWS_SECRET_ACCESS_KEY`
   - `AWS_REKOGNITION_COLLECTION`
-  - `AWS_LIVENESS_STREAM_ROLE_ARN`: rol que asume STS para emitir las credenciales temporales de la captura. Si falta el rol o `AWS_REGION`, no se crea la sesión de vivacidad. La región debe coincidir con la del detector React (`us-east-1`).
+  - `AWS_LIVENESS_STREAM_ROLE_ARN`: role assumed through STS to issue the temporary capture credentials. If the role or `AWS_REGION` is missing, the liveness session is not created. The region must match that of the React detector (`us-east-1`).
 
-### Infraestructura local
+### Local infrastructure
 
-- Proyecto en XAMPP: `C:/xampp/htdocs/remote-check`.
-- URL base local predeterminada: `https://remote-check/` (`app/Config/App.php`); puede configurarse por entorno. El acceso al login es `https://remote-check/login`.
-- Apache sirve el proyecto sólo desde el host `remote-check`, con `public/` como raíz web. `https://localhost/remote-check/login` ya no publica el proyecto: devuelve `403` sin redirigir.
-
----
-
-## 3. Arquitectura
-
-### Patrón general
-
-Arquitectura MVC típica de CodeIgniter 4:
-
-- **Controllers**: flujo HTTP, validaciones de sesión/rol, orquestación de modelos/librerías.
-- **Models**: acceso a tablas principales.
-- **Libraries**: lógica reutilizable: rutas de archivos, PDF, validación facial, factory AWS.
-- **Views**: páginas HTML/PHP con JS embebido para DataTables/SweetAlert.
-
-### Separación de responsabilidades actual
-
-- `RekognitionController`: verificación remota/local, comparación facial, historial, PDF.
-- `FotoUsuarioController`: prevalidación de calidad, registro y cambio de foto de referencia.
-- `ListadoPersonalController`: vista y datos del listado de personal.
-- `NombreUsuarioController`: consulta mínima de nombre para flujos protegidos.
-- `RegistroRemotoController`: flujo público con token para subir foto pendiente.
-- `Admin/AprobacionesController`: revisión, aprobación y rechazo de fotos remotas.
-- `Admin/GenerarLinkController`: generación de enlaces de registro remoto para personal.
-- `Admin/PeriodosController`: administración/apertura de periodos.
-- `HistoricoIntentosVerificacionController`: historial y entrega autorizada de fotos de acreditaciones exitosas.
-- `FotoPerfilController`: entrega autorizada de la foto de referencia de personal activo.
-- `ComprobanteController`: entrega autorizada del comprobante PDF.
-
-### Vistas que leen registros de `users`
-
-- `VW_actualizarDatos`: usa `user_id` y `user_names` para el selector de personal.
-- `VW_fotoUsuario` y `VW_verificacionLocal`: muestran `full_name`, `rfc` y `curp`.
-- `VW_bienvenida` y `VW_estado` del registro remoto: muestran `user_names` y `first_last_name`.
-
-### Flujo general de datos
-
-1. Usuario/operador/admin inicia sesión.
-2. Periodo activo se obtiene desde `cfg_asistencias.periodo_activo` mediante `ConfAcreditacionesModel::obtenerPeriodoActivo()`. Si `periodo_activo` es `NULL`/vacío, la app debe tratarlo como que no hay periodo activo.
-3. Verificaciones exitosas insertan `asistencias_history`, actualizan `users` y generan PDF.
-4. Las fotos y los comprobantes se guardan fuera de la raíz web. Los registros de acreditación y las solicitudes de aprobación conservan los nombres de archivo que les corresponden, no rutas públicas.
-5. La cuenta conserva el identificador facial de referencia (`face_id`) de AWS Rekognition.
-6. La administración de periodos cambia el periodo activo, reinicia el estado de verificación y expira los tokens que corresponden.
+- Project in XAMPP: `C:/xampp/htdocs/remote-check`.
+- Default local base URL: `https://remote-check/` (`app/Config/App.php`); it can be configured per environment. The login is at `https://remote-check/login`.
+- Apache serves the project only from the `remote-check` host, with `public/` as the web root. `https://localhost/remote-check/login` no longer publishes the project: it returns `403` without redirecting.
 
 ---
 
-## 4. Estructura del Proyecto
+## 3. Architecture
 
-### Carpetas/archivos críticos
+### General pattern
 
-- `app/Config/Routes.php`: definición manual de rutas.
-- `app/Config/*`: configuración CI4, DB, sesiones, seguridad.
-- `app/Controllers/`: controladores públicos, de usuario y verificación.
-- `app/Controllers/Admin/`: módulos de aprobaciones, generación de enlaces, periodos y configuración de límites de intentos.
-- `app/Models/`: modelos DB.
-- `app/Libraries/`: utilidades compartidas.
-- `app/Views/`: vistas PHP.
-- `app/Views/plantilla/VW_menu.php`: layout base con menú según rol.
-- `app/Views/operador/VW_listadoPersonal.php` y `public/js/listadoPersonal.js`: pantalla y carga de datos del listado.
-- `app/Views/operador/VW_fotoUsuario.php`, `public/js/fotoUsuario.js` y `public/css/registro-facial.css`: vista, lógica y estilos del registro o cambio de foto.
-- `app/Views/VW_welcome_user.php` y `app/Views/VW_welcome_operador.php`: pantallas de inicio por rol y guía previa a la captura. Comparten `app/Views/plantilla/VW_framing_demo.php` y `public/js/workerWelcome.js`. Solo el inicio de `USER` usa `public/js/employeeVerificationStatus.js` para consultar el estado de verificación.
-- `app/Views/plantilla/VW_brand_mark.php`: icono común del encabezado, el inicio de sesión y las pantallas de registro remoto.
-- `writable/uploads/`: almacenamiento privado de fotos, antecedentes, pendientes y comprobantes. `public/uploads/` es una ubicación heredada que la aplicación ya no usa.
-- `docs/adr/`: decisiones técnicas vigentes, con su contexto y sus consecuencias.
+Typical CodeIgniter 4 MVC architecture:
 
-### Naming conventions observadas
+- **Controllers**: HTTP flow, session/role validation, orchestration of models/libraries.
+- **Models**: access to the main tables.
+- **Libraries**: reusable logic: file paths, PDF, facial validation, AWS factory.
+- **Views**: HTML/PHP pages with embedded JS for DataTables/SweetAlert.
 
-- Controladores: `*Controller.php`.
-- Vistas: prefijo `VW_`, ej. `VW_aprobaciones.php`.
-- Modelos: `*Model.php`.
-- Tablas con prefijos funcionales:
-  - `cat_*`: catálogos/entidades base.
-  - `ctrl_*`: control/historial.
-  - `conf_*`: configuración.
+### Current separation of responsibilities
 
-### Librerías importantes
+- `RekognitionController`: remote/local verification, facial comparison, history, PDF.
+- `FotoUsuarioController`: quality prevalidation, registration and change of the reference photo.
+- `ListadoPersonalController`: staff list view and data.
+- `NombreUsuarioController`: minimal name lookup for protected flows.
+- `RegistroRemotoController`: public token flow for uploading a pending photo.
+- `Admin/AprobacionesController`: review, approval and rejection of remote photos.
+- `Admin/GenerarLinkController`: generation of remote registration links for staff.
+- `Admin/PeriodosController`: management/opening of periods.
+- `HistoricoIntentosVerificacionController`: history and authorized delivery of photos from successful accreditations.
+- `FotoPerfilController`: authorized delivery of the reference photo of active staff.
+- `ComprobanteController`: authorized delivery of the PDF receipt.
+
+### Views that read `users` records
+
+- `VW_actualizarDatos`: uses `user_id` and `user_names` for the staff selector.
+- `VW_fotoUsuario` and `VW_verificacionLocal`: show `full_name`, `rfc` and `curp`.
+- `VW_bienvenida` and `VW_estado` in remote registration: show `user_names` and `first_last_name`.
+
+### General data flow
+
+1. User/operator/admin logs in.
+2. The active period is obtained from `cfg_asistencias.periodo_activo` through `ConfAcreditacionesModel::obtenerPeriodoActivo()`. If `periodo_activo` is `NULL`/empty, the app must treat it as no active period.
+3. Successful verifications insert into `asistencias_history`, update `users` and generate a PDF.
+4. Photos and receipts are stored outside the web root. Accreditation records and approval requests keep their corresponding file names, not public paths.
+5. The account keeps the AWS Rekognition reference face identifier (`face_id`).
+6. Period management changes the active period, resets the verification status and expires the corresponding tokens.
+
+---
+
+## 4. Project Structure
+
+### Critical folders/files
+
+- `app/Config/Routes.php`: manual route definitions.
+- `app/Config/*`: CI4, DB, session and security configuration.
+- `app/Controllers/`: public, user and verification controllers.
+- `app/Controllers/Admin/`: modules for approvals, link generation, periods and attempt limit configuration.
+- `app/Models/`: DB models.
+- `app/Libraries/`: shared utilities.
+- `app/Views/`: PHP views.
+- `app/Views/plantilla/VW_menu.php`: base layout with role-based menu.
+- `app/Views/operador/VW_listadoPersonal.php` and `public/js/listadoPersonal.js`: list screen and data loading.
+- `app/Views/operador/VW_fotoUsuario.php`, `public/js/fotoUsuario.js` and `public/css/registro-facial.css`: view, logic and styles for photo registration or change.
+- `app/Views/VW_welcome_user.php` and `app/Views/VW_welcome_operador.php`: role home screens and pre-capture guide. They share `app/Views/plantilla/VW_framing_demo.php` and `public/js/workerWelcome.js`. Only the `USER` home uses `public/js/employeeVerificationStatus.js` to query the verification status.
+- `app/Views/plantilla/VW_brand_mark.php`: icon shared by the header, the login and the remote registration screens.
+- `writable/uploads/`: private storage for photos, archived photos, pending photos and receipts. `public/uploads/` is a legacy location that the application no longer uses.
+- `docs/adr/`: technical decisions in effect, with their context and consequences.
+
+### Observed naming conventions
+
+- Controllers: `*Controller.php`.
+- Views: `VW_` prefix, e.g. `VW_aprobaciones.php`.
+- Models: `*Model.php`.
+- Tables (section 5):
+  - `asistencias_*_history` and `asistencias_history`: accreditation attempts, failure reasons and periods.
+  - `cfg_*`: configuration.
+  - The other tables have no shared prefix: `users`, `auth_sessions`, `tokens_registro` and `aprobaciones_fotos`.
+
+### Important libraries
 
 - `App\Libraries\RutasArchivos`
-  - construye rutas bajo `WRITEPATH . 'uploads/'`, valida sus componentes y verifica que las lecturas queden dentro de ese almacenamiento.
+  - builds paths under `WRITEPATH . 'uploads/'`, validates their components and checks that reads stay within that storage.
 - `App\Libraries\GeneradorPDF`
-  - genera nombres aleatorios para antecedentes y PDF, y crea el comprobante a partir de la imagen privada.
+  - generates random names for archived photos and PDFs, and creates the receipt from the private image.
 - `App\Libraries\RespuestaArchivoPrivado`
-  - entrega imágenes PNG/JPEG y comprobantes PDF con cabeceras que impiden su almacenamiento en caché.
+  - delivers PNG/JPEG images and PDF receipts with headers that prevent caching.
 - `App\Libraries\CargaImagen`
-  - valida las cargas HTTP de fotos antes de enviarlas a Rekognition; los límites se definen en `app/Config/CargasImagen.php` (sección 6).
+  - validates HTTP photo uploads before sending them to Rekognition; the limits are defined in `app/Config/CargasImagen.php` (section 6).
 - `App\Libraries\ValidacionRostro`
-  - detección+validación facial reutilizable.
+  - reusable face detection+validation.
 - `App\Libraries\RekognitionFactory`
-  - creación centralizada del cliente AWS y resolución del ID de colección; define `MENSAJE_SERVICIO_NO_DISPONIBLE` para los flujos de identidad.
+  - centralized creation of the AWS client and resolution of the collection ID; defines `MENSAJE_SERVICIO_NO_DISPONIBLE` for the identity flows.
 
 ---
 
-## 5. Base de Datos
+## 5. Database
 
-### Tablas principales
+### Main tables
 
 #### `users`
 
-Catálogo de cuentas del personal y cuentas operativas, gestionado por `UsuarioModel`.
+Catalog of staff accounts and operational accounts, managed by `UsuarioModel`.
 
-- `user_id`: clave primaria autoincremental.
-- `rfc`, `curp`, `user_names`, `first_last_name` y `second_last_name`: datos de identificación.
-- `full_name` y `full_name_by_lastnames`: columnas virtuales indexadas que se derivan de los nombres y apellidos. La segunda coloca los apellidos primero.
-- `email`, `phone_number`, `zip_code` y `photo_name`.
-- `password`: `VARCHAR(255)` en el esquema revisado. El inicio de sesión sólo acepta hashes Argon2id (sección 7).
-- `role`: `USER|OPERADOR|ADMIN`; `user_state`: `A` indica una cuenta activa.
-- `verified_period`: periodo en el que se verificó la cuenta; no es la configuración del periodo activo. `verified`: `S` verificado, `NULL` pendiente.
-- `face_id`: ID de AWS Rekognition que se conserva entre periodos.
-- `last_attendance_id`: ID de la última verificación exitosa en `asistencias_history`, no de un registro de asistencia.
-- `created_at` y `updated_at`; `updated_at` se actualiza automáticamente.
+- `user_id`: auto-increment primary key.
+- `rfc`, `curp`, `user_names`, `first_last_name` and `second_last_name`: identification data.
+- `full_name` and `full_name_by_lastnames`: indexed virtual columns derived from the first and last names. The second puts the last names first.
+- `email`, `phone_number`, `zip_code` and `photo_name`.
+- `password`: `VARCHAR(255)` in the reviewed schema. Login only accepts Argon2id hashes (section 7).
+- `role`: `USER|OPERADOR|ADMIN`; `user_state`: `A` indicates an active account.
+- `verified_period`: period in which the account was verified; it is not the active period setting. `verified`: `S` verified, `NULL` pending.
+- `face_id`: AWS Rekognition ID kept across periods.
+- `last_attendance_id`: ID of the last successful verification in `asistencias_history`, not of an attendance record.
+- `created_at` and `updated_at`; `updated_at` is updated automatically.
 
 #### `auth_sessions`
 
-Registro que usa `AuthSessionModel` para validar la vigencia y revocar sesiones. Tiene un registro por inicio de sesión:
+Records used by `AuthSessionModel` to validate and revoke sessions. There is one record per login:
 
-- `token_hash`: clave primaria; hash SHA-256 de la clave aleatoria interna, no del ID de sesión de PHP.
-- `user_id`: cuenta propietaria, con clave foránea a `users.user_id` y borrado en cascada al eliminar la cuenta.
-- `expires_at`: vencimiento por inactividad en segundos Unix. El inicio de sesión limpia los registros vencidos de esa cuenta; los cierres eliminan los registros que revocan.
+- `token_hash`: primary key; SHA-256 hash of the internal random key, not of the PHP session ID.
+- `user_id`: owning account, with a foreign key to `users.user_id` and cascading deletion when the account is deleted.
+- `expires_at`: inactivity expiration in Unix seconds. Login cleans up that account's expired records; logouts delete the records they revoke.
 
 #### `cfg_asistencias`
 
-Configuración global (`ConfAcreditacionesModel`).
-Campos críticos:
+Global configuration (`ConfAcreditacionesModel`).
+Critical fields:
 
-- `max_intentos_remotos`: límite para la verificación remota de autoservicio y el registro especial por enlace. Cada flujo cuenta sus propios fallos (`F` y `X` sin operario, respectivamente).
-- `max_intentos_locales`: límite para la verificación presencial.
+- `max_intentos_remotos`: limit for self-service remote verification and special link-based registration. Each flow counts its own failures (`F` and `X` without an operator, respectively).
+- `max_intentos_locales`: limit for in-person verification.
 - `periodo_meses`
 - `periodo_activo` (`YYYY-NN`)
-- `created_at` y `updated_at`: auditoría.
+- `created_at` and `updated_at`: audit.
 
 #### `asistencias_history`
 
-Histórico de intentos/acreditaciones.
-Campos críticos:
+History of attempts/accreditations.
+Critical fields:
 
 - `usuario_id`
 - `operario_id`
@@ -213,24 +213,24 @@ Campos críticos:
 - `foto_nombre`
 - `face_id`
 - `pdf_nombre`
-- `created_at`: fecha que usan el historial y el conteo de fallos consecutivos; la base debe asignarla al insertar.
-- `updated_at`: auditoría de actualización.
+- `created_at`: date used by the history and the consecutive failure count; the database must assign it on insert.
+- `updated_at`: update audit.
 
-Códigos `exito` importantes:
+Important `exito` codes:
 
-- `F`: fallo autoservicio/remoto normal.
-- `I`: fallo presencial/local.
-- `X`: fallo de registro especial. `operario_id` nulo identifica el registro remoto por enlace; con operario identifica el registro o cambio de foto presencial. Los `X` con operario no consumen ni reinician los cupos de los otros flujos y no tienen un cupo propio.
-- `E`: verificación exitosa tras aprobación de registro remoto por administración.
+- `F`: normal self-service/remote failure.
+- `I`: in-person/local failure.
+- `X`: special registration failure. A null `operario_id` identifies remote link-based registration; with an operator it identifies in-person photo registration or change. `X` records with an operator neither consume nor reset the quotas of the other flows and have no quota of their own.
+- `E`: successful verification after administration approves a remote registration.
 
 #### `asistencias_motivos_history`
 
-Motivos de fallos de acreditación: `acreditacion_id` enlaza con el intento en `asistencias_history`; también contiene `motivo`, `operario_id` y `created_at`. No tiene `updated_at` en el esquema de prueba ni en la migración local de auditoría.
+Accreditation failure reasons: `acreditacion_id` links to the attempt in `asistencias_history`; it also contains `motivo`, `operario_id` and `created_at`. It has no `updated_at` in the test schema or in the local audit migration.
 
 #### `tokens_registro`
 
-Tokens remotos generados por admin.
-Campos:
+Remote tokens generated by an admin.
+Fields:
 
 - `token`
 - `id_usuario`
@@ -238,12 +238,12 @@ Campos:
 - `periodo_numero`
 - `fecha_expiracion`
 - `estado`: `activo|intentando|esperando|aprobado|fallo|expirado`
-- `created_at` y `updated_at`: auditoría gestionada por la base de datos.
+- `created_at` and `updated_at`: audit managed by the database.
 
 #### `aprobaciones_fotos`
 
-Solicitudes de aprobación de foto remota.
-Campos:
+Remote photo approval requests.
+Fields:
 
 - `id_token`
 - `id_usuario`
@@ -251,203 +251,203 @@ Campos:
 - `foto_nombre`
 - `estado`: `pendiente|aprobada|rechazada`
 - `motivo_rechazo`
-- `created_at` y `updated_at`: auditoría. El listado de aprobaciones muestra y ordena la fecha de solicitud con `created_at`.
+- `created_at` and `updated_at`: audit. The approvals list shows and sorts the request date by `created_at`.
 
 #### `asistencias_periodos_history`
 
-Periodos de acreditación.
-Campos base:
+Accreditation periods.
+Base fields:
 
-- `numero_periodo` (`YYYY-NN`, único)
+- `numero_periodo` (`YYYY-NN`, unique)
 - `fecha_inicio`
 - `fecha_fin`
-- `activo` (`1` activo)
+- `activo` (`1` active)
 
-Columnas de auditoría:
+Audit columns:
 
 - `periodo_anterior`
 - `id_usuario_apertura`
 - `rol_usuario_apertura`
 - `usuarios_reseteados`
 - `tokens_expirados`
-- `created_at` y `updated_at`
+- `created_at` and `updated_at`
 
-### Relaciones del esquema esperado
+### Relationships in the expected schema
 
-Las referencias de la aplicación y las restricciones del esquema de prueba se describen abajo. Hay que comprobar las restricciones efectivas en cada base de destino.
+The application's references and the test schema's constraints are described below. The effective constraints must be checked in each target database.
 
-- Claves foráneas a `users.user_id`: `asistencias_history.usuario_id`, `asistencias_history.operario_id` y `asistencias_motivos_history.operario_id`. Las tres conservan `RESTRICT` al actualizar y eliminar.
-- `asistencias_motivos_history.acreditacion_id` tiene una clave foránea a `asistencias_history.id`.
-- `tokens_registro.id_usuario` y `aprobaciones_fotos.id_usuario` conservan sus nombres y se refieren a `users.user_id` mediante relaciones gestionadas por la aplicación.
+- Foreign keys to `users.user_id`: `asistencias_history.usuario_id`, `asistencias_history.operario_id` and `asistencias_motivos_history.operario_id`. All three keep `RESTRICT` on update and delete.
+- `asistencias_motivos_history.acreditacion_id` has a foreign key to `asistencias_history.id`.
+- `tokens_registro.id_usuario` and `aprobaciones_fotos.id_usuario` keep their names and refer to `users.user_id` through application-managed relationships.
 - `tokens_registro.id` -> `aprobaciones_fotos.id_token`.
-- `users.last_attendance_id` se refiere a `asistencias_history.id` sin una clave foránea.
-- La fuente de verdad del periodo activo es `cfg_asistencias.periodo_activo`.
-- Si `cfg_asistencias.periodo_activo` es `NULL`/vacío, se interpreta como que no hay periodo activo, aunque operacionalmente siempre debería existir uno.
-- `asistencias_periodos_history` mantiene el historial/rango/auditoría de periodos; su columna `activo` es estado auxiliar para el registro del periodo, no la fuente primaria para resolver el periodo activo de la app.
+- `users.last_attendance_id` refers to `asistencias_history.id` without a foreign key.
+- The source of truth for the active period is `cfg_asistencias.periodo_activo`.
+- If `cfg_asistencias.periodo_activo` is `NULL`/empty, it is interpreted as no active period, although operationally one should always exist.
+- `asistencias_periodos_history` keeps the history/range/audit of periods; its `activo` column is auxiliary state for the period record, not the primary source for resolving the app's active period.
 
 ---
 
-## 6. Lógica de Negocio
+## 6. Business Logic
 
-### Periodo activo
+### Active period
 
-- Formato oficial: `YYYY-NN`.
-- `NN` secuencial, `01..12`, reinicia por año.
-- Solo un periodo activo a la vez.
-- Siempre debe existir un periodo activo en operación normal; si `cfg_asistencias.periodo_activo` está `NULL`/vacío, el sistema debe comportarse como “sin periodo activo” y bloquear flujos que lo requieren.
-- Nuevo periodo se calcula automáticamente desde el activo actual.
-- Rango de fechas se ingresa manualmente.
+- Official format: `YYYY-NN`.
+- `NN` is sequential, `01..12`, and restarts each year.
+- Only one active period at a time.
+- An active period must always exist in normal operation; if `cfg_asistencias.periodo_activo` is `NULL`/empty, the system must behave as "no active period" and block the flows that require one.
+- The new period is calculated automatically from the current active one.
+- The date range is entered manually.
 
-### Apertura de nuevo periodo
+### Opening a new period
 
-Módulo: `Admin/PeriodosController`.
-Reglas:
+Module: `Admin/PeriodosController`.
+Rules:
 
-- Solo `ADMIN`.
-- Bloquea si existe cualquier `aprobaciones_fotos.estado = 'pendiente'` globalmente.
-- Usuario solo selecciona `fecha_inicio` y `fecha_fin`; no escribe periodo.
-- Confirmación requerida: `ABRIR YYYY-NN`.
-- `fecha_fin` se normaliza a `23:59:59`.
-- `fecha_inicio` no puede estar en futuro.
+- `ADMIN` only.
+- Blocked if any `aprobaciones_fotos.estado = 'pendiente'` exists globally.
+- The user only selects `fecha_inicio` and `fecha_fin`; they do not type the period.
+- Required confirmation: `ABRIR YYYY-NN`.
+- `fecha_fin` is normalized to `23:59:59`.
+- `fecha_inicio` cannot be in the future.
 - `fecha_fin > fecha_inicio`.
-- Nuevo rango no puede solaparse con el periodo activo anterior.
-- Gaps entre periodos están permitidos.
-- Operación transaccional.
-- Lee y bloquea `cfg_asistencias`; usa `cfg_asistencias.periodo_activo` como periodo anterior/fuente de verdad.
-- Busca el registro correspondiente en `asistencias_periodos_history` para fechas/auditoría.
-- Desactiva el registro del periodo anterior, inserta nuevo registro activo en `asistencias_periodos_history` y actualiza `cfg_asistencias.periodo_activo` al nuevo periodo.
-- Reinicia el estado de verificación de todos los registros de `users`:
+- The new range cannot overlap the previous active period.
+- Gaps between periods are allowed.
+- Transactional operation.
+- Reads and locks `cfg_asistencias`; uses `cfg_asistencias.periodo_activo` as the previous period/source of truth.
+- Looks up the corresponding record in `asistencias_periodos_history` for dates/audit.
+- Deactivates the previous period's record, inserts a new active record in `asistencias_periodos_history` and updates `cfg_asistencias.periodo_activo` to the new period.
+- Resets the verification status of all `users` records:
   - `verified_period = NULL`
   - `verified = NULL`
   - `last_attendance_id = NULL`
-  - conserva `face_id`.
-- Expira tokens no aprobados del periodo anterior en estados `activo`, `intentando`, `esperando`, `fallo`; no modifica `aprobado`.
+  - keeps `face_id`.
+- Expires unapproved tokens from the previous period in the states `activo`, `intentando`, `esperando`, `fallo`; does not modify `aprobado`.
 
-### Configuración de límites de intentos
+### Attempt limit configuration
 
-- **Límites de intentos**, disponible en el menú de `ADMIN`, muestra los valores actuales. Cada campo admite un entero de `1` a `255`. Tras confirmar, `Admin/LimitesIntentosController` guarda ambos límites en la fila global de `cfg_asistencias`; no cambia el periodo activo.
-- El límite presencial se aplica a la verificación local. El remoto se aplica al autoservicio y al registro por enlace, con conteos separados (sección 5). Los cambios se usan en las siguientes comprobaciones del periodo activo sin reiniciar los fallos acumulados ni reactivar enlaces en estado `fallo`.
-- **Guardar cambios** abre un diálogo que solicita la contraseña actual. **Cancelar**, antes de enviar, cierra el diálogo y conserva los valores escritos. Durante el envío se bloquean la confirmación repetida y la cancelación. El diálogo permanece abierto ante un rechazo; el aviso aparece bajo la contraseña, encima de los botones. Si la contraseña es incorrecta, el campo se vacía, recupera el foco y usa la animación de error del inicio de sesión si la persona no prefiere movimiento reducido. Solo un guardado confirmado recarga la pantalla y muestra los valores persistidos.
+- **Límites de intentos**, available in the `ADMIN` menu, shows the current values. Each field accepts an integer from `1` to `255`. After confirmation, `Admin/LimitesIntentosController` saves both limits in the global row of `cfg_asistencias`; it does not change the active period.
+- The in-person limit applies to local verification. The remote limit applies to self-service and link-based registration, with separate counts (section 5). Changes are used in the following checks of the active period without resetting accumulated failures or reactivating links in the `fallo` state.
+- **Guardar cambios** opens a dialog that asks for the current password. **Cancelar**, before submitting, closes the dialog and keeps the entered values. During submission, repeated confirmation and cancellation are blocked. The dialog stays open on a rejection; the notice appears below the password, above the buttons. If the password is incorrect, the field is cleared, regains focus and uses the login error animation unless the person prefers reduced motion. Only a confirmed save reloads the screen and shows the persisted values.
 
-### Preparación y encuadre
+### Preparation and framing
 
-- El inicio de `USER` (`/`) conserva el aviso de privacidad de Sinaloa y la ayuda en un bloque desplegable. Al cargar o cuando el navegador restaura la página desde la caché del historial, consulta con `GET /rekognition/estado-verificacion/{id}` si la cuenta en sesión puede iniciar la verificación remota:
-  - Si está disponible, muestra los `intentosRestantes` devueltos por el servidor y **Iniciar verificación facial** hacia `/verificacion-liveness`. No anuncia un límite fijo; el servidor aplica `cfg_asistencias.max_intentos_remotos`.
-  - Si la cuenta ya verificó su identidad en el periodo activo, ofrece **Ver mi historial** hacia `/mis-verificaciones`.
-  - Si falta la foto de referencia, no hay periodo activo o se agotaron los intentos, explica el motivo y no ofrece iniciar la verificación. Si falla la consulta, ofrece **Volver a consultar**; si la sesión terminó, ofrece **Iniciar sesión**. Sin JavaScript se mantiene el enlace de inicio y la disponibilidad se comprueba en el flujo de verificación.
-- El inicio de `OPERADOR|ADMIN` (`/Panel`) enlaza a `/listado-personal` y ofrece instrucciones para el registro y la verificación presencial. El resumen y el apartado de ayuda muestran el límite por persona configurado en `cfg_asistencias.max_intentos_locales`, el mismo que aplica la verificación presencial. Si el valor falta, no es un entero no negativo o falla la consulta, se omiten ambos mensajes sin usar un valor fijo y el apartado queda como **Ayuda**.
-- Ambos inicios permiten alternar entre un rostro centrado y uno fuera del centro en una ilustración. La práctica no enciende la cámara, no captura imágenes ni verifica la identidad.
-- En la vista compacta de verificación presencial, la ficha muestra el nombre, una miniatura y el estado de la fotografía junto a la cámara, antes de iniciar la captura. El RFC y la CURP se consultan en **Ver datos**. La preparación incluye una lista breve y el desplegable **Ver instrucciones**.
-- En las pantallas de captura con óvalo compartido, la vista previa se adapta a la altura disponible. El contorno discontinuo y el sombreado exterior reflejan el estado de encuadre; no cambian las reglas de captura ni de validación facial.
-- El registro/cambio de foto, la verificación presencial, la verificación remota sin vivacidad y el registro remoto por token usan `face-api.js` en el navegador para detectar el rostro y sus puntos faciales con los modelos Tiny Face Detector y Face Landmark 68. No cargan un modelo de reconocimiento facial ni calculan descriptores en el navegador; cuando se requiere comparar la identidad, el servidor usa AWS Rekognition.
+- The `USER` home (`/`) keeps the Sinaloa privacy notice and the help in a collapsible block. On load, or when the browser restores the page from the history cache, it queries `GET /rekognition/estado-verificacion/{id}` to find out whether the logged-in account can start remote verification:
+  - If available, it shows the `intentosRestantes` returned by the server and **Iniciar verificación facial**, which leads to `/verificacion-liveness`. It does not announce a fixed limit; the server applies `cfg_asistencias.max_intentos_remotos`.
+  - If the account has already verified its identity in the active period, it offers **Ver mi historial**, which leads to `/mis-verificaciones`.
+  - If the reference photo is missing, there is no active period or the attempts are exhausted, it explains the reason and does not offer to start verification. If the query fails, it offers **Volver a consultar**; if the session has ended, it offers **Iniciar sesión**. Without JavaScript the start link remains and availability is checked in the verification flow.
+- The `OPERADOR|ADMIN` home (`/Panel`) links to `/listado-personal` and offers instructions for registration and in-person verification. The summary and the help section show the per-person limit configured in `cfg_asistencias.max_intentos_locales`, the same one that in-person verification applies. If the value is missing, is not a non-negative integer or the query fails, both messages are omitted without using a fixed value and the section is titled just **Ayuda**.
+- Both home screens let the user switch between a centered face and an off-center one in an illustration. The practice does not turn on the camera, capture images or verify identity.
+- In the compact in-person verification view, the card shows the name, a thumbnail and the photo status next to the camera, before capture starts. The RFC and CURP can be viewed in **Ver datos**. The preparation includes a short list and the **Ver instrucciones** collapsible.
+- On the capture screens that share the oval, the preview adapts to the available height. The dashed outline and the outer shading reflect the framing state; they do not change the capture or facial validation rules.
+- Photo registration/change, in-person verification, remote verification without liveness and token-based remote registration use `face-api.js` in the browser to detect the face and its landmarks with the Tiny Face Detector and Face Landmark 68 models. They do not load a face recognition model or compute descriptors in the browser; when identity must be compared, the server uses AWS Rekognition.
 
-### Validación de cargas de fotos
+### Photo upload validation
 
-- `CargaImagen` se aplica a las cinco rutas POST de carga: registro remoto por enlace, prevalidación y guardado de foto presencial, y verificación 1:1 remota y presencial (sección 8).
-- El límite de aplicación es de 7 MiB para la solicitud y 5 MiB para la imagen. Para `multipart/form-data` se exige una longitud de solicitud comprobable mediante `Content-Length` y se comprueba el tamaño del archivo antes de leerlo. Para Base64 se limita la entrada antes de decodificarla y se exige una codificación canónica.
-- Se verifica el formato por contenido y que GD pueda decodificar la imagen sin advertencias. Se acepta JPEG o PNG, salvo los dos POST de foto presencial, que exigen PNG en `data:image/png;base64,`. Cada lado debe medir de 80 a 4096 px, con hasta 8 millones de píxeles y proporción máxima de 4:1 en cualquier orientación.
-- Tras validar la carga, `CargaImagen` intenta recodificarla en memoria con GD para eliminar el EXIF antes de enviarla a Rekognition o guardarla. Mantiene el formato, conserva la transparencia en PNG y aplica la orientación EXIF de JPEG a los píxeles antes de recodificar. La salida no puede superar 5 MiB.
-- Si la limpieza falla, se usa el original ya validado, que puede conservar EXIF. No se agrega un aviso al log ni se consume un intento por ese fallo; el flujo biométrico sigue sus reglas habituales. Esto solo aplica a nuevas cargas por estas rutas, incluida la captura que llega a la comparación 1:1 tras la prueba de vida. No modifica el servicio de vivacidad ni las fotos ya guardadas.
-- Un rechazo local de la carga no consulta a AWS ni registra un intento. El análisis facial de estas cargas y la indexación al guardar la foto presencial se realizan sin reintentos automáticos del SDK. No se fija un timeout adicional: si PHP termina la solicitud antes de que el SDK devuelva el error, no se garantiza el registro del fallo ni la respuesta JSON.
+- `CargaImagen` is applied to the five POST upload routes: link-based remote registration, in-person photo prevalidation and saving, and remote and in-person 1:1 verification (section 8).
+- The application limit is 7 MiB for the request and 5 MiB for the image. For `multipart/form-data`, a request length verifiable through `Content-Length` is required and the file size is checked before reading it. For Base64, the input is limited before decoding and canonical encoding is required.
+- The format is verified by content, along with whether GD can decode the image without warnings. JPEG or PNG is accepted, except in the two in-person photo POSTs, which require PNG in `data:image/png;base64,`. Each side must measure 80 to 4096 px, with up to 8 million pixels and a maximum aspect ratio of 4:1 in either orientation.
+- After validating the upload, `CargaImagen` tries to re-encode it in memory with GD to remove the EXIF data before sending it to Rekognition or storing it. It keeps the format, preserves transparency in PNG and applies the JPEG EXIF orientation to the pixels before re-encoding. The output cannot exceed 5 MiB.
+- If the cleaning fails, the already validated original is used, which may retain EXIF data. That failure adds no log warning and consumes no attempt; the biometric flow follows its usual rules. This only applies to new uploads through these routes, including the capture that reaches the 1:1 comparison after the liveness check. It does not modify the liveness service or photos already stored.
+- A local upload rejection does not query AWS or record an attempt. The facial analysis of these uploads and the indexing when saving the in-person photo run without automatic SDK retries. No additional timeout is set: if PHP terminates the request before the SDK returns the error, neither the failure record nor the JSON response is guaranteed.
 
-### Verificación facial
+### Facial verification
 
-- Las pantallas remotas con y sin prueba de vida muestran **Antes de activar la cámara**. Al elegir **Activar cámara**, vuelven a consultar la disponibilidad y muestran en la página los mensajes si no pueden iniciar la captura.
-- En el flujo con prueba de vida, si el detector incrustado no confirma el inicio en 30 segundos, se cierra y se ofrece reintentar. Al concluir el análisis se cierra el detector y se consulta el resultado. Si la confianza es de al menos 80 y hay una imagen de referencia, comienza la comparación 1:1 sin pedir otra confirmación. La pantalla solo confirma la identidad si la comparación tiene éxito; si falla la prueba de vida o la comparación, vuelve a la preparación con un mensaje.
-- Usa AWS Rekognition.
-- Validación de calidad en `ValidacionRostro`:
-  - brillo mínimo variable
-  - sin lentes/gafas
-  - ojos abiertos
-  - landmarks de ojos/nariz/boca presentes
-  - confianza >= 80
-  - pose dentro de ±15 grados
-- Brillo mínimo:
-  - registro/cambio/remoto especial: `80`
-  - verificación normal/local: `60`
+- The remote screens with and without the liveness check show **Antes de activar la cámara**. When **Activar cámara** is chosen, they query availability again and show the messages on the page if capture cannot start.
+- In the flow with the liveness check, if the embedded detector does not confirm the start within 30 seconds, it closes and a retry is offered. When the analysis ends, the detector closes and the result is queried. If the confidence is at least 80 and there is a reference image, the 1:1 comparison starts without asking for another confirmation. The screen only confirms the identity if the comparison succeeds; if the liveness check or the comparison fails, it returns to the preparation with a message.
+- Uses AWS Rekognition.
+- Quality validation in `ValidacionRostro`:
+  - variable minimum brightness
+  - no glasses/sunglasses
+  - open eyes
+  - eye/nose/mouth landmarks present
+  - confidence >= 80
+  - pose within ±15 degrees
+- Minimum brightness:
+  - registration/change/special remote: `80`
+  - normal/local verification: `60`
 
-Los nuevos desacuerdos de rostro se guardan y se devuelven como «El rostro no coincide con la foto de referencia.», con el detalle de similitud cuando aplica. El historial muestra el motivo de fallo tal como se guardó, incluso si contiene terminología anterior. Para los fallos presenciales con un motivo registrado, antepone `Presencial:`.
+New face mismatches are stored and returned as «El rostro no coincide con la foto de referencia.», with the similarity detail when applicable. The history shows the failure reason as it was stored, even if it contains earlier terminology. For in-person failures with a recorded reason, it prepends `Presencial:`.
 
-Si Rekognition falla durante la detección o la comparación 1:1, incluso por un timeout reportado por el SDK, el servidor devuelve el mensaje común de servicio no disponible y registra un solo fallo para la persona verificada en el periodo activo (`F` en autoservicio, `I` en presencial). El fallo consume un intento del cupo correspondiente, igual que un rechazo por calidad facial o por falta de coincidencia.
+If Rekognition fails during detection or the 1:1 comparison, including because of a timeout reported by the SDK, the server returns the common service-unavailable message and records a single failure for the person being verified in the active period (`F` in self-service, `I` in person). The failure consumes one attempt from the corresponding quota, just like a rejection for facial quality or a mismatch.
 
-### Flujo registro/cambio de foto
+### Photo registration/change flow
 
-1. **Confirmar trabajador**: revisar el nombre, ID, RFC, CURP y el estado de la fotografía de referencia antes de continuar.
-2. **Capturar foto**: activar la cámara. La captura es automática cuando se cumplen las indicaciones de encuadre. Si la foto pasa la prevalidación, la pantalla detiene la cámara y el detector antes de mostrarla.
-3. **Revisar y guardar**: revisar la foto validada y elegir **Volver a tomar** o **Guardar foto**. Si el guardado falla o no se puede confirmar, la pantalla vuelve al paso de captura sin reenviar el comprobante, que el servidor ya podría haber consumido. Si se confirma el guardado, muestra **Fotografía guardada** y un enlace al listado.
+1. **Confirmar trabajador**: review the name, ID, RFC, CURP and the reference photo status before continuing.
+2. **Capturar foto**: turn on the camera. Capture is automatic when the framing instructions are met. If the photo passes prevalidation, the screen stops the camera and the detector before showing it.
+3. **Revisar y guardar**: review the validated photo and choose **Volver a tomar** or **Guardar foto**. If saving fails or cannot be confirmed, the screen returns to the capture step without resending the prevalidation token, which the server may already have consumed. If the save is confirmed, it shows **Fotografía guardada** and a link to the list.
 
-- `FotoUsuarioController` recibe una captura PNG en Base64 y el identificador `user_id`.
-- La prevalidación comprueba la calidad del rostro y devuelve `token_validacion` si es aceptada. Es de un solo uso, dura cinco minutos y queda ligado a la sesión, a la persona, al periodo activo y al SHA-256 de los bytes originales de la captura, no de la imagen recodificada.
-- Para una solicitud elegible, el procesamiento valida la carga con `CargaImagen` antes de comprobar `token_validacion`: una carga inválida conserva su propio error aunque falte el comprobante. Una carga válida exige el comprobante de esa misma captura antes de indexar en Rekognition. Los rechazos por carga o comprobante no llaman a AWS ni registran intentos. Si se guarda un cambio, se intenta eliminar el `face_id` anterior.
-- Cada solicitud que falla en la validación facial o al indexar registra un solo `X` para la persona fotografiada y el periodo activo, con el operador en `operario_id`. No se aplica un cupo propio ni se afecta el de verificación o el de registro por enlace.
-- Guarda el perfil en `writable/uploads/fotos/{id}.png` y el antecedente, con nombre aleatorio, en `writable/uploads/fotos/antecedentes/{anio}/{periodo}/`. La verificación 1:1 usa ese perfil como referencia y archiva su captura en el mismo directorio de antecedentes del periodo.
-- Intenta generar el PDF en `writable/uploads/comprobantesVerificaciones/{anio}/{periodo}/`. Si no se genera, la acreditación se guarda sin un comprobante asociado. El registro o cambio de foto actualiza el estado de verificación de la cuenta.
+- `FotoUsuarioController` receives a Base64 PNG capture and the `user_id` identifier.
+- Prevalidation checks the face quality and returns `token_validacion` if accepted. It is single-use, lasts five minutes and is bound to the session, the person, the active period and the SHA-256 of the original capture bytes, not of the re-encoded image.
+- For an eligible request, processing validates the upload with `CargaImagen` before checking `token_validacion`: an invalid upload keeps its own error even if the prevalidation token is missing. A valid upload requires the prevalidation token for that same capture before indexing in Rekognition. Rejections due to the upload or the prevalidation token do not call AWS or record attempts. If a change is saved, an attempt is made to delete the previous `face_id`.
+- Each request that fails facial validation or indexing records a single `X` for the photographed person and the active period, with the operator in `operario_id`. No quota of its own is applied, and the verification and link-based registration quotas are not affected.
+- Stores the profile in `writable/uploads/fotos/{id}.png` and the archived photo, with a random name, in `writable/uploads/fotos/antecedentes/{anio}/{periodo}/`. The 1:1 verification uses that profile as the reference and archives its capture in the same archive directory for the period.
+- Tries to generate the PDF in `writable/uploads/comprobantesVerificaciones/{anio}/{periodo}/`. If it is not generated, the accreditation is saved without an associated receipt. Photo registration or change updates the account's verification status.
 
-### Flujo remoto especial por token
+### Special token-based remote flow
 
-- Administración genera un token `activo` para la persona seleccionada y el periodo activo. Su vigencia es de 24 horas.
-- La persona trabajadora abre `registro-remoto/{token}` sin iniciar sesión.
-- `RegistroRemotoController::index()` es tolerante y muestra estado según token/solicitud usando 4 vistas: `VW_error`, `VW_estado`, `VW_bienvenida`, `VW_registroRemoto`.
-- `captura()` y `procesarFoto()` solo permiten tokens procesables: `activo` o `intentando`.
-- Token debe no estar expirado y pertenecer al periodo activo.
-- El límite del registro por enlace se toma de `cfg_asistencias.max_intentos_remotos`; si ese valor no está disponible, este flujo usa 5. Cuenta sólo los fallos `X` sin operario de la persona en el periodo activo.
-- Estados de `tokens_registro.estado`:
-  - `activo`: vigente, sin intentos.
-  - `intentando`: al menos un intento fallido, aún quedan intentos.
-  - `esperando`: foto válida enviada, pendiente de aprobación admin.
-  - `aprobado`: flujo remoto aprobado exitosamente.
-  - `fallo`: intentos agotados o foto rechazada; debe acudir presencialmente.
-  - `expirado`: vencido por fecha o periodo cerrado; bloquea procesos.
-- Un fallo devuelto por la validación facial registra `asistencias_history.exito = X` en el periodo activo y su motivo en `asistencias_motivos_history`. Esto incluye un error de AWS/Rekognition al analizar la imagen: la interfaz muestra el mensaje de servicio no disponible, pero el fallo consume un intento. El token pasa a `intentando` si quedan intentos o a `fallo` si se agotan. Si falta la imagen o la carga se rechaza localmente, no se registra intento ni cambia el estado del token.
-- La foto válida se guarda con nombre aleatorio en `writable/uploads/fotos/pendientesAprobacion/{tokenId}/`. Una vez guardada, se crea `aprobaciones_fotos.estado = pendiente` y el token pasa a `esperando`.
-- Admin aprueba o rechaza.
+- Administration generates an `activo` token for the selected person and the active period. It is valid for 24 hours.
+- The worker opens `registro-remoto/{token}` without logging in.
+- `RegistroRemotoController::index()` is tolerant and shows the status according to the token/request using 4 views: `VW_error`, `VW_estado`, `VW_bienvenida`, `VW_registroRemoto`.
+- `captura()` and `procesarFoto()` only allow processable tokens: `activo` or `intentando`.
+- The token must not be expired and must belong to the active period.
+- The link-based registration limit is taken from `cfg_asistencias.max_intentos_remotos`; if that value is not available, this flow uses 5. It counts only the person's `X` failures without an operator in the active period.
+- `tokens_registro.estado` states:
+  - `activo`: valid, no attempts.
+  - `intentando`: at least one failed attempt, attempts still remain.
+  - `esperando`: valid photo submitted, pending admin approval.
+  - `aprobado`: remote flow successfully approved.
+  - `fallo`: attempts exhausted or photo rejected; the person must go in person.
+  - `expirado`: expired by date or closed period; blocks processing.
+- A failure returned by facial validation records `asistencias_history.exito = X` in the active period and its reason in `asistencias_motivos_history`. This includes an AWS/Rekognition error while analyzing the image: the interface shows the service-unavailable message, but the failure consumes an attempt. The token changes to `intentando` if attempts remain or to `fallo` if they are exhausted. If the image is missing or the upload is rejected locally, no attempt is recorded and the token state does not change.
+- The valid photo is stored with a random name in `writable/uploads/fotos/pendientesAprobacion/{tokenId}/`. Once stored, `aprobaciones_fotos.estado = pendiente` is created and the token changes to `esperando`.
+- Admin approves or rejects.
 
-### Aprobación remota
+### Remote approval
 
 - `Admin/AprobacionesController`.
-- Pendientes muestran foto pendiente.
-- Aprobadas muestran foto actual de perfil para auditoría.
-- Rechazadas ocultan botón `.btn-visualizar`.
-- Aprobar:
-  - indexa rostro
-  - elimina face anterior si existe
-  - copia antecedente
-  - genera PDF
-  - mueve foto a perfil
-  - inserta `asistencias_history` con `exito = E`
-  - actualiza `verified = 'S'`, `verified_period`, `face_id` y `last_attendance_id` en `users`
-  - marca solicitud aprobada
-  - marca token como `aprobado`
-- Rechazar:
-  - elimina foto pendiente
-  - marca la solicitud `rechazada` con `aprobaciones_fotos.motivo_rechazo`, sin registrar un motivo en `asistencias_motivos_history`
-  - marca el token como `fallo`.
+- Pending requests show the pending photo.
+- Approved requests show the current profile photo for auditing.
+- Rejected requests hide the `.btn-visualizar` button.
+- Approve:
+  - indexes the face
+  - deletes the previous face if it exists
+  - copies the archived photo
+  - generates the PDF
+  - moves the photo to the profile
+  - inserts `asistencias_history` with `exito = E`
+  - updates `verified = 'S'`, `verified_period`, `face_id` and `last_attendance_id` in `users`
+  - marks the request as approved
+  - marks the token as `aprobado`
+- Reject:
+  - deletes the pending photo
+  - marks the request `rechazada` with `aprobaciones_fotos.motivo_rechazo`, without recording a reason in `asistencias_motivos_history`
+  - marks the token as `fallo`.
 
 ---
 
-## 7. Sistema de Autenticación y Seguridad
+## 7. Authentication and Security System
 
-### Autenticación
+### Authentication
 
-- Basada en sesiones CodeIgniter. `UsuarioModel::validarCredenciales()` requiere una única cuenta activa con el correo indicado y comprueba un hash Argon2id con `password_verify()`. Rechaza contraseñas almacenadas en texto claro, otros algoritmos y correos activos ambiguos. No devuelve el hash al controlador.
-- Al autenticar, `AuthController` registra la sesión mediante `AuthenticatedSession`, que regenera el ID con `regenerate(true)` para destruir el anterior. El controlador renueva el token CSRF.
-- Variables de sesión relevantes:
+- Based on CodeIgniter sessions. `UsuarioModel::validarCredenciales()` requires a single active account with the given email and checks an Argon2id hash with `password_verify()`. It rejects passwords stored in plain text, other algorithms and ambiguous active emails. It does not return the hash to the controller.
+- On authentication, `AuthController` registers the session through `AuthenticatedSession`, which regenerates the ID with `regenerate(true)` to destroy the previous one. The controller renews the CSRF token.
+- Relevant session variables:
   - `logged_in`
   - `id_usuario`
   - `correo`
   - `nombre`
   - `rol`
-  - `auth_session_key`: clave interna que vincula la sesión de CodeIgniter con su registro en `auth_sessions`.
-- Las claves de sesión no coinciden necesariamente con las columnas: el inicio de sesión asigna `users.user_id`, `email`, `user_names` y `role` a `id_usuario`, `correo`, `nombre` y `rol`, respectivamente.
-- El guardado de límites requiere volver a comprobar la contraseña con `UsuarioModel::validarCredenciales()`. La cuenta debe estar activa, coincidir con el ID de la sesión y conservar el rol `ADMIN`. `Throttler` asigna a cada administrador un cupo de cinco confirmaciones con reposición gradual en 300 segundos; una credencial válida restablece el cupo. La contraseña no se conserva en los mensajes ni en los datos temporales de la sesión.
+  - `auth_session_key`: internal key that links the CodeIgniter session to its record in `auth_sessions`.
+- The session keys do not necessarily match the columns: login assigns `users.user_id`, `email`, `user_names` and `role` to `id_usuario`, `correo`, `nombre` and `rol`, respectively.
+- Saving the limits requires checking the password again with `UsuarioModel::validarCredenciales()`. The account must be active, match the session ID and still have the `ADMIN` role. `Throttler` gives each administrator a quota of five confirmations, gradually replenished over 300 seconds; a valid credential resets the quota. The password is not kept in messages or in temporary session data.
 
-### Gestión de sesiones
+### Session management
 
-- Los filtros `auth` y `permission` exigen un registro vigente en `auth_sessions`. Una sesión vencida, revocada o anterior a la incorporación de este registro requiere volver a iniciar sesión. Si la validación de sesión falla, los filtros responden `401` para AJAX/JSON o redirigen a `/login` para HTML. En una solicitud de escritura, el filtro CSRF global puede rechazarla antes.
-- El plazo por inactividad se renueva con peticiones protegidas y autorizadas que cuentan como actividad. La consulta automática del estado de verificación en el inicio de `USER` está marcada como pasiva y no renueva el plazo. Dejar una pestaña abierta sin actividad en el servidor tampoco lo renueva.
-- Los valores predeterminados están en `app/Config/SessionPolicy.php`. En el `.env` de la raíz se pueden ajustar, en segundos, con `sessionpolicy.adminIdleSeconds` (predeterminado: `900` para `ADMIN`) y `sessionpolicy.idleSeconds` (predeterminado: `1800` para `OPERADOR` y `USER`). Una reducción no acorta vencimientos ya registrados; para comprobar el nuevo plazo desde el inicio, cerrar sesión y volver a entrar. Este control es independiente de la expiración y regeneración de `app/Config/Session.php`.
-- **Cerrar sesión**, en el encabezado, revoca sólo la sesión actual. **Mi cuenta → Sesión → Cerrar sesión en todos los dispositivos** revoca todas las sesiones de la propia cuenta, incluida la actual. Los demás dispositivos pierden acceso en su siguiente petición protegida; no se cierran las sesiones de otras cuentas.
-- En `/Panel`, sólo `ADMIN` ve un aviso si su cuenta tiene otras sesiones vigentes. El aviso muestra el número de sesiones adicionales y enlaza a **Mi cuenta**. No muestra IP ni identificadores de sesión.
+- The `auth` and `permission` filters require a valid record in `auth_sessions`. A session that is expired, revoked or older than the introduction of this record requires logging in again. If session validation fails, the filters respond with `401` for AJAX/JSON or redirect to `/login` for HTML. On a write request, the global CSRF filter may reject it first.
+- The inactivity period is renewed by protected, authorized requests that count as activity. The automatic verification status query on the `USER` home is marked as passive and does not renew the period. Leaving a tab open without server activity does not renew it either.
+- The default values are in `app/Config/SessionPolicy.php`. In the root `.env` they can be adjusted, in seconds, with `sessionpolicy.adminIdleSeconds` (default: `900` for `ADMIN`) and `sessionpolicy.idleSeconds` (default: `1800` for `OPERADOR` and `USER`). A reduction does not shorten expirations already recorded; to check the new period from the start, log out and log in again. This control is independent of the expiration and regeneration in `app/Config/Session.php`.
+- **Cerrar sesión**, in the header, revokes only the current session. **Mi cuenta → Sesión → Cerrar sesión en todos los dispositivos** revokes all sessions of the user's own account, including the current one. The other devices lose access on their next protected request; sessions of other accounts are not closed.
+- On `/Panel`, only `ADMIN` sees a notice if their account has other valid sessions. The notice shows the number of additional sessions and links to **Mi cuenta**. It does not show IPs or session identifiers.
 
 ### Roles
 
@@ -455,11 +455,11 @@ Si Rekognition falla durante la detección o la comparación 1:1, incluso por un
 - `OPERADOR`
 - `ADMIN`
 
-### Mapa centralizado de permisos
+### Centralized permission map
 
-Archivo: `app/Config/Permissions.php`.
+File: `app/Config/Permissions.php`.
 
-Permisos relevantes:
+Relevant permissions:
 
 - `USER`:
   - `dashboard.user`
@@ -479,7 +479,7 @@ Permisos relevantes:
   - `profile.photo.staff.view`
   - `receipt.staff.view`
 - `ADMIN`:
-  - permisos operativos del `OPERADOR`
+  - operational permissions of `OPERADOR`
   - `history.staff.view`
   - `admin.approvals.manage`
   - `admin.periods.manage`
@@ -487,168 +487,172 @@ Permisos relevantes:
   - `admin.remote_links.create`
   - `rekognition.maintenance`
 
-### Control de acceso actual
+### Current access control
 
-- Centralizado en mapa de permisos `app/Config/Permissions.php`.
-- Filtros CI4:
-  - `App\Filters\AuthFilter` (`auth`) valida sesión.
-  - `App\Filters\PermissionFilter` (`permission`) valida permisos declarados por ruta.
-- `Routes.php` declara permisos por endpoint con `filter => permission:permiso`.
-- Redirección sin permiso en vistas:
+- Centralized in the permission map `app/Config/Permissions.php`.
+- CI4 filters:
+  - `App\Filters\AuthFilter` (`auth`) validates the session.
+  - `App\Filters\PermissionFilter` (`permission`) validates the permissions declared per route.
+- `Routes.php` declares permissions per endpoint with `filter => permission:permiso`.
+- Redirect without permission in views:
   - `USER` -> `/` (`VW_welcome_user`).
   - `OPERADOR|ADMIN` -> `/Panel` (`VW_welcome_operador`).
-- Para AJAX/API sin permiso responde JSON con HTTP `401/403`.
-- Algunas validaciones manuales permanecen solo como reglas de negocio/propiedad, por ejemplo que USER consulte únicamente su historial/comprobante.
+- For AJAX/API without permission, it responds with JSON and HTTP `401/403`.
+- Some manual validations remain only as business/ownership rules, for example that USER views only their own history/receipt.
 
 ### CSRF
 
-- `app/Config/Filters.php` aplica `App\Filters\CsrfFilter` como filtro previo global. CodeIgniter valida `POST`, `PUT`, `PATCH` y `DELETE`, incluido el inicio de sesión y el envío público de foto por token.
-- El token se guarda en la sesión. Puede enviarse en el campo `csrf_test_name` o en la cabecera `X-CSRF-TOKEN` con los nombres configurados por defecto. No se rota en cada solicitud: `AuthController` lo renueva al iniciar sesión correctamente y el cierre de sesión lo invalida al destruir la sesión.
-- Una solicitud AJAX sin token válido recibe HTTP `403` con `success: false`, `code: "csrf_invalid"` y `message`. El frontend pide recargar antes de volver a intentar y no reenvía la operación automáticamente. En producción, el filtro de CodeIgniter redirige de vuelta con un error cuando la petición no es AJAX.
+- `app/Config/Filters.php` applies `App\Filters\CsrfFilter` as a global before filter. CodeIgniter validates `POST`, `PUT`, `PATCH` and `DELETE`, including login and the public token-based photo submission.
+- The token is stored in the session. It can be sent in the `csrf_test_name` field or in the `X-CSRF-TOKEN` header with the default configured names. It is not rotated on each request: `AuthController` renews it on successful login, and logout invalidates it by destroying the session.
+- An AJAX request without a valid token receives HTTP `403` with `success: false`, `code: "csrf_invalid"` and `message`. The frontend asks the user to reload before trying again and does not resend the operation automatically. In production, the CodeIgniter filter redirects back with an error when the request is not AJAX.
 
-### Cabeceras de seguridad y CSP
+### Security headers and CSP
 
-- `app/Config/Filters.php` aplica `SecureHeaders` como filtro posterior obligatorio: `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: same-origin`, `X-Download-Options: noopen` y `X-Permitted-Cross-Domain-Policies: none`. `SecurityHeadersExceptionHandler` conserva las cabeceras para errores 400, 404 y 500 de CodeIgniter sin cambiar el estado ni el formato HTML/JSON.
-- `PermissionsPolicyFilter` deniega cámara y micrófono por defecto. Permite cámara del mismo origen para verificación sin prueba de vida, verificación presencial, registro/cambio de foto y captura por enlace cuando la vista contiene video. Sólo el anfitrión de vivacidad permite además micrófono y delega ambos al iframe del mismo origen. Geolocalización, pagos, USB y captura de pantalla se deniegan.
-- `app/Config/App.php` habilita CSP. `app/Config/ContentSecurityPolicy.php` configura por defecto `Content-Security-Policy-Report-Only`, sin recolector de reportes. Los estilos de las pantallas y errores revisados se sirven desde archivos CSS; SweetAlert2 usa los archivos locales `public/js/sweetalert2.min.js` y `public/css/sweetalert2.min.css`.
-- `CspEnforcementFilter` cambia al modo de bloqueo (`Content-Security-Policy`) sin alterar las directivas. El cambio sólo se aplica en entorno `production` con `CI_DEBUG` desactivado, y sólo en respuestas HTML HTTP 200 a GET de estas rutas exactas: `/login`, `/`, `/Panel`, `/mi-cuenta`, `/mis-verificaciones`, `/listado-personal`, `/admin/aprobaciones`, `/admin/periodos` y `/admin/limites-intentos`. Se habilita con `contentsecuritypolicy.enforceValidatedPages = true`; ponerlo en `false` o quitarlo restaura el modo sólo reporte. La bandera está desactivada por defecto. Las demás rutas (incluidas captura facial y registro remoto), las redirecciones, los errores, JSON y archivos no pasan a modo de bloqueo.
-- `public/.htaccess` usa `mod_headers` para agregar `nosniff`, `Referrer-Policy: same-origin` y `X-Frame-Options: SAMEORIGIN` a los recursos estáticos que coinciden con sus reglas. Para `public/liveness-app/index.html` define aparte una CSP en sólo reporte y permite cámara y micrófono del mismo origen; la bandera de CodeIgniter no afecta al detector.
+- `app/Config/Filters.php` applies `SecureHeaders` as a required after filter: `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: same-origin`, `X-Download-Options: noopen` and `X-Permitted-Cross-Domain-Policies: none`. `SecurityHeadersExceptionHandler` keeps the headers for CodeIgniter 400, 404 and 500 errors without changing the status or the HTML/JSON format.
+- `PermissionsPolicyFilter` denies camera and microphone by default. It allows the same-origin camera for verification without the liveness check, in-person verification, photo registration/change and link-based capture when the view contains video. Only the liveness host page also allows the microphone and delegates both to the same-origin iframe. Geolocation, payments, USB and screen capture are denied.
+- `app/Config/App.php` enables CSP. `app/Config/ContentSecurityPolicy.php` configures `Content-Security-Policy-Report-Only` by default, without a report collector. The styles of the reviewed screens and errors are served from CSS files; SweetAlert2 uses the local files `public/js/sweetalert2.min.js` and `public/css/sweetalert2.min.css`.
+- `CspEnforcementFilter` switches to blocking mode (`Content-Security-Policy`) without altering the directives. The switch only applies in the `production` environment with `CI_DEBUG` disabled, and only to HTML HTTP 200 responses to GET on these exact routes: `/login`, `/`, `/Panel`, `/mi-cuenta`, `/mis-verificaciones`, `/listado-personal`, `/admin/aprobaciones`, `/admin/periodos` and `/admin/limites-intentos`. It is enabled with `contentsecuritypolicy.enforceValidatedPages = true`; setting it to `false` or removing it restores report-only mode. The flag is disabled by default. The other routes (including facial capture and remote registration), redirects, errors, JSON and files do not switch to blocking mode.
+- `public/.htaccess` uses `mod_headers` to add `nosniff`, `Referrer-Policy: same-origin` and `X-Frame-Options: SAMEORIGIN` to the static resources that match its rules. For `public/liveness-app/index.html` it separately defines a report-only CSP and allows the same-origin camera and microphone; the CodeIgniter flag does not affect the detector.
 
 ### Debug Toolbar
 
-- El alias `toolbar` sigue configurado como filtro posterior obligatorio, mediante `App\Filters\DebugToolbarFilter`. El filtro omite la barra y la recopilación de sus datos para las solicitudes de prevalidación y procesamiento de fotos, verificación 1:1 presencial y remota, creación de sesiones y consulta de resultados de vivacidad, procesamiento de fotos por token, aprobación de fotos remotas y rutas GET de entrega de archivos privados descritas en la sección 8. Para las demás solicitudes conserva el comportamiento de CodeIgniter.
+- The `toolbar` alias is still configured as a required after filter, through `App\Filters\DebugToolbarFilter`. The filter skips the toolbar and its data collection for requests that prevalidate and process photos, perform in-person and remote 1:1 verification, create liveness sessions and query their results, process token-based photos and approve remote photos, and for the GET routes that deliver private files described in section 8. For all other requests it keeps CodeIgniter's behavior.
 
-- `POST /admin/limites-intentos` también se excluye de la recopilación de la barra. La vista HTML de excepciones oculta el campo POST `confirmacion_password`.
+- `POST /admin/limites-intentos` is also excluded from the toolbar's data collection. The HTML exception view hides the POST field `confirmacion_password`.
 
-### Entrega de archivos privados
+### Private file delivery
 
-- Los controladores verifican permisos y, según el recurso, titularidad, autor de la operación, administrador solicitante o estado del registro. No leen desde `public/uploads/` ni devuelven rutas físicas o nombres internos.
-- Las respuestas binarias usan `Cache-Control: no-store, private`, `X-Content-Type-Options: nosniff` y `Content-Disposition: inline` con nombre genérico. El controlador devuelve HTTP `404` si el archivo no existe, no se puede servir o no supera la comprobación de acceso a ese recurso. Los filtros de sesión y permiso siguen aplicándose antes del controlador.
-- `public/.htaccess` deniega el acceso directo a `/uploads/` si Apache aplica el archivo con `mod_rewrite`. La regla no sustituye la verificación de la raíz web y del contenido del artefacto de despliegue.
+- The controllers verify permissions and, depending on the resource, ownership, who performed the operation, the requesting administrator or the record status. They do not read from `public/uploads/` or return physical paths or internal names.
+- Binary responses use `Cache-Control: no-store, private`, `X-Content-Type-Options: nosniff` and `Content-Disposition: inline` with a generic name. The controller returns HTTP `404` if the file does not exist, cannot be served or does not pass the access check for that resource. The session and permission filters still apply before the controller.
+- `public/.htaccess` denies direct access to `/uploads/` if Apache applies the file with `mod_rewrite`. The rule does not replace verifying the web root and the contents of the deployment artifact.
 
-### Validaciones relevantes
+### Relevant validations
 
-- `ValidacionEntrada` aplica reglas de servidor a los datos de inicio de sesión, los formularios administrativos de apertura de periodo, rechazo de foto y límites de intentos, los identificadores de persona y de registro, y los parámetros de verificación facial. Distingue los límites de IDs según el tipo de registro y valida fechas de calendario y texto UTF-8 donde corresponde. Los tokens de registro remoto y de prevalidación presencial exigen 64 dígitos hexadecimales en minúsculas; el identificador de vivacidad exige el formato UUID en minúsculas. La comprobación del formato no reemplaza los permisos, la titularidad ni las reglas de vigencia y estado.
-- En el registro remoto, las rutas GET muestran el estado del enlace sin cambiar el estado del token. El POST de procesamiento, además de validar CSRF, expira el token cuando corresponde, por ejemplo si `tokens_registro.periodo_numero !== periodoActivo`.
-- Apertura de periodo usa transacción y `FOR UPDATE` sobre `cfg_asistencias` y el registro del periodo anterior en `asistencias_periodos_history`.
-- Aprobaciones requieren que el admin generador coincida.
-- `USER` opera sobre su propia cuenta en las rutas protegidas de historial, foto de perfil, comprobante, consulta mínima de nombre y verificación remota.
-- `OPERADOR` y `ADMIN` pueden consultar el historial del personal mediante `history.staff.view`.
-- `OPERADOR` no tiene permiso `admin.remote_links.create`; generar enlaces remotos es exclusivo de `ADMIN`.
-- Las pantallas `/registro/{id}`, `/verificacion-local/{id}`, `/actualizarDatos/{id}` y `/mis-verificaciones/{id}` reciben el ID como parámetro de ruta, no como query string.
+- `ValidacionEntrada` applies server rules to login data, the administrative forms for opening periods, rejecting photos and setting attempt limits, person and record identifiers, and facial verification parameters. It distinguishes ID limits by record type and validates calendar dates and UTF-8 text where applicable. Remote registration tokens and in-person prevalidation tokens require 64 lowercase hexadecimal digits; the liveness identifier requires the lowercase UUID format. The format check does not replace permissions, ownership or the validity and status rules.
+- In remote registration, the GET routes show the link status without changing the token state. The processing POST, besides validating CSRF, expires the token when appropriate, for example if `tokens_registro.periodo_numero !== periodoActivo`.
+- Opening a period uses a transaction and `FOR UPDATE` on `cfg_asistencias` and the previous period's record in `asistencias_periodos_history`.
+- Approvals require the generating admin to match.
+- `USER` operates on their own account in the protected routes for history, profile photo, receipt, minimal name lookup and remote verification.
+- `OPERADOR` and `ADMIN` can view staff history through `history.staff.view`.
+- `OPERADOR` does not have the `admin.remote_links.create` permission; generating remote links is exclusive to `ADMIN`.
+- The screens `/registro/{id}`, `/verificacion-local/{id}`, `/actualizarDatos/{id}` and `/mis-verificaciones/{id}` receive the ID as a route parameter, not as a query string.
 
-### Deuda de seguridad
+### Security debt
 
-- Quedan pendientes una política de contraseñas, el alta y restablecimiento seguros, la limitación de intentos y MFA para `ADMIN`. Las contraseñas compartidas de prueba no deben usarse para cuentas reales.
-- La destrucción del ID anterior se aplica al autenticarse, no a la renovación periódica de sesión. Queda por definir la invalidación de otras sesiones al cambiar la contraseña, el rol o el estado de la cuenta.
-- Las rutas sensibles `rekognition/setup`/`indexar` están bajo permiso `rekognition.maintenance` solo para `ADMIN`; conviene mantenerlas deshabilitadas o protegidas adicionalmente en producción si ya no se usan.
+- A password policy, secure account creation and reset, attempt limiting and MFA for `ADMIN` are still pending. Shared test passwords must not be used for real accounts.
+- Destruction of the previous ID applies on authentication, not on periodic session renewal. Invalidation of other sessions when the password, role or account status changes remains to be defined.
+- The sensitive routes `rekognition/setup`/`indexar` are under the `rekognition.maintenance` permission for `ADMIN` only; it is advisable to keep them disabled or further protected in production if they are no longer used.
 
 ---
 
-## 8. Endpoints y Flujo API
+## 8. Endpoints and API Flow
 
-Los campos de las solicitudes y las claves JSON se documentan junto a cada endpoint. Los nombres anteriores de los campos renombrados no se mantienen como alias; los consumidores deben usar los nombres vigentes. Las rutas, métodos, permisos y claves de sesión de la sección 7 no cambian con estos renombres.
+Request fields and JSON keys are documented next to each endpoint. The previous names of renamed fields are not kept as aliases; consumers must use the current names. The routes, methods, permissions and session keys in section 7 do not change with these renames.
 
-### Inicio/login
+### Home/login
 
-- `GET /login` -> vista login.
-- `POST /login` -> autentica con los campos de formulario `email`, `password` y el token CSRF. Antes de consultar las credenciales, valida un correo de hasta 254 bytes y una contraseña no vacía de hasta 1024 bytes, sin recortarla. La clave de sesión para el correo sigue siendo `correo`.
-  - Con un token CSRF válido y `X-Requested-With: XMLHttpRequest`, responde con JSON y HTTP `200`: `success: true` y `redirect` (URL de `/` para `USER` o de `/Panel` para los demás roles) al iniciar sesión; `success: false`, `code` (`incomplete_data` o `invalid_credentials`) y `message` al rechazar la solicitud.
-  - Ante `invalid_credentials` del intento vigente, el formulario conserva el correo, limpia y enfoca la contraseña y anuncia el error sin recargar ni desplazar el formulario. La alerta tiene espacio reservado; sólo el campo de contraseña se anima si el navegador no solicita movimiento reducido.
-  - Con un token CSRF válido y sin ese encabezado, el envío normal del formulario conserva las redirecciones: al destino del rol si el inicio de sesión tiene éxito, o de vuelta al formulario si falla la autenticación.
-- `GET /mi-cuenta` -> vista **Mi cuenta → Sesión** para `USER`, `OPERADOR` y `ADMIN` autenticados. La sección contiene el formulario de cierre global; abrir la vista no revoca sesiones.
-- `POST /logout` -> requiere sesión y token CSRF. Revoca y destruye sólo la sesión actual y redirige a `/login`. No se admite GET.
-- `POST /logout-all` -> requiere sesión y token CSRF. Revoca todas las sesiones de la cuenta autenticada, destruye la sesión local y redirige a `/login`. No acepta un ID de cuenta ni admite GET.
-- `GET /` -> inicio de `USER` con consulta del estado de verificación remota (véase «Preparación y encuadre» en la sección 6).
-- `GET /Panel` -> home `OPERADOR|ADMIN`.
+- `GET /login` -> login view.
+- `POST /login` -> authenticates with the form fields `email`, `password` and the CSRF token. Before querying the credentials, it validates an email of up to 254 bytes and a non-empty password of up to 1024 bytes, without trimming it. The session key for the email is still `correo`.
+  - With a valid CSRF token and `X-Requested-With: XMLHttpRequest`, it responds with JSON and HTTP `200`: `success: true` and `redirect` (URL of `/` for `USER` or of `/Panel` for the other roles) on login; `success: false`, `code` (`incomplete_data` or `invalid_credentials`) and `message` when rejecting the request.
+  - On `invalid_credentials` for the current attempt, the form keeps the email, clears and focuses the password and announces the error without reloading or shifting the form. The alert has reserved space; only the password field is animated if the browser does not request reduced motion.
+  - With a valid CSRF token and without that header, the normal form submission keeps the redirects: to the role's destination if login succeeds, or back to the form if authentication fails.
+- `GET /mi-cuenta` -> **Mi cuenta → Sesión** view for authenticated `USER`, `OPERADOR` and `ADMIN`. The section contains the global logout form; opening the view does not revoke sessions.
+- `POST /logout` -> requires a session and a CSRF token. Revokes and destroys only the current session and redirects to `/login`. GET is not accepted.
+- `POST /logout-all` -> requires a session and a CSRF token. Revokes all sessions of the authenticated account, destroys the local session and redirects to `/login`. It does not accept an account ID or GET.
+- `GET /` -> `USER` home with the remote verification status query (see "Preparation and framing" in section 6).
+- `GET /Panel` -> `OPERADOR|ADMIN` home.
 
-### Verificación local/liveness
+### Local verification/liveness
 
-- `GET /verificacion-local` -> redirige a `/listado-personal` si no hay una persona seleccionada.
+- `GET /verificacion-local` -> redirects to `/listado-personal` if no person is selected.
 - `GET /verificacion-local/{id}`
 - `GET /verificacion-local/usuario`
-- `GET /verificacion-liveness` -> vista de verificación con prueba de vida.
-- `POST /verificacion-liveness/crear-sesion` -> requiere CSRF. Devuelve `success`, `sessionId`, `accessKeyId`, `secretAccessKey`, `sessionToken` y `csrf_token` si tiene éxito. El servidor solicita credenciales STS mediante `AssumeRole` por 900 segundos con una política de sesión que solo permite `rekognition:StartFaceLivenessSession` en `AWS_REGION`.
-- `GET /verificacion-liveness/resultados/{id}` -> antes de consultar AWS, comprueba que el ID corresponda a la captura vigente en la sesión autenticada, al usuario y a la operación `verification.remote`. El vínculo vence a los 180 segundos; crear una captura nueva reemplaza la anterior en esa sesión. Si la consulta tiene éxito, devuelve `success`, `confidence`, `status` y, solo si el estado es `SUCCEEDED` y AWS la incluye, `imagenReferencia` en Base64.
+- `GET /verificacion-liveness` -> verification view with the liveness check.
+- `POST /verificacion-liveness/crear-sesion` -> requires CSRF. Returns `success`, `sessionId`, `accessKeyId`, `secretAccessKey`, `sessionToken` and `csrf_token` on success. The server requests STS credentials through `AssumeRole` for 900 seconds with a session policy that only allows `rekognition:StartFaceLivenessSession` in `AWS_REGION`.
+- `GET /verificacion-liveness/resultados/{id}` -> before querying AWS, checks that the ID corresponds to the current capture in the authenticated session, to the user and to the `verification.remote` operation. The binding expires after 180 seconds; creating a new capture replaces the previous one in that session. If the query succeeds, it returns `success`, `confidence`, `status` and, only if the status is `SUCCEEDED` and AWS includes it, `imagenReferencia` in Base64.
 - `GET /verificacion-SinLiveness`
 
-Las rutas de vivacidad requieren `verification.remote`. Los endpoints de creación y consulta usan `Cache-Control: no-store, private`. Un vínculo inexistente, ajeno, de otra operación o vencido devuelve `success: false` y un mensaje en `error`, sin consultar AWS. Ante fallos de AWS, la respuesta usa el mensaje común de servicio no disponible y el servidor registra un código de error, no el detalle de la excepción.
+The liveness routes require `verification.remote`. The creation and query endpoints use `Cache-Control: no-store, private`. A binding that does not exist, belongs to someone else, is for another operation or has expired returns `success: false` and a message in `error`, without querying AWS. On AWS failures, the response uses the common service-unavailable message and the server logs an error code, not the exception detail.
 
-`public/js/verificacionLiveness.js` abre `public/liveness-app/index.html` en un iframe del mismo origen, sin parámetros. Responde una sola vez a `LIVENESS_INIT_REQUEST` con `LIVENESS_INIT` tras verificar el origen y la ventana del iframe. El detector React verifica que el mensaje venga de su ventana padre del mismo origen, conserva las credenciales en memoria y envía `LIVENESS_READY`. Deben publicarse juntos el anfitrión y el detector compilado para mantener compatible este intercambio.
+`public/js/verificacionLiveness.js` opens `public/liveness-app/index.html` in a same-origin iframe, without parameters. It responds only once to `LIVENESS_INIT_REQUEST` with `LIVENESS_INIT` after verifying the origin and the iframe window. The React detector verifies that the message comes from its same-origin parent window, keeps the credentials in memory and sends `LIVENESS_READY`. The host page and the compiled detector must be published together to keep this exchange compatible.
 
-### Registro/cambio de foto
+### Photo registration/change
 
-Estas rutas requieren `staff.photo.manage`.
+These routes require `staff.photo.manage`.
 
-- `GET /registro` -> redirige a `/listado-personal` si no hay una persona seleccionada.
-- `GET /registro/{id}` -> muestra la pantalla de registro o cambio de foto.
-- `POST /foto-usuario/validar-calidad` -> recibe JSON con `imagen` (PNG en Base64) y `user_id` (entero positivo o su representación como cadena); devuelve `token_validacion` en caso de éxito.
-- `POST /foto-usuario/procesar-imagen` -> recibe los mismos datos y `token_validacion` para procesar la foto. Si tiene éxito, `ruta_foto` contiene la URL autorizada de perfil y `pdf_url` apunta al controlador del comprobante o es `null` si éste no se generó.
-- `GET /puede-cambiar-foto/{id}` -> consulta si se puede registrar o cambiar la foto.
+- `GET /registro` -> redirects to `/listado-personal` if no person is selected.
+- `GET /registro/{id}` -> shows the photo registration or change screen.
+- `POST /foto-usuario/validar-calidad` -> receives JSON with `imagen` (Base64 PNG) and `user_id` (positive integer or its string representation); returns `token_validacion` on success.
+- `POST /foto-usuario/procesar-imagen` -> receives the same data and `token_validacion` to process the photo. On success, `ruta_foto` contains the authorized profile URL and `pdf_url` points to the receipt controller or is `null` if the receipt was not generated.
+- `GET /puede-cambiar-foto/{id}` -> queries whether the photo can be registered or changed.
 
-Los dos POST esperan solicitudes AJAX (`X-Requested-With: XMLHttpRequest`). Si la cuenta indicada no existe o está inactiva, devuelven `usuario_invalido` en la clave JSON `razon`. Si AWS falla al detectar o indexar el rostro, devuelven `success: false`, `razon: "aws"` y el mensaje común en `message`; para volver a procesar tras un fallo de indexación se requiere otro `token_validacion`, porque el anterior ya se consumió. La pantalla de registro muestra mensajes de acceso para HTTP `401/403` o un mensaje alternativo cuando no puede usar la respuesta de validación o de guardado.
+Both POSTs expect AJAX requests (`X-Requested-With: XMLHttpRequest`). If the given account does not exist or is inactive, they return `usuario_invalido` in the JSON key `razon`. If AWS fails to detect or index the face, they return `success: false`, `razon: "aws"` and the common message in `message`; processing again after an indexing failure requires another `token_validacion`, because the previous one has already been consumed. The registration screen shows access messages for HTTP `401/403` or an alternative message when it cannot use the validation or save response.
 
-### Rekognition/verificación
+### Rekognition/verification
 
-- `POST /rekognition/setup` y `POST /rekognition/indexar` -> requieren `rekognition.maintenance` (`ADMIN`) y token CSRF; no se admiten por GET.
+- `POST /rekognition/setup` and `POST /rekognition/indexar` -> require `rekognition.maintenance` (`ADMIN`) and a CSRF token; they are not accepted via GET.
 - `POST /rekognition/verificar-1a1`
 - `POST /rekognition/verificar-1a1-presencial`
 - `GET /rekognition/estado-verificacion/{id}`
 
-Los dos POST de verificación 1:1 reciben `foto_test` (archivo) y `user_id` en un formulario `multipart/form-data`. Si la comparación tiene éxito, la respuesta JSON incluye `user_id`, la URL autorizada del antecedente en `ruta_foto` y la URL autorizada del comprobante en `pdf_url` (o `null` si no se generó). Ante errores de AWS durante la detección o la comparación, devuelven `success: false`, `razon: "aws"` y el mensaje común en `message`.
+Both 1:1 verification POSTs receive `foto_test` (file) and `user_id` in a `multipart/form-data` form. If the comparison succeeds, the JSON response includes `user_id`, the authorized URL of the archived photo in `ruta_foto` and the authorized URL of the receipt in `pdf_url` (or `null` if it was not generated). On AWS errors during detection or comparison, they return `success: false`, `razon: "aws"` and the common message in `message`.
 
-### Listado/historial/comprobante
+### List/history/receipt
 
-- `GET /usuario/nombre/{id}` -> devuelve `success: true` y `user_names` en caso de éxito. Requiere `user.name.view`; `USER` solo puede consultar su propio nombre.
-- `GET /usuario/foto/{id}` -> foto de referencia de una cuenta `USER` activa. `USER` puede consultar solo la propia (`profile.photo.own.view`); `OPERADOR|ADMIN` pueden consultar las del personal activo (`profile.photo.staff.view`).
-- `GET /listado-personal` -> muestra el listado; `GET /listado-personal/obtener-datos` devuelve sus datos para DataTables. Ambos requieren `staff.list`. Los filtros opcionales por columna se envían como parámetros de consulta: `search_user_id`, `search_user_names`, `search_first_last_name`, `search_second_last_name`, `search_rfc`, `search_curp` y `search_email`.
-- `GET /actualizarDatos` y `GET /actualizarDatos/{id}` -> muestran la pantalla de actualización de datos.
-- `GET /actualizarDatos/getPersonaData/{id}` -> devuelve `success: true`, `user_names`, `phone_number`, `email` y `rfc` cuando encuentra a la persona. Los valores nulos de esos cuatro campos se devuelven como cadenas vacías.
-- `GET /mis-verificaciones` y `GET /mis-verificaciones/obtener-datos` -> historial propio y datos para `USER`.
-- `GET /mis-verificaciones/{id}` y `GET /mis-verificaciones/{id}/obtener-datos` -> historial de la persona seleccionada y datos para `OPERADOR|ADMIN`.
-- `GET /mis-verificaciones/verificacion/foto/{id}` -> antecedente de una acreditación exitosa; `{id}` identifica la acreditación. Requiere `history.own.view` para el titular o `history.staff.view` para `OPERADOR|ADMIN`.
-- `GET /verificacion/comprobante/{id}` -> PDF de una acreditación exitosa. El titular requiere `receipt.own.view`. `OPERADOR|ADMIN` requieren `receipt.staff.view` y deben coincidir con `operario_id` de una verificación presencial (`P`), registro (`R`) o cambio de foto (`C`).
+- `GET /usuario/nombre/{id}` -> returns `success: true` and `user_names` on success. Requires `user.name.view`; `USER` can only look up their own name.
+- `GET /usuario/foto/{id}` -> reference photo of an active `USER` account. `USER` can view only their own (`profile.photo.own.view`); `OPERADOR|ADMIN` can view those of active staff (`profile.photo.staff.view`).
+- `GET /listado-personal` -> shows the list; `GET /listado-personal/obtener-datos` returns its data for DataTables. Both require `staff.list`. The optional per-column filters are sent as query parameters: `search_user_id`, `search_user_names`, `search_first_last_name`, `search_second_last_name`, `search_rfc`, `search_curp` and `search_email`.
+- `GET /actualizarDatos` and `GET /actualizarDatos/{id}` -> show the data update screen.
+- `GET /actualizarDatos/getPersonaData/{id}` -> returns `success: true`, `user_names`, `phone_number`, `email` and `rfc` when it finds the person. Null values in those four fields are returned as empty strings.
+- `GET /mis-verificaciones` and `GET /mis-verificaciones/obtener-datos` -> own history and data for `USER`.
+- `GET /mis-verificaciones/{id}` and `GET /mis-verificaciones/{id}/obtener-datos` -> history of the selected person and data for `OPERADOR|ADMIN`.
+- `GET /mis-verificaciones/verificacion/foto/{id}` -> archived photo of a successful accreditation; `{id}` identifies the accreditation. Requires `history.own.view` for the owner or `history.staff.view` for `OPERADOR|ADMIN`.
+- `GET /verificacion/comprobante/{id}` -> PDF of a successful accreditation. The owner requires `receipt.own.view`. `OPERADOR|ADMIN` require `receipt.staff.view` and must match the `operario_id` of an in-person verification (`P`), registration (`R`) or photo change (`C`).
 
-La configuración JSON de la vista de historial usa la clave `historicoIntentosConfig.usuarioId`.
+The JSON configuration of the history view uses the key `historicoIntentosConfig.usuarioId`.
 
-### Registro remoto
+### Remote registration
 
-- `POST /admin/generar-enlace/{id}` -> solo `ADMIN`
+- `POST /admin/generar-enlace/{id}` -> `ADMIN` only
 - `GET /registro-remoto/{token}`
 - `GET /registro-remoto/captura/{token}`
-- `POST /registro-remoto/procesar-foto` -> el cliente envía `token` y la imagen como archivo `foto` o como Base64 en `imagen`. El token CSRF se envía por separado en `X-CSRF-TOKEN`. Un rechazo local devuelve `success: false` y `message` sin consumir intentos. Si falla la validación facial, devuelve además `razon` e `intentosRestantes`; `razon: "aws"` identifica un fallo del servicio sin eximirlo del límite de intentos.
+- `POST /registro-remoto/procesar-foto` -> the client sends `token` and the image as a file in `foto` or as Base64 in `imagen`. The CSRF token is sent separately in `X-CSRF-TOKEN`. A local rejection returns `success: false` and `message` without consuming attempts. If facial validation fails, it also returns `razon` and `intentosRestantes`; `razon: "aws"` identifies a service failure without exempting it from the attempt limit.
 
-### Aprobaciones admin
+### Admin approvals
 
 - `GET /admin/aprobaciones`
 - `GET /admin/aprobaciones/obtener-datos`
-- `GET /admin/aprobaciones/ver-foto/{id}` -> sólo el administrador que generó la solicitud puede ver su foto: la pendiente si está en revisión o la de perfil actual si fue aprobada. No sirve fotos de solicitudes rechazadas.
-- `POST /admin/aprobaciones/aprobar/{id}` -> ante una excepción de AWS capturada durante la aprobación, devuelve `success: false` y el mensaje común en `message`.
+- `GET /admin/aprobaciones/ver-foto/{id}` -> only the administrator who generated the request can view its photo: the pending one if it is under review or the current profile photo if it was approved. It does not serve photos of rejected requests.
+- `POST /admin/aprobaciones/aprobar/{id}` -> on an AWS exception caught during approval, returns `success: false` and the common message in `message`.
 - `POST /admin/aprobaciones/rechazar/{id}`
 
-### Periodos
+### Periods
 
-- `GET /admin/periodos` -> solo `ADMIN`
-- `POST /admin/periodos/abrir` -> solo `ADMIN`
+- `GET /admin/periodos` -> `ADMIN` only
+- `POST /admin/periodos/abrir` -> `ADMIN` only
 
-### Límites de intentos
+### Attempt limits
 
-Ambas rutas requieren sesión vigente y el permiso `admin.attendance_limits.manage`, exclusivo de `ADMIN`.
+Both routes require a valid session and the `admin.attendance_limits.manage` permission, exclusive to `ADMIN`.
 
-- `GET /admin/limites-intentos` muestra la configuración global vigente.
-- `POST /admin/limites-intentos` recibe los campos de formulario `max_intentos_remotos`, `max_intentos_locales`, `confirmacion_password` y el token CSRF. En AJAX (`X-Requested-With: XMLHttpRequest`), devuelve HTTP `200` con `success: true` si guardó, o `success: false`, `code` y `message` si el controlador rechaza la operación. Los códigos de negocio son `invalid_limits`, `password_required`, `invalid_credentials`, `confirmation_throttled` y `save_failed`. Los filtros mantienen los HTTP `401/403` según la sección 7. Una petición HTML que llega al controlador retorna HTTP `303` a la misma pantalla con el resultado en la sesión.
+- `GET /admin/limites-intentos` shows the current global configuration.
+- `POST /admin/limites-intentos` receives the form fields `max_intentos_remotos`, `max_intentos_locales`, `confirmacion_password` and the CSRF token. Over AJAX (`X-Requested-With: XMLHttpRequest`), it returns HTTP `200` with `success: true` if it saved, or `success: false`, `code` and `message` if the controller rejects the operation. The business codes are `invalid_limits`, `password_required`, `invalid_credentials`, `confirmation_throttled` and `save_failed`. The filters keep HTTP `401/403` as described in section 7. An HTML request that reaches the controller returns HTTP `303` to the same screen with the result in the session.
 
-### Respuestas API típicas
+### Typical API responses
 
-Las operaciones con JSON de negocio suelen devolver `success` y `message`; los campos adicionales dependen del endpoint. Por ejemplo, los POST de registro/cambio de foto también devuelven `csrf_token`. El rechazo del filtro CSRF es distinto: ocurre antes del controlador y, para AJAX, devuelve HTTP `403` con `code: "csrf_invalid"` (sección 7).
+Operations with business JSON usually return `success` and `message`; additional fields depend on the endpoint. For example, the photo registration/change POSTs also return `csrf_token`. A CSRF filter rejection is different: it occurs before the controller and, for AJAX, returns HTTP `403` with `code: "csrf_invalid"` (section 7).
 
-Ejemplo de error de negocio:
+Business error example:
 
 ```json
-{ "success": false, "message": "Faltan datos: imagen o user_id.", "csrf_token": "..." }
+{
+  "success": false,
+  "message": "Faltan datos: imagen o user_id.",
+  "csrf_token": "..."
+}
 ```
 
-DataTables: `EntradaDataTables` valida los parámetros que consumen el listado de personal, el historial y las aprobaciones. Admite páginas de 1 a 100 filas, desplazamientos de 0 a 100 000, columnas de orden permitidas por cada tabla y dirección `asc` o `desc`. La búsqueda general admite hasta 254 caracteres UTF-8; cada endpoint valida sus filtros específicos. Una entrada inválida conserva HTTP `200` y la estructura de DataTables, con un `draw` válido (o `0` si es inválido), recuentos en cero, `data` vacío y una clave `error`.
+DataTables: `EntradaDataTables` validates the parameters consumed by the staff list, the history and the approvals. It accepts pages of 1 to 100 rows, offsets from 0 to 100,000, the sort columns allowed by each table and the direction `asc` or `desc`. The general search accepts up to 254 UTF-8 characters; each endpoint validates its specific filters. Invalid input keeps HTTP `200` and the DataTables structure, with a valid `draw` (or `0` if it is invalid), zero counts, empty `data` and an `error` key.
 
 ```json
 { "draw": 1, "recordsTotal": 0, "recordsFiltered": 0, "data": [] }
@@ -656,49 +660,49 @@ DataTables: `EntradaDataTables` valida los parámetros que consumen el listado d
 
 ---
 
-## 9. Estado Actual del Desarrollo
+## 9. Current Development Status
 
-### Cobertura funcional
+### Functional coverage
 
-- Alcance funcional: flujos de identidad de las secciones 1 y 6, listado de personal, gestión de periodos y configuración de límites de intentos. No hay módulo de asistencia.
-- El listado, la consulta de nombre y la gestión de fotos usan las rutas de la sección 8, sin alias heredados.
-- Los nombres de los nuevos antecedentes, pendientes y PDF son aleatorios. El nombre interno del perfil conserva el ID de la persona y el directorio de pendientes se identifica por el ID del token.
+- Functional scope: the identity flows in sections 1 and 6, staff list, period management and attempt limit configuration. There is no attendance module.
+- The list, name lookup and photo management use the routes in section 8, without legacy aliases.
+- The names of new archived photos, pending photos and PDFs are random. The internal profile name keeps the person's ID, and the pending directory is identified by the token ID.
 
-### Validación y pendientes
+### Validation and pending work
 
-- Los archivos PHP y JavaScript del cambio de campos de la sección 8 pasaron las comprobaciones de sintaxis (`php -l` y `node --check`). Los E2E descritos abajo cubren la búsqueda de personal y el envío de campos de foto y verificación con datos sintéticos; no acreditan las consultas específicas de datos y nombre.
-- La comprobación de la migración a `users` en `remote-check-web` confirmó los nombres de las columnas, el mismo conteo de filas antes y después, las dos expresiones virtuales con sus índices y las tres claves foráneas entrantes. Pasó `php -l` en los archivos modificados. Esa comprobación es anterior a los cambios de nombres de tablas y columnas de las secciones 2 y 5. La suite E2E descrita abajo crea una base con los nombres vigentes, pero no verifica su aplicación en `remote-check-web`: sigue pendiente allí la comprobación en navegador del inicio de sesión para los tres roles, listado y búsqueda, consulta de datos, historial, aprobaciones y las vistas de foto y registro remoto afectadas. La reversión no se ejecutó.
-- La tabla de rutas de CodeIgniter confirma el registro de las rutas de listado, nombre y fotos con sus permisos. El usuario reportó haber verificado las rutas nuevas. Estas comprobaciones no acreditan una validación integral del flujo biométrico ni un despliegue.
-- Las pruebas de humo de inicio en Edge, con cámara sintética y respuestas de prueba locales, confirmaron que las cuatro pantallas que usan `face-api.js` llegan a la búsqueda de rostro, cargan los modelos de detección y puntos faciales y no solicitan el modelo de reconocimiento. No se comprobaron la comparación facial, el envío de fotos, las escrituras en base de datos ni las llamadas a AWS.
-- La ficha de registro/cambio de foto y verificación presencial se comprobó en Edge con datos simulados, en ventanas de móvil vertical y horizontal, tableta y escritorio. Se verificaron el acceso a **Ver datos** por teclado y el ajuste de nombres largos. No se probó en un teléfono físico.
-- `tests/feature/CsrfProtectionTest.php` comprueba que se rechacen tokens ausentes, inválidos o de otra sesión, que se acepte el token válido por formulario o cabecera, que el envío público y el cierre global también exijan validación y que ambos cierres y el mantenimiento de Rekognition sean sólo POST. Las pruebas de aceptación usan una ruta de prueba; no validan los recorridos de navegador de extremo a extremo.
-- `tests/feature/AuthenticatedSessionTest.php` comprueba con reloj de prueba y SQLite los límites por rol, la renovación, las consultas pasivas, el rechazo de sesiones sin registro y el alcance de la revocación.
-- Se verificó la aplicación y reversión de la migración `000008` en MariaDB temporal. En XAMPP se aplicó únicamente `000008` a `remote-check-web` y se comprobó la tabla, su clave foránea y su registro en el historial de migraciones. El usuario confirmó un inicio de sesión correcto en Brave tras la aplicación; no se verificó allí la matriz de roles ni se hicieron pruebas en staging.
-- Se migraron las 48 cuentas de prueba de la base local `remote-check-web` sin cambiar el esquema. La comprobación posterior confirmó 48 hashes Argon2id distintos, compatibles con las contraseñas de prueba existentes, y ninguna cuenta pendiente.
-- `tests/database/UsuarioCredencialesTest.php` pasó con SQLite en memoria. Comprueba la aceptación de Argon2id y el rechazo de credenciales incorrectas, texto claro, otros algoritmos, cuentas inactivas y correos activos ambiguos. No consulta la base local migrada.
-- `tests/feature/LimitesIntentosTest.php` pasó en SQLite en memoria: comprueba el guardado con la credencial de la cuenta activa, el rechazo sin cambios persistidos, el control de intentos, los filtros y el contrato JSON del diálogo. En Chromium, con respuestas simuladas, se verificaron la espera con el diálogo abierto, el error bajo la contraseña, el reintento y el movimiento reducido en escritorio y móvil.
-- `tests/unit/ValidacionEntradaTest.php`, `tests/unit/EntradaDataTablesTest.php` y `tests/feature/ValidacionEntradasTest.php` cubren formatos, tipos y límites de los campos, casos válidos, los contratos de rechazo y la precedencia del error de carga de foto. Las comprobaciones de integración usan SQLite en memoria; no sustituyen la comprobación en MariaDB de los recorridos E2E.
-- Pasaron las 24 pruebas de Playwright en `tests/e2e/` con Chromium, la cuenta E2E dedicada de MariaDB local, bases desechables, cuentas sintéticas con Argon2id y almacenamiento y PDF reales. En los escenarios faciales se simula AWS y se sustituye la captura o el detector; no se validaron cámara física, encuadre, AWS real, Apache ni staging:
-  - **Sesión:** formulario, inicio de sesión, destino, acceso a **Mi cuenta** según el rol y cierre local para `USER`, `OPERADOR` y `ADMIN`. El rechazo de credenciales no navega ni mueve la tarjeta o el botón, con o sin movimiento reducido. Con dos sesiones de `ADMIN` se comprueban el aviso y el cierre global, que deniega el acceso siguiente sin afectar a otra cuenta.
-  - **Registro por enlace:** envío, aprobación y rechazo, comprobante del titular, control de qué administrador puede aprobar y bloqueo del reenvío durante la revisión sin duplicar la solicitud ni reemplazar la foto pendiente.
-  - **Verificación:** recorridos presencial, con y sin prueba de vida y consulta de comprobantes. En autoservicio con prueba de vida se comprueban la confianza insuficiente y la falta de coincidencia, así como el bloqueo del sexto intento tanto en pantalla como en el servidor tras cinco comparaciones fallidas.
-  - **Foto de referencia:** registro, cambio e historial; si la persona completa la verificación después de validar una foto nueva, se rechaza guardarla y se conserva la foto original sin registrar un cambio.
-  - **Validación de cargas y fallos de AWS:** el Base64 inválido del registro presencial se rechaza aunque falte `token_validacion`. Los rechazos locales de prueba no consumen intentos; los errores simulados de detección, comparación e indexación se contabilizan según el flujo. Los fallos del registro presencial quedan en el historial sin afectar los cupos 1:1; el error de indexación genera una sola llamada al simulador. `tests/unit/CargaImagenTest.php` y `tests/database/FallosEspecialesTest.php` cubren límites de carga y separación de cupos, incluido el de registro por enlace.
-  - **Eliminación de EXIF:** PHPUnit comprueba con imágenes sintéticas la limpieza y orientación de JPEG, la limpieza y transparencia de PNG y el respaldo al original con EXIF dañado. Playwright verifica con Rekognition simulado que el PNG llega sin EXIF al servicio y se guarda limpio, que un archivo con los mismos píxeles y distinto EXIF no reutiliza el comprobante de prevalidación y que el registro por enlace conserva el JPEG original cuando falla la limpieza.
-  - **Periodos:** apertura y caducidad del enlace anterior, bloqueo de apertura mientras hay una revisión pendiente y regreso a estado pendiente de una persona ya verificada, que puede verificarse de nuevo y consultar ambos comprobantes.
-  - **Límites de intentos:** sólo `ADMIN` puede guardar los límites globales y el servidor exige que ambos valores sean válidos.
-- Para repetir la suite, usar MariaDB local en `127.0.0.1` con una cuenta dedicada a E2E, no `root`. El ejecutor `tests/e2e/support/run-login.php` no usa `.env` ni la base de la aplicación: crea y elimina una base desechable `remote_check_e2e_*` por ejecución y genera cuentas y archivos sintéticos sobre los esquemas mínimos de `tests/e2e/support/`. La cuenta de conexión queda disponible para futuras ejecuciones.
-  - En esta instalación local se aprovisionó `remote_check_e2e_runner`@`127.0.0.1` para el puerto `3308`. Sus permisos directos (`CREATE`, `DROP`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `REFERENCES`) se limitan al patrón `remote\_check\_e2e\_%`. La instancia concede además acceso a `test.*` mediante el rol `PUBLIC`; el ejecutor no usa esa base. Se verificaron la conexión desde PHP y los permisos efectivos. Las pruebas E2E descritas arriba se ejecutaron con esta cuenta.
-  - En Git Bash, configurar las variables en la terminal desde la que se ejecutarán las pruebas. Si se ejecutan desde otro proceso, iniciarlo después de exportarlas desde esa misma terminal. Al ejecutar `read`, esperar el aviso e introducir la contraseña antes de continuar con el siguiente comando. No guardarla en `.env`, en scripts ni en el historial de comandos. Para otra instalación, usar su cuenta y puerto locales (el puerto predeterminado del ejecutor es `3306`).
+- The PHP and JavaScript files in the field change described in section 8 passed the syntax checks (`php -l` and `node --check`). The E2E tests described below cover the staff search and the submission of photo and verification fields with synthetic data; they do not prove the specific data and name lookups.
+- The check of the migration to `users` in `remote-check-web` confirmed the column names, the same row count before and after, the two virtual expressions with their indexes and the three incoming foreign keys. `php -l` passed on the modified files. That check predates the table and column renames in sections 2 and 5. The E2E suite described below creates a database with the current names, but does not verify their application in `remote-check-web`: still pending there is the browser check of login for the three roles, list and search, data lookup, history, approvals and the affected photo and remote registration views. The rollback was not run.
+- The CodeIgniter route table confirms that the list, name and photo routes are registered with their permissions. The user reported having verified the new routes. These checks do not prove an end-to-end validation of the biometric flow or a deployment.
+- The startup smoke tests in Edge, with a synthetic camera and local test responses, confirmed that the four screens that use `face-api.js` reach the face search, load the detection and landmark models and do not request the recognition model. Facial comparison, photo submission, database writes and AWS calls were not checked.
+- The photo registration/change and in-person verification card was checked in Edge with simulated data, in portrait and landscape mobile, tablet and desktop windows. Keyboard access to **Ver datos** and the wrapping of long names were verified. It was not tested on a physical phone.
+- `tests/feature/CsrfProtectionTest.php` checks that missing, invalid or other-session tokens are rejected, that the valid token is accepted by form or header, that the public submission and the global logout also require validation, and that both logouts and Rekognition maintenance are POST-only. The acceptance tests use a test route; they do not validate end-to-end browser flows.
+- `tests/feature/AuthenticatedSessionTest.php` uses a test clock and SQLite to check the per-role limits, renewal, passive queries, the rejection of sessions without a record and the scope of revocation.
+- Applying and rolling back migration `000008` was verified in a temporary MariaDB. In XAMPP, only `000008` was applied to `remote-check-web`, and the table, its foreign key and its entry in the migration history were checked. The user confirmed a successful login in Brave after it was applied; the role matrix was not verified there and no staging tests were run.
+- The 48 test accounts in the local database `remote-check-web` were migrated without changing the schema. The subsequent check confirmed 48 distinct Argon2id hashes, compatible with the existing test passwords, and no pending accounts.
+- `tests/database/UsuarioCredencialesTest.php` passed with in-memory SQLite. It checks the acceptance of Argon2id and the rejection of incorrect credentials, plain text, other algorithms, inactive accounts and ambiguous active emails. It does not query the migrated local database.
+- `tests/feature/LimitesIntentosTest.php` passed on in-memory SQLite: it checks saving with the active account's credential, rejection without persisted changes, attempt control, the filters and the dialog's JSON contract. In Chromium, with simulated responses, waiting with the dialog open, the error below the password, the retry and reduced motion were verified on desktop and mobile.
+- `tests/unit/ValidacionEntradaTest.php`, `tests/unit/EntradaDataTablesTest.php` and `tests/feature/ValidacionEntradasTest.php` cover field formats, types and limits, valid cases, the rejection contracts and the precedence of the photo upload error. The integration checks use in-memory SQLite; they do not replace the MariaDB check of the E2E flows.
+- The 24 Playwright tests in `tests/e2e/` passed with Chromium, the dedicated E2E account in local MariaDB, disposable databases, synthetic accounts with Argon2id, and real storage and PDFs. In the facial scenarios AWS is simulated and the capture or the detector is replaced; the physical camera, framing, real AWS, Apache and staging were not validated:
+  - **Session:** form, login, destination, access to **Mi cuenta** by role and local logout for `USER`, `OPERADOR` and `ADMIN`. A credential rejection does not navigate or move the card or the button, with or without reduced motion. With two `ADMIN` sessions, the notice and the global logout are checked; the logout denies subsequent access without affecting another account.
+  - **Link-based registration:** submission, approval and rejection, the owner's receipt, control of which administrator can approve, and blocking of resubmission during the review without duplicating the request or replacing the pending photo.
+  - **Verification:** in-person flow, flows with and without the liveness check, and viewing receipts. In self-service with the liveness check, insufficient confidence and mismatches are checked, as well as the blocking of the sixth attempt both on screen and on the server after five failed comparisons.
+  - **Reference photo:** registration, change and history; if the person completes verification after a new photo is validated, saving it is rejected and the original photo is kept without recording a change.
+  - **Upload validation and AWS failures:** invalid Base64 in in-person registration is rejected even if `token_validacion` is missing. The local test rejections do not consume attempts; simulated detection, comparison and indexing errors are counted according to the flow. In-person registration failures remain in the history without affecting the 1:1 quotas; the indexing error generates a single call to the simulator. `tests/unit/CargaImagenTest.php` and `tests/database/FallosEspecialesTest.php` cover upload limits and quota separation, including the link-based registration quota.
+  - **EXIF removal:** PHPUnit uses synthetic images to check JPEG cleaning and orientation, PNG cleaning and transparency, and the fallback to the original with damaged EXIF. Playwright verifies with simulated Rekognition that the PNG reaches the service without EXIF and is stored clean, that a file with the same pixels and different EXIF does not reuse the prevalidation token, and that link-based registration keeps the original JPEG when cleaning fails.
+  - **Periods:** opening and expiration of the previous link, blocking of opening while a review is pending, and return to pending status of a person already verified, who can verify again and view both receipts.
+  - **Attempt limits:** only `ADMIN` can save the global limits, and the server requires both values to be valid.
+- To repeat the suite, use local MariaDB on `127.0.0.1` with an account dedicated to E2E, not `root`. The runner `tests/e2e/support/run-login.php` does not use `.env` or the application database: it creates and deletes a disposable `remote_check_e2e_*` database per run and generates synthetic accounts and files on the minimal schemas in `tests/e2e/support/`. The connection account remains available for future runs.
+  - In this local installation, `remote_check_e2e_runner`@`127.0.0.1` was provisioned for port `3308`. Its direct permissions (`CREATE`, `DROP`, `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `REFERENCES`) are limited to the pattern `remote\_check\_e2e\_%`. The instance also grants access to `test.*` through the `PUBLIC` role; the runner does not use that database. The connection from PHP and the effective permissions were verified. The E2E tests described above were run with this account.
+  - In Git Bash, set the variables in the terminal from which the tests will be run. If they are run from another process, start it after exporting them from that same terminal. When running `read`, wait for the prompt and enter the password before continuing with the next command. Do not store it in `.env`, in scripts or in the command history. For another installation, use its local account and port (the runner's default port is `3306`).
 
   ```bash
   export E2E_DB_USER=remote_check_e2e_runner E2E_DB_PORT=3308
-  IFS= read -r -s -p 'Contraseña de MariaDB para E2E: ' E2E_DB_PASSWORD
+  IFS= read -r -s -p 'MariaDB password for E2E: ' E2E_DB_PASSWORD
   echo
   export E2E_DB_PASSWORD
   ```
 
-  Ejecutar cada escenario de periodos y el de límites de intentos por separado:
+  Run each period scenario and the attempt limits scenario separately:
 
   ```sh
   php tests/e2e/support/run-login.php --registro-remoto --presencial --liveness --sin-liveness --foto-usuario
@@ -708,103 +712,106 @@ DataTables: `EntradaDataTables` valida los parámetros que consumen el listado d
   php tests/e2e/support/run-login.php --limites-intentos
   ```
 
-  Sin opciones, `php tests/e2e/support/run-login.php` ejecuta solo la suite de sesión.
-- **Cabeceras y CSP:** `tests/feature/SecurityHeadersTest.php` cubre el modo por defecto, cabeceras de error y permisos de captura. La suite `tests/e2e/csp-enforcement.spec.js` comprueba las nueve rutas, sus flujos y las exclusiones con respuestas del servidor de pruebas sin reescribir cabeceras. Chromium comprueba que los scripts y estilos no autorizados se bloquean con la bandera activa y sólo se reportan al desactivarla, con las mismas directivas. Ejecutar cada modo por separado:
+  Without options, `php tests/e2e/support/run-login.php` runs only the session suite.
+
+- **Headers and CSP:** `tests/feature/SecurityHeadersTest.php` covers the default mode, error headers and capture permissions. The suite `tests/e2e/csp-enforcement.spec.js` checks the nine routes, their flows and the exclusions with responses from the test server without rewriting headers. Chromium checks that unauthorized scripts and styles are blocked with the flag on and only reported when it is off, with the same directives. Run each mode separately:
 
   ```sh
   php tests/e2e/support/run-login.php --csp-enforcement
   php tests/e2e/support/run-login.php --csp-report-only
   ```
 
-  En Apache local (`https://remote-check`) se comprobó que `/login` enviara una sola cabecera CSP, que al desactivar la bandera volviera a sólo reporte con las mismas directivas y que la redirección de `/mi-cuenta` sin sesión y `/liveness-app/index.html` conservaran sólo reporte. Se restauró la configuración local. No hay validación de despliegue.
-- **CSP del detector de vivacidad:** la prueba de humo del detector compilado servido por Apache llegó a `LIVENESS_READY` con entradas sintéticas, sin tráfico a AWS. Chromium reportó `wasm-eval` en `script-src` al intentar compilar WebAssembly. No se comprobó el efecto de bloquearlo ni el flujo completo y el reintento con cámara física y AWS real en escritorio y móvil; el detector se mantiene en sólo reporte.
-- `.github/workflows/ci.yml` ejecuta GitHub Actions en cada `pull_request`, en `push` a `main` y de forma manual, con PHP 8.5 en Ubuntu. Una ejecución semanal repite sólo la auditoría de dependencias. Los trabajos son dos:
-  - **`Checks`:** reúne tres comprobaciones cortas, porque GitHub factura cada trabajo por minuto completo. El fallo de una no impide ejecutar las demás.
-    - **Auditoría de dependencias:** `composer audit` y `npm audit` fallan ante cualquier aviso, sin importar su severidad.
-    - **Control de comentarios:** impide comentarios nuevos respecto de `.comment-baseline.json`, también en los archivos YAML.
+  On local Apache (`https://remote-check`), it was checked that `/login` sent a single CSP header, that turning the flag off returned it to report-only with the same directives, and that the `/mi-cuenta` redirect without a session and `/liveness-app/index.html` stayed report-only. The local configuration was restored. There is no deployment validation.
+
+- **Liveness detector CSP:** the smoke test of the compiled detector served by Apache reached `LIVENESS_READY` with synthetic inputs, without traffic to AWS. Chromium reported `wasm-eval` in `script-src` when trying to compile WebAssembly. The effect of blocking it was not checked, nor were the full flow and the retry with a physical camera and real AWS on desktop and mobile; the detector remains report-only.
+- `.github/workflows/ci.yml` runs GitHub Actions on every `pull_request`, on `push` to `main` and manually, with PHP 8.5 on Ubuntu. A weekly run repeats only the dependency audit. There are two jobs:
+  - **`Checks`:** groups three short checks, because GitHub bills each job by the full minute. The failure of one does not prevent the others from running.
+    - **Dependency audit:** `composer audit` and `npm audit` fail on any advisory, regardless of severity.
+    - **Comment control:** prevents new comments relative to `.comment-baseline.json`, also in YAML files.
     - **PHPUnit:** `composer test -- --no-coverage`.
-  - **`Playwright E2E`:** los siete escenarios descritos arriba, uno tras otro, contra un contenedor desechable de MariaDB 12.3.4 y con AWS simulado. A diferencia del entorno local, usa la cuenta `root` de ese contenedor. Si falla una prueba, conserva las trazas, que sólo contienen datos sintéticos, durante siete días.
+  - **`Playwright E2E`:** the seven scenarios described above, one after another, against a disposable MariaDB 12.3.4 container and with simulated AWS. Unlike the local environment, it uses that container's `root` account. If a test fails, it keeps the traces, which contain only synthetic data, for seven days.
 
-  Ambos trabajos pasaron en GitHub en el PR #6. No se han comprobado la ejecución semanal ni el comportamiento de `Checks` cuando falla una comprobación. Esto no acredita Apache, AWS real, cámara física ni staging. Las dependencias y las acciones de GitHub, fijadas a un SHA, se actualizan a mano.
-- `tests/feature/ArchivosPrivadosTest.php` pasó localmente con archivos sintéticos y datos simulados. Cubre acceso por rol y pertenencia, perfiles inactivos, archivos ausentes y tipos rechazados, validación de rutas, cabeceras y generación del PDF desde un antecedente privado. No ejercita los flujos biométricos de extremo a extremo, AWS, la base desplegada ni las reglas de Apache.
-- En XAMPP local no hay archivos heredados que trasladar: `public/uploads/` está vacío, las personas activas con referencia facial registrada tienen su foto en `writable/uploads/` y no hay solicitudes pendientes en `remote-check-web`. La prueba con marcadores sintéticos previa al retiro del alias de `localhost` verificó que Apache no los servía directamente. Su alcance y los requisitos de liberación se detallan en el hallazgo 3 de [Security.MD](Security.MD).
-- No hay lectura de respaldo ni se requiere trasladar fotos históricas o PDF emitidos. Los registros históricos se pueden conservar, pero sus archivos sólo se podrán consultar si están en el almacenamiento privado.
-- El control de sesiones de vivacidad se verificó con `tests/feature/VerificacionLivenessTest.php` y AWS simulado. La compilación del detector pasó con Node.js 26; las comprobaciones locales en Chromium usaron credenciales sintéticas para verificar el intercambio sin parámetros en la URL, el rechazo de mensajes no válidos y el reintento cuando el detector no responde. Quedan pendientes la compilación con Node.js 22 y la prueba en staging con cámara real y permisos efectivos de IAM.
-- En el entorno de destino quedan pendientes la validación de apertura de periodos y la revisión del tamaño de `asistencias_history.foto_nombre`.
+  Both jobs passed on GitHub in PR #6. The weekly run and the behavior of `Checks` when a check fails have not been checked. This does not prove Apache, real AWS, the physical camera or staging. Dependencies and GitHub actions, pinned to a SHA, are updated by hand.
 
----
-
-## 10. Convenciones y Restricciones
-
-### Convenciones de código
-
-- **Respuestas:** usar `$this->response->setJSON()` sin `setStatusCode()` distinto de 200 para errores de negocio. Las rutas de entrega de archivos conservan la respuesta binaria y pueden devolver `404` cuando el recurso no está disponible para quien lo solicita.
-- Mantener cambios mínimos y localizados.
-- Usar «Personal» para el colectivo y «persona trabajadora» o redacción directa al dirigirse a alguien. Para el comportamiento existente, usar «verificación facial», no «registro de asistencia».
-- Usar modelos/librerías existentes antes de duplicar lógica.
-- Validar sintaxis con `php -l` tras cambios PHP.
-- Preferir `RutasArchivos` para rutas filesystem.
-- Preferir `GeneradorPDF` para nombres PDF/fotos asociadas.
-- Preferir `RekognitionFactory` para AWS.
-- Preferir `ValidacionRostro::detectarYValidar()` para detección facial.
-- Usar `ConfAcreditacionesModel::obtenerPeriodoActivo()` para periodo activo.
-- Usar `UsuarioModel::estaVerificadoEnPeriodo()` para condición de verificado.
-
-### Decisiones arquitectónicas
-
-- No usar múltiples periodos activos.
-- `face_id` se conserva al abrir nuevo periodo.
-- La apertura de periodo reinicia el estado de verificación sin eliminar las fotos de referencia.
-- Aprobaciones pendientes bloquean apertura de periodo.
-- Tokens viejos no aprobados deben expirar al abrir periodo.
-- El usuario no escribe nuevo periodo; sistema lo calcula.
-
-### Restricciones
-
-- No introducir nuevas dependencias sin necesidad.
-- Conservar rutas, permisos y claves de integración vigentes salvo cambio explícito de contrato.
-- No cambiar estructura DB sin SQL explícito/manual o confirmación.
-- No asumir FKs inexistentes.
+- `tests/feature/ArchivosPrivadosTest.php` passed locally with synthetic files and simulated data. It covers access by role and ownership, inactive profiles, missing files and rejected types, path validation, headers and PDF generation from a private archived photo. It does not exercise the end-to-end biometric flows, AWS, the deployed database or the Apache rules.
+- In local XAMPP there are no legacy files to move: `public/uploads/` is empty, active people with a registered face reference have their photo in `writable/uploads/` and there are no pending requests in `remote-check-web`. The test with synthetic markers, run before the `localhost` alias was removed, verified that Apache did not serve them directly. Its scope and the release requirements are detailed in finding 3 of [Security.MD](Security.MD).
+- There is no fallback read, and historical photos or issued PDFs do not need to be moved. Historical records can be kept, but their files can only be viewed if they are in private storage.
+- Liveness session control was verified with `tests/feature/VerificacionLivenessTest.php` and simulated AWS. The detector build passed with Node.js 26; the local checks in Chromium used synthetic credentials to verify the exchange without URL parameters, the rejection of invalid messages and the retry when the detector does not respond. The build with Node.js 22 and the staging test with a real camera and effective IAM permissions are still pending.
+- In the target environment, the validation of period opening and the review of the size of `asistencias_history.foto_nombre` are still pending.
 
 ---
 
-## 11. Riesgos Técnicos
+## 10. Conventions and Restrictions
 
-### Seguridad
+### Code conventions
 
-- El login exige Argon2id. Antes de liberar, falta definir el alta y restablecimiento de cuentas reales, excluir las credenciales compartidas de prueba y limitar intentos de autenticación.
-- Mantener actualizado el mapa centralizado de permisos para evitar rutas nuevas sin protección.
-- No versionar secretos de AWS. Para vivacidad, verificar en staging la identidad efectiva que usa el SDK para STS y los permisos del rol configurado (véase [Security.MD](Security.MD)).
+- **Responses:** use `$this->response->setJSON()` without a `setStatusCode()` other than 200 for business errors. The file delivery routes keep the binary response and can return `404` when the resource is not available to the requester.
+- Keep changes minimal and localized.
+- In Spanish UI text, use «Personal» for the group and «trabajador» or direct wording when addressing someone. For the existing behavior, use «verificación facial», not «registro de asistencia».
+- Use existing models/libraries before duplicating logic.
+- Validate syntax with `php -l` after PHP changes.
+- Prefer `RutasArchivos` for filesystem paths.
+- Prefer `GeneradorPDF` for the names of PDFs/associated photos.
+- Prefer `RekognitionFactory` for AWS.
+- Prefer `ValidacionRostro::detectarYValidar()` for face detection.
+- Use `ConfAcreditacionesModel::obtenerPeriodoActivo()` for the active period.
+- Use `UsuarioModel::estaVerificadoEnPeriodo()` for the verified condition.
 
-### Integridad de datos
+### Architectural decisions
 
-- Las relaciones que solo controla la aplicación, como las referencias de usuarios en tokens y aprobaciones, pueden admitir registros huérfanos.
-- Verificar el ancho de `asistencias_history.foto_nombre` en la base de destino para evitar truncar nombres o rutas.
+- Do not use multiple active periods.
+- `face_id` is kept when a new period is opened.
+- Opening a period resets the verification status without deleting the reference photos.
+- Pending approvals block period opening.
+- Old unapproved tokens must expire when a period is opened.
+- The user does not type the new period; the system calculates it.
 
-### Concurrencia
+### Restrictions
 
-- Apertura de periodo usa transacción y locks, pero conviene probar en MySQL/MariaDB real.
-- Aprobación concurrente vs apertura de periodo: apertura bloquea si hay pendientes; backend aprobación también valida estado.
-
-### Escalabilidad
-
-- El reinicio masivo del estado de verificación en `users` puede ser costoso si hay muchos registros.
-- Operaciones filesystem no están transaccionadas con DB.
-- AWS calls síncronas pueden ralentizar requests.
-
-### Code smells/deuda
-
-- Muchos controladores aún tienen lógica de negocio pesada.
-- Persisten algunas validaciones manuales en controladores solo para reglas de negocio/propiedad; evitar reintroducir validaciones duplicadas de auth/rol.
-- Falta capa de servicios para procesos complejos (aprobación, acreditación exitosa, apertura periodo).
-- Las vistas protegidas que cargan `public/js/httpGlobalHandlers.js` manejan las respuestas HTTP `401/403` de `fetch`, jQuery y DataTables. Ante `401` muestran “Sesión expirada” y redirigen a `/login`. El wrapper de `fetch` y el manejador jQuery distinguen el `403` por `csrf_invalid` y piden recargar en lugar de mostrar “No tiene permiso”. Login y registro remoto público manejan ese rechazo por separado. **Límites de intentos** muestra el mensaje del filtro dentro del diálogo, sin redirección ni reintento automático.
+- Do not introduce new dependencies unnecessarily.
+- Preserve current routes, permissions and integration keys unless there is an explicit contract change.
+- Do not change the DB structure without explicit/manual SQL or confirmation.
+- Do not assume nonexistent FKs.
 
 ---
 
-## 12. Contexto Compacto Final
+## 11. Technical Risks
 
-**Checador remoto** verifica identidad y administra fotos de referencia para personal activo; no registra asistencia. Funciona con CodeIgniter, AWS Rekognition, MySQL/MariaDB y Dompdf. Los roles `USER`, `OPERADOR` y `ADMIN` operan con sesiones y permisos por ruta (sección 7).
+### Security
 
-Para ubicar una operación, consultar las rutas de la sección 8 y los controladores de la sección 3. Las secciones 5 y 8 documentan las claves vigentes del esquema y de los contratos JSON.
+- Login requires Argon2id. Before release, the creation and reset of real accounts must be defined, shared test credentials excluded and authentication attempts limited.
+- Keep the centralized permission map up to date to avoid new unprotected routes.
+- Do not version AWS secrets. For liveness, verify in staging the effective identity the SDK uses for STS and the permissions of the configured role (see [Security.MD](Security.MD)).
 
-La verificación se organiza en torno al periodo activo de `cfg_asistencias.periodo_activo`. La sección 6 describe los flujos de foto y registro remoto, las decisiones de aprobación, las reglas de apertura de periodo y la configuración de límites de intentos. Las secciones 9 y 11 reúnen las validaciones pendientes y los riesgos activos.
+### Data integrity
+
+- Relationships controlled only by the application, such as user references in tokens and approvals, can allow orphan records.
+- Verify the width of `asistencias_history.foto_nombre` in the target database to avoid truncating names or paths.
+
+### Concurrency
+
+- Opening a period uses a transaction and locks, but it should be tested on real MySQL/MariaDB.
+- Concurrent approval vs. period opening: opening blocks if there are pending requests; the approval backend also validates the status.
+
+### Scalability
+
+- The mass reset of the verification status in `users` can be costly if there are many records.
+- Filesystem operations are not transactional with the DB.
+- Synchronous AWS calls can slow down requests.
+
+### Code smells/debt
+
+- Many controllers still have heavy business logic.
+- Some manual validations remain in controllers only for business/ownership rules; avoid reintroducing duplicate auth/role validations.
+- A service layer is missing for complex processes (approval, successful accreditation, period opening).
+- The protected views that load `public/js/httpGlobalHandlers.js` handle HTTP `401/403` responses from `fetch`, jQuery and DataTables. On `401` they show “Sesión expirada” and redirect to `/login`. The `fetch` wrapper and the jQuery handler distinguish the `403` caused by `csrf_invalid` and ask the user to reload instead of showing “No tiene permiso”. Login and public remote registration handle that rejection separately. **Límites de intentos** shows the filter's message inside the dialog, without a redirect or automatic retry.
+
+---
+
+## 12. Final Compact Context
+
+**Checador remoto** verifies identity and manages reference photos for active staff; it does not record attendance. It runs on CodeIgniter, AWS Rekognition, MySQL/MariaDB and Dompdf. The roles `USER`, `OPERADOR` and `ADMIN` operate with sessions and per-route permissions (section 7).
+
+To locate an operation, see the routes in section 8 and the controllers in section 3. Sections 5 and 8 document the current keys of the schema and the JSON contracts.
+
+Verification is organized around the active period in `cfg_asistencias.periodo_activo`. Section 6 describes the photo and remote registration flows, the approval decisions, the period opening rules and the attempt limit configuration. Sections 9 and 11 gather the pending validations and the active risks.
