@@ -131,6 +131,7 @@ _modules/*
 /phpunit*.xml
 
 /.pi/
+/.claude/
 /prototypes/
 
 # Migraciones locales de base de datos
