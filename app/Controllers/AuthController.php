@@ -22,11 +22,6 @@ class AuthController extends Controller
         return view('auth/login');
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Procesar login
-    |--------------------------------------------------------------------------
-    */
     public function login()
     {
         $correo   = $this->request->getPost('email');
@@ -46,7 +41,6 @@ class AuthController extends Controller
 
         $nombre = $usuario->user_names ?? null;
 
-        // Crear sesión con tipos normalizados
         $this->session->set([
             'id_usuario'   => $usuario->user_id,
             'correo'       => $usuario->email,
@@ -82,11 +76,6 @@ class AuthController extends Controller
         return redirect()->back()->with('error', $mensaje);
     }
 
-    /*
-    |--------------------------------------------------------------------------
-    | Logout
-    |--------------------------------------------------------------------------
-    */
     public function logout()
     {
         service('authenticatedSession')->cerrar();

@@ -35,7 +35,6 @@ async function consultarEstadoLocal() {
     const respuesta = await fetch(`${BASE_URL}rekognition/estado-verificacion/${usuarioId}?tipo=local`, {
         cache: 'no-store'
     });
-    // El manejador global ya muestra los avisos de acceso.
     if (respuesta.status === 401 || respuesta.status === 403) return null;
     if (!respuesta.ok) throw new Error('Estado de verificación no disponible');
 
@@ -312,7 +311,6 @@ async function verificarIdentidad() {
         if (data.csrf_token) window.csrfHash = data.csrf_token;
     } catch (error) {
         console.error('No se pudo confirmar el resultado de la verificación:', error);
-        // El servidor pudo haber procesado la captura, aunque no llegara la respuesta.
         await recuperarVerificacion(
             'No se pudo confirmar el resultado',
             'No recibimos un resultado válido.'

@@ -182,7 +182,6 @@ async function iniciarEvaluacion() {
     });
 }
 
-// --- Funciones de calibración de ojos (idénticas) ---
 function evaluarOjoAbierto(landmarks) {
     const leftEye = landmarks.getLeftEye();
     const rightEye = landmarks.getRightEye();
@@ -309,7 +308,6 @@ async function enviarFoto() {
                         barraProgreso.reiniciar();
                         controlador.reiniciar();
                         toast.mostrar(`${intentoActual} de ${MAX_INTENTOS}`);
-                        // No es necesario reiniciar cámara
                     }
                 });
             }

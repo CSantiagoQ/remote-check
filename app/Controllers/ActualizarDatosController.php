@@ -29,7 +29,6 @@ class ActualizarDatosController extends BaseController
         $persona = $id === null ? null : (new UsuarioModel())->find($id);
 
         if ($persona) {
-            // Devuelve los campos que necesitas
             return $this->response->setJSON([
                 'success' => true,
                 'user_names' => $persona->user_names ?? '',

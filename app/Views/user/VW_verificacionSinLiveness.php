@@ -1,10 +1,8 @@
 <?= $this->extend('plantilla/VW_menu') ?>
 <?= $this->section('content') ?>
 
-<!-- CSS EXTERNO DE CARD DE LA CAMARA -->
 <link rel="stylesheet" href="<?= base_url('css/procesos-con-Camara.css') ?>">
 
-<!-- CSS EXTERNO DE LA BARRA DE PROGRESO UNIFICADA -->
 <link rel="stylesheet" href="<?= base_url('css/barra-progreso.css') ?>">
 
 <section class="camera-page camera-self-service">

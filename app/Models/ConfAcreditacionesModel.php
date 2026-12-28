@@ -41,11 +41,6 @@ class ConfAcreditacionesModel extends Model
         $this->builder()->where('id', $id)->update(['periodo_activo' => $periodo]);
     }
 
-    /**
-     * Obtiene el periodo activo desde la configuración global.
-     *
-     * cfg_asistencias.periodo_activo es la fuente de verdad del periodo activo.
-     */
     public function obtenerPeriodoActivo(?object $configuracion = null): ?string
     {
         $configuracion ??= $this->obtenerConfiguracion();

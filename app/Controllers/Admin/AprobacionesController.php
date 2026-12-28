@@ -18,17 +18,11 @@ use Aws\Exception\AwsException;
 
 class AprobacionesController extends BaseController
 {
-    /**
-     * Muestra la vista del panel de aprobaciones
-     */
     public function index()
     {
         return view('admin/VW_aprobaciones');
     }
 
-    /**
-     * Endpoint server-side para DataTable
-     */
     public function obtenerDatos()
     {
         $idAdmin = session()->get('id_usuario');
@@ -64,12 +58,10 @@ class AprobacionesController extends BaseController
         $builder->join('users', 'users.user_id = aprobaciones_fotos.id_usuario', 'left');
         $builder->where('aprobaciones_fotos.id_admin_generador', $idAdmin);
 
-        // Filtro de estado
         if ($estado !== 'todas') {
             $builder->where('aprobaciones_fotos.estado', $estado);
         }
 
-        // Búsqueda global
         $searchValue = $tabla['search'];
         if (!empty($searchValue)) {
             $builder->groupStart()
@@ -81,7 +73,6 @@ class AprobacionesController extends BaseController
 
         $totalRecords = $builder->countAllResults(false);
 
-        // Orden y paginación
         $builder->orderBy($columns[$tabla['column']], $tabla['dir'])
             ->limit($tabla['length'], $tabla['start']);
         $solicitudes = $builder->get()->getResultArray();
@@ -112,11 +103,6 @@ class AprobacionesController extends BaseController
         ]);
     }
 
-    /**
-     * Servir la foto de la solicitud (solo para el admin generador).
-     * Pendiente: foto temporal pendiente.
-     * Aprobada: foto de perfil actual.
-     */
     public function verFoto(string $idSolicitud)
     {
         $idSolicitud = ValidacionEntrada::idRegistro($idSolicitud);
@@ -139,10 +125,6 @@ class AprobacionesController extends BaseController
         return RespuestaArchivoPrivado::imagen($this->response, $ruta);
     }
 
-    /**
-     * Aprobar una solicitud
-     * POST /admin/aprobaciones/aprobar/{id}
-     */
     public function aprobar(string $idSolicitud)
     {
         $idSolicitud = ValidacionEntrada::idRegistro($idSolicitud);
@@ -173,7 +155,6 @@ class AprobacionesController extends BaseController
         $config = $confModel->obtenerConfiguracion();
         $periodoActivo = $confModel->obtenerPeriodoActivo($config);
 
-        // Verificar que no esté ya verificado en el periodo actual (por si acaso)
         if ($usuarioModel->estaVerificadoEnPeriodo($user, $periodoActivo)) {
             return $this->response->setJSON(['success' => false, 'message' => 'La verificación de la persona seleccionada ya se completó en este periodo.']);
         }
@@ -193,7 +174,6 @@ class AprobacionesController extends BaseController
             return $this->response->setJSON(['success' => false, 'message' => 'Formato de periodo incorrecto.']);
         }
 
-        // Indexar en Rekognition
         try {
             $rekognition = RekognitionFactory::crearCliente();
             $collectionId = RekognitionFactory::obtenerCollectionId();
@@ -210,7 +190,6 @@ class AprobacionesController extends BaseController
             }
             $nuevoFaceId = $faceRecords[0]['Face']['FaceId'];
 
-            // Eliminar face anterior si existe
             $faceIdExistente = $user->face_id ?? null;
             if ($faceIdExistente) {
                 try {
@@ -228,7 +207,6 @@ class AprobacionesController extends BaseController
                 return $this->response->setJSON(['success' => false, 'message' => 'No se pudo archivar la imagen.']);
             }
 
-            // Generar comprobante PDF
             $pdfNombre = GeneradorPDF::generarNombreComprobante();
             $pdfGenerado = GeneradorPDF::generarComprobantePDF([
                 'ruta_foto'       => $rutaAntecedente,
@@ -244,13 +222,11 @@ class AprobacionesController extends BaseController
                 log_message('error', 'No se pudo generar el PDF para la aprobación remota de ' . $user->user_id);
             }
 
-            // Mover foto a perfil (sobrescribir).
             if (!@rename($rutaPendiente, $nuevaRutaPerfil)) {
                 log_message('error', 'No se pudo actualizar la foto privada de perfil en la aprobación remota.');
                 return $this->response->setJSON(['success' => false, 'message' => 'No se pudo actualizar la foto de perfil.']);
             }
 
-            // Insertar en asistencias_history (éxito especial)
             $ctrlModel = new CtrlAcreditacionesModel();
             $idAcreditacion = $ctrlModel->insert([
                 'usuario_id' => $user->user_id,
@@ -261,7 +237,6 @@ class AprobacionesController extends BaseController
                 'pdf_nombre'      => $pdfGenerado ? $pdfNombre : null,
             ], true);
 
-            // Actualizar users
             $usuarioModel->update($user->user_id, [
                 'face_id' => $nuevoFaceId,
                 'verified' => 'S',
@@ -269,7 +244,6 @@ class AprobacionesController extends BaseController
                 'last_attendance_id' => $idAcreditacion
             ]);
 
-            // Actualizar estado de solicitud y marcar token como aprobado
             $aprobModel->actualizarEstado($solicitud->id, AprobacionesFotoModel::ESTADO_APROBADA);
             $tokenModel->marcarAprobado($token->id);
 
@@ -286,10 +260,6 @@ class AprobacionesController extends BaseController
         }
     }
 
-    /**
-     * Rechazar una solicitud
-     * POST /admin/aprobaciones/rechazar/{id}
-     */
     public function rechazar(string $idSolicitud)
     {
         $idSolicitud = ValidacionEntrada::idRegistro($idSolicitud);
@@ -309,7 +279,6 @@ class AprobacionesController extends BaseController
             return $this->response->setJSON(['success' => false, 'message' => 'Solicitud no válida']);
         }
 
-        // Eliminar imagen pendiente (opcional, liberar espacio)
         $ruta = RutasArchivos::rutaFotoPendiente((int) $solicitud->id_token, $solicitud->foto_nombre);
         if (RutasArchivos::archivoLegible($ruta) !== null) {
             unlink($ruta);

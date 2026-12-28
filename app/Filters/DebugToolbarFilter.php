@@ -11,7 +11,6 @@ final class DebugToolbarFilter extends DebugToolbar
 {
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)
     {
-        // Omitir la barra en solicitudes con imágenes o credenciales sensibles.
         if ($request instanceof IncomingRequest) {
             $ruta = trim(urldecode($request->getPath()), '/ ');
             $omitirToolbar = match ($request->getMethod()) {

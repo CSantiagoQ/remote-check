@@ -130,8 +130,8 @@ _modules/*
 /results/
 /phpunit*.xml
 
-/docs/
 /.pi/
+/.claude/
 /prototypes/
 
 # Migraciones locales de base de datos

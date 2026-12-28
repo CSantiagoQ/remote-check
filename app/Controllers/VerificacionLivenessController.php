@@ -26,7 +26,6 @@ class VerificacionLivenessController extends BaseController
         return view('user/VW_verificacionLiveness');
     }
 
-    // POST: /verificacion-liveness/crear-sesion
     public function crearSesion()
     {
         $this->response->removeHeader('Cache-Control')->setHeader('Cache-Control', 'no-store, private');
@@ -63,7 +62,6 @@ class VerificacionLivenessController extends BaseController
                 'Settings' => ['AuditImagesLimit' => 0],
             ]);
 
-            // Una nueva captura reemplaza la anterior en esta sesión autenticada.
             $sesion->set(self::CLAVE_SESION, [
                 'id' => $result['SessionId'],
                 'usuario' => $usuario,
@@ -85,7 +83,6 @@ class VerificacionLivenessController extends BaseController
         }
     }
 
-    // GET: /verificacion-liveness/resultados/{sessionId}
     public function obtenerResultados($sessionId)
     {
         $this->response->removeHeader('Cache-Control')->setHeader('Cache-Control', 'no-store, private');

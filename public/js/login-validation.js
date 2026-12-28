@@ -67,7 +67,6 @@
             }
 
             if (result.code === 'invalid_credentials') {
-                // A late response should not clear a new attempt the user is typing.
                 if (correo.value !== body.get('email') || password.value !== body.get('password')) return;
                 password.value = '';
                 password.setAttribute('aria-invalid', 'true');
@@ -81,6 +80,5 @@
         }
     });
 
-    // Let the submit handler set Spanish messages before reporting native validity.
     form.noValidate = true;
 })();

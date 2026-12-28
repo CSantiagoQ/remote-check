@@ -83,7 +83,6 @@ async function iniciar() {
 
     try {
         const respuesta = await fetch(`${BASE_URL}puede-cambiar-foto/${usuarioId}`);
-        // El manejador global ya muestra los avisos de acceso.
         if (respuesta.status === 401 || respuesta.status === 403) return;
         if (!respuesta.ok) throw new Error('No se pudo consultar la disponibilidad del registro');
 
@@ -373,7 +372,6 @@ async function guardarFoto() {
         estadoGuardado.textContent = '';
     }
 
-    // No reenvíe el comprobante: el servidor puede haberlo consumido.
     volverACapturar();
 }
 

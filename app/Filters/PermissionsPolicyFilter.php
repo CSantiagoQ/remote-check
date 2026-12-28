@@ -30,12 +30,10 @@ final class PermissionsPolicyFilter implements FilterInterface
             $accion = is_string($controlador) ? ltrim($controlador, '\\') . '::' . $router->methodName() : '';
 
             [$camara, $microfono] = match ($accion) {
-                // El anfitrión delega ambos permisos al detector del mismo origen.
                 VerificacionLivenessController::class . '::index' => [true, true],
                 FotoUsuarioController::class . '::index',
                 VerificacionLocalController::class . '::index',
                 VerificacionSinLivenessController::class . '::index' => [true, false],
-                // La misma acción presenta estados y errores de enlace con HTTP 200, sin video.
                 RegistroRemotoController::class . '::captura' => [
                     preg_match('/<video\b/i', (string) $response->getBody()) === 1, false,
                 ],

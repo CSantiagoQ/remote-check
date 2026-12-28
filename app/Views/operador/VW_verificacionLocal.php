@@ -1,10 +1,8 @@
 <?= $this->extend('plantilla/VW_menu') ?>
 <?= $this->section('content') ?>
 
-<!-- CSS EXTERNO DE CARD DE LA CAMARA -->
 <link rel="stylesheet" href="<?= base_url('css/procesos-con-Camara.css') ?>">
 
-<!-- CSS EXTERNO DE LA BARRA DE PROGRESO UNIFICADA -->
 <link rel="stylesheet" href="<?= base_url('css/barra-progreso.css') ?>">
 
 <?php
@@ -29,7 +27,6 @@ $estadoFoto = $tieneFoto ? 'Fotografía de referencia' : 'Sin foto de referencia
 
     <div class="camera-grid">
 
-        <!-- Columna izquierda: Cámara y controles -->
         <div>
             <div class="ui-panel camera-panel camara-card">
                 <div class="camera-local-identity">
@@ -67,7 +64,6 @@ $estadoFoto = $tieneFoto ? 'Fotografía de referencia' : 'Sin foto de referencia
                                 Iniciar verificación
                             </button>
                         </div>
-                        <!-- BARRA DE PROGRESO UNIFICADA -->
                         <div id="barraCargaContainer" class="w3-hide barra-contenedor">
                             <span id="nombreUsuarioBarra" class="barra-etiqueta"></span>
                             <div class="barra-fondo">

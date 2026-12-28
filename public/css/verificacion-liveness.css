@@ -35,11 +35,9 @@
     font-weight: bold;
     z-index: 10;
     pointer-events: none;
-    /* No bloquea los toques al iframe */
     backdrop-filter: blur(4px);
 }
 
-/* Pantalla completa durante la captura. */
 body.liveness-activo {
     overflow: hidden;
 }

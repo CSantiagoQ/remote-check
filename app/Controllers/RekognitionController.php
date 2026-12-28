@@ -25,9 +25,6 @@ class RekognitionController extends BaseController
         $this->collectionId = RekognitionFactory::obtenerCollectionId();
     }
 
-    /**
-     * Setup: Crear la colección (ejecución única)
-     */
     public function setup()
     {
         try {
@@ -40,9 +37,6 @@ class RekognitionController extends BaseController
         }
     }
 
-    /**
-     * Indexar fotos desde el directorio privado de carga administrativa.
-     */
     public function indexarFotosLocales()
     {
         $path = RutasArchivos::directorioFotosNoCargadas();
@@ -62,7 +56,6 @@ class RekognitionController extends BaseController
                 continue;
             }
 
-            // El nombre del archivo (sin extensión) será el ID del empleado
             $externalId = pathinfo($file, PATHINFO_FILENAME);
 
             try {
@@ -73,7 +66,6 @@ class RekognitionController extends BaseController
                     'Image'               => ['Bytes' => $imageData],
                 ]);
 
-                // Verificamos si realmente se detectó una cara en la foto
                 if (!empty($result['FaceRecords'])) {
                     $faceId = $result['FaceRecords'][0]['Face']['FaceId'];
                     $resultados[] = "Procesado: $file -> FaceID: $faceId (ID Empleado: $externalId)";
@@ -88,9 +80,6 @@ class RekognitionController extends BaseController
         return $this->response->setJSON($resultados);
     }
 
-    // ----------------------------------------------------------------
-    // Verificación 1:1 unificada (autoservicio / remoto / presencial)
-    // ----------------------------------------------------------------
     public function verificarUnoAUno()
     {
         return $this->_verificar(false);
@@ -128,11 +117,9 @@ class RekognitionController extends BaseController
             ]);
         }
 
-        // Determinar operario y tipo de verificación
         $operarioId = $esPresencial ? (session()->get('id_usuario') ? (int) session()->get('id_usuario') : null) : null;
         $tipoVerificacion = $esPresencial ? 'P' : 'A';
 
-        // Validación de disponibilidad
         $estado = $this->puedeVerificar($targetId, $esPresencial ? 'local' : 'autoservicio');
         if (!$estado['permitido']) {
             $respuesta = [
@@ -148,14 +135,12 @@ class RekognitionController extends BaseController
 
         $periodoActivo = $estado['periodo_activo'];
 
-        // Validación de archivo
         $validacion = CargaImagen::desdeArchivo($file);
         if (!$validacion['success']) {
             return $this->response->setJSON($validacion);
         }
         $imageData = $validacion['imagen_bytes'];
 
-        // Obtener imagen de referencia
         $imagenReferencia = $this->obtenerImagenReferencia($targetId);
         if (!$imagenReferencia) {
             return $this->response->setJSON([
@@ -204,9 +189,6 @@ class RekognitionController extends BaseController
         }
     }
 
-    // ----------------------------------------------------------------
-    // NÚCLEO DE VERIFICACIÓN (CompareFaces 1:1)
-    // ----------------------------------------------------------------
     /**
      * Procesa la verificación facial 1:1 con CompareFaces.
      *
@@ -226,10 +208,6 @@ class RekognitionController extends BaseController
         string $periodoActivo,
         string $tipoVerificacion
     ): array {
-        // 1. Detectar rostro en la imagen capturada y validar calidad
-        //
-        // El valor '60' que se envia a detectarYValidar(), es el Brillo Minimo que se necesita para la Verificación presencial y remota.
-        //
         $rekognition = RekognitionFactory::crearCliente(sinReintentos: true);
         $validacionRostro = ValidacionRostro::detectarYValidar($rekognition, $imagenCapturada, 60, 'captura');
         if (!$validacionRostro['success']) {
@@ -249,8 +227,6 @@ class RekognitionController extends BaseController
         $faceDetail = $validacionRostro['faceDetail'];
         $quality = $validacionRostro['quality'];
 
-        // CompareFaces recibe la foto de referencia como SourceImage y la captura como TargetImage.
-
         try {
             $compareResult = $rekognition->compareFaces([
                 'SourceImage'      => ['Bytes' => $imagenReferencia],
@@ -263,7 +239,6 @@ class RekognitionController extends BaseController
             return ['success' => false, 'razon' => 'aws', 'message' => RekognitionFactory::MENSAJE_SERVICIO_NO_DISPONIBLE];
         }
 
-        // Buscar coincidencia
         $matchEncontrado = false;
         $maximaSimilitud = 0;
         foreach ($compareResult['FaceMatches'] ?? [] as $match) {
@@ -285,14 +260,11 @@ class RekognitionController extends BaseController
             return ['success' => false, 'message' => $motivoFallo];
         }
 
-        // --- ÉXITO ---
-        // Validar formato del periodo
         if (RutasArchivos::partesPeriodo($periodoActivo) === null) {
             log_message('error', 'Formato de periodo incorrecto: ' . $periodoActivo);
             return ['success' => false, 'message' => 'Formato de periodo incorrecto.'];
         }
 
-        // Guardar imagen capturada como antecedente privado.
         $fotoNombre = GeneradorPDF::generarNombreFotoAntecedente();
         $rutaGuardado = RutasArchivos::rutaAntecedente($periodoActivo, $fotoNombre);
         if ($rutaGuardado === null || !RutasArchivos::guardarNuevo($rutaGuardado, $imagenCapturada)) {
@@ -319,7 +291,6 @@ class RekognitionController extends BaseController
             log_message('error', 'No se pudo generar el PDF para la verificación exitosa de ' . $targetId);
         }
 
-        // Transacción para persistencia y actualización de tabla de verdad
         $db = \Config\Database::connect();
         $db->transStart();
 
@@ -338,7 +309,6 @@ class RekognitionController extends BaseController
             return ['success' => false, 'message' => 'Error al registrar el intento exitoso.'];
         }
 
-        // Actualizar la tabla de verdad (users)
         $usuarioModel->update($targetId, [
             'verified'           => 'S',
             'last_attendance_id' => $intentoId,
@@ -366,10 +336,6 @@ class RekognitionController extends BaseController
             ],
         ];
     }
-
-    // ----------------------------------------------------------------
-    // Métodos auxiliares
-    // ----------------------------------------------------------------
 
     private function obtenerImagenReferencia(int $userId): ?string
     {
@@ -436,7 +402,6 @@ class RekognitionController extends BaseController
         $confModel = new ConfAcreditacionesModel();
         $config = $confModel->obtenerConfiguracion();
 
-        // 1. ¿Tiene foto registrada?
         $rutaFoto = RutasArchivos::rutaFotoPerfil((int) $userId);
         if (RutasArchivos::archivoLegible($rutaFoto) === null) {
             return [
@@ -448,7 +413,6 @@ class RekognitionController extends BaseController
             ];
         }
 
-        // 2. ¿Hay periodo activo?
         $periodoActivo = $confModel->obtenerPeriodoActivo($config);
         if (!$periodoActivo) {
             return [
@@ -459,18 +423,16 @@ class RekognitionController extends BaseController
             ];
         }
 
-        // Seleccionar límite y método de conteo según el tipo de verificación
         if ($tipo === 'local') {
             $maxIntentos   = (int) $config->max_intentos_locales;
             $metodoConteo  = 'contarFallosLocales';
             $razonLimite   = 'limite_intentos_locales';
-        } else { // autoservicio
+        } else {
             $maxIntentos   = (int) $config->max_intentos_remotos;
             $metodoConteo  = 'contarFallosConsecutivos';
             $razonLimite   = 'limite_intentos';
         }
 
-        // 3. ¿Ya verificó exitosamente en este periodo?
         $usuarioModel = new UsuarioModel();
         $user = $usuarioModel->find($userId);
         if ($usuarioModel->estaVerificadoEnPeriodo($user, $periodoActivo)) {
@@ -481,7 +443,6 @@ class RekognitionController extends BaseController
             ];
         }
 
-        // 4. Contar fallos del tipo correspondiente
         $acredModel = new CtrlAcreditacionesModel();
         $fallos = $acredModel->$metodoConteo($userId, $periodoActivo);
         if ($fallos >= $maxIntentos) {

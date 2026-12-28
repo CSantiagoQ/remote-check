@@ -78,7 +78,6 @@ class RutasArchivos
             return false;
         }
 
-        // Una colisión no debe sobrescribir el archivo de otro registro.
         $archivo = @fopen($ruta, 'xb');
         if ($archivo === false) {
             return false;

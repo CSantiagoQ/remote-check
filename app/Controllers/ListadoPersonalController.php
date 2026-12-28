@@ -54,15 +54,12 @@ class ListadoPersonalController extends BaseController
         $rol = (string) session()->get('rol');
         $puedeGenerarEnlace = config(\Config\Permissions::class)->roleHasPermission($rol, 'admin.remote_links.create');
 
-        // Base de datos
         $db = \Config\Database::connect();
         $builder = $db->table('users');
 
-        // Filtros obligatorios: solo USER activos
         $builder->where('role', 'USER')->where('user_state', 'A');
         $builder->select(['user_id', 'user_names', 'first_last_name', 'second_last_name', 'rfc', 'curp', 'email']);
 
-        // Contar total sin filtros
         $totalRecords = $builder->countAllResults(false);
 
         foreach ($filtros as $campo => $valor) {
@@ -83,10 +80,8 @@ class ListadoPersonalController extends BaseController
                 ->groupEnd();
         }
 
-        // Contar con filtros
         $filteredRecords = $builder->countAllResults(false);
 
-        // Cargar el periodo activo y su límite de intentos locales.
         $confModel = new \App\Models\ConfAcreditacionesModel();
         $config = $confModel->obtenerConfiguracion();
         $periodoActivo = $confModel->obtenerPeriodoActivo($config);
@@ -105,7 +100,6 @@ class ListadoPersonalController extends BaseController
             $verifiedUserIds = array_column($verifiedUserIds, 'user_id');
 
 
-            // Contar los fallos locales (exito = 'I') de cada persona en el periodo activo.
             $fallosLocalesQuery = $db->table('asistencias_history')
                 ->select('usuario_id, COUNT(*) as fallos')
                 ->where('periodo_numero', $periodoActivo)
@@ -117,7 +111,6 @@ class ListadoPersonalController extends BaseController
                 $fallosLocales[$row['usuario_id']] = (int) $row['fallos'];
             }
 
-            // Tokens activos para el botón de enlace (solo ADMIN)
             $tokensActivos = [];
             if ($periodoActivo && $puedeGenerarEnlace) {
                 $tokenModel = new TokenRegistroModel();
@@ -125,29 +118,21 @@ class ListadoPersonalController extends BaseController
             }
         }
 
-        // Ordenamiento y paginación
         $builder->orderBy($orderCol, $orderDir)->limit($length, $start);
         $datos = $builder->get()->getResultArray();
 
-        // Construir filas con iconos de acción
         $aData = [];
         foreach ($datos as $row) {
             $id = $row['user_id'];
 
-            // Iconos de acción (izquierda)
             $acciones = '<div class="action-icons">';
 
             $acciones .= '<a href="' . base_url("actualizarDatos/$id") . '" class="icon-btn" title="Editar datos" data-action="edit"><i class="fa-solid fa-pen-to-square"></i></a>';
 
-            // Boton de Registro
-            // Sin periodo activo o si la persona ya se verificó, no se muestra el botón de registro.
             if ($periodoActivo && !in_array($id, $verifiedUserIds)) {
                 $acciones .= '<a href="' . base_url("registro/$id") . '" class="icon-btn" title="Registrar imagen" data-action="photo"><i class="fa-solid fa-camera"></i></a>';
             }
 
-            // Boton de Verificacion.
-            // Solo si tiene foto de registro, hay periodo activo,
-            // NO ha verificado en este periodo y NO ha alcanzado el límite de intentos locales
             $rutaFotoRegistro = RutasArchivos::rutaFotoPerfil((int) $id);
             $fallosLocalesBenef = $fallosLocales[$id] ?? 0;
             if (RutasArchivos::archivoLegible($rutaFotoRegistro) !== null && $periodoActivo && !in_array($id, $verifiedUserIds) && $fallosLocalesBenef < $maxIntentosLocales) {
@@ -156,7 +141,6 @@ class ListadoPersonalController extends BaseController
 
             $acciones .= '<a href="' . base_url("mis-verificaciones/$id") . '" class="icon-btn" title="Ver historial" data-action="history"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i></a>';
 
-            // Botón "Generar enlace" solo para ADMIN cuando cumple condiciones
             if ($puedeGenerarEnlace && $periodoActivo && !in_array($id, $verifiedUserIds) && !in_array($id, $tokensActivos)) {
                 $acciones .= '<button class="icon-btn btn-generar-enlace" title="Generar enlace remoto" data-id="' . $id . '"><i class="fa-solid fa-link"></i></button>';
             }

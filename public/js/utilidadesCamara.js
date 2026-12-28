@@ -41,7 +41,6 @@ export async function prepararCamaraLocal(video) {
         throw new Error('La cámara no está disponible en este navegador o conexión. Abra el sistema en un navegador compatible y mediante una conexión segura.');
     }
 
-    // Cargar los modelos antes de solicitar la cámara evita abrirla si la carga falla.
     try {
         await esperarConLimite(cargarModelos(), 15000);
     } catch (error) {
