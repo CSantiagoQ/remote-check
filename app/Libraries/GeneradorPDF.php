@@ -9,7 +9,6 @@ class GeneradorPDF
 {
     public static function generarNombreFotoAntecedente(): string
     {
-        // Conservar la longitud mínima del nombre legado sin codificar el ID ni la fecha.
         $alfabeto = '0123456789abcdefghijklmnopqrstuvwxyz';
         $nombre = '';
         for ($i = 0; $i < 11; ++$i) {

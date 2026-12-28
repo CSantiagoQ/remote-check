@@ -665,17 +665,6 @@
     "d3f5e3e7f78cfc566c564000a1d8cb46b3b46146f2bbba38c96d21501da7ca69": 1,
     "ddcf2ff5c8d76e134a5ba324a8f180aa293c8f005a0af67ee99454ac74caac48": 1
   },
-  "app/Filters/CspEnforcementFilter.php": {
-    "082eb4c24ecdfbac0bb1169e843f5bea42bd9bbd949faf44f815b09b4ed53518": 1,
-    "15dd6ccf240934422211ee30b5205d5b940deeef955b7f8edf85dc40270e4b58": 1
-  },
-  "app/Filters/DebugToolbarFilter.php": {
-    "b57ae067710d5d4ef717d8bb4ca956329bcccf23db0fdc9d243255e35f7d6810": 1
-  },
-  "app/Filters/PermissionsPolicyFilter.php": {
-    "a3aa8fc10ac18af4bd2f3f20ded16cc16604768c86f1c47feb2e9f58e4027638": 1,
-    "c4ed58738b0c91b043bb99438d7e61f36e3083b7bf27a722c1a762572df3ad88": 1
-  },
   "app/Language/en/Validation.php": {
     "a42c31c3b948b3500079c579c6f5f19c2700f5d593ec9cffc39de6a1cf29b303": 1
   },
@@ -683,80 +672,34 @@
     "491c532fb3a33981838dcbd39e50062b9b81397a445a6331fbe34badb4cd47b5": 1
   },
   "app/Libraries/CargaImagen.php": {
-    "39574ece3133cd15be28a9556c3056af16f6524576e2486d92007a0ffbb8fa53": 1,
-    "4ebce656912f8da8c16a6125761c891eabd93c4de66302af2c5fba5dd08d4a09": 1,
-    "755d307994242288c18bea059a0fd0e46a2fd7d91672bd878aa6c04e54fadfdb": 1,
     "86db4179725eecf52676787ec658208ba1d80977b444501229bffba87e40df32": 2,
-    "930520534a4d5fbbffa7f79e848f5c93260957f7a174ce4c835a743b1befb9c7": 1,
-    "bc325b45b849481efcd5afa48c2c379eba9c30c9ec4a36f7cafe26d1c86d1b8c": 1,
-    "e29feb527bcbabf1a499926faa3d7e742e22acadcad4e3790b4d618eb595a05d": 1,
-    "eef129ad9094400e51d8733baec15afda1d98d8a3dc205bbde50240b6b3f18f2": 1
+    "bc325b45b849481efcd5afa48c2c379eba9c30c9ec4a36f7cafe26d1c86d1b8c": 1
   },
   "app/Libraries/EntradaDataTables.php": {
     "fdc39d24c51a6d0c0f4fdc1ab09e4d56a56584cad29a3dd2c0fb57a5f43ef134": 1
   },
   "app/Libraries/GeneradorPDF.php": {
-    "5fdd48c80cf38cba6c6d9846395973c65584248dd87a95d59592960469e60b53": 1,
-    "ca63470b660b41d8fe640402427a84917503ed478a4bb6c478b6188ea5074933": 1
+    "5fdd48c80cf38cba6c6d9846395973c65584248dd87a95d59592960469e60b53": 1
   },
   "app/Libraries/RegistroIntentosAcreditacion.php": {
     "57b3594723b163541535666049800e7fa31956ba851cde3e4d371ff07aa50721": 1
   },
   "app/Libraries/RutasArchivos.php": {
-    "5f1548d7989797323286742375b01a8bb9f0fc1b3ee8f35b43baa98f7c0a8ada": 1,
-    "7bfd5a86dcb961956dc174867fe308bdda8a3781da24f9e54e98a8b055bd6c54": 1
-  },
-  "app/Libraries/SecurityHeadersExceptionHandler.php": {
-    "e8dacf38c4d1a38b347c2a9fcff26a9bb01ed00569d30e84d59388b595e6b91c": 1,
-    "f90c23e3b42f5bfe96def8d3342a85b3552354e59020ffede56287be249d93b9": 1
-  },
-  "app/Libraries/ValidacionEntrada.php": {
-    "b90ed9e5e56903efebf028720b8464a7b6c52c69bd2cc046b8b7197ba93addca": 1
+    "5f1548d7989797323286742375b01a8bb9f0fc1b3ee8f35b43baa98f7c0a8ada": 1
   },
   "app/Libraries/ValidacionRostro.php": {
-    "044d01ccc0d907ea5c1de17fbbaef9443021c4f925f1f8247c854f7649f1c250": 4,
-    "28a437ac5eef5ee20fb261eb753c13b5f9d7533be20e033db70bc1cb9b5a1454": 1,
-    "3028086cca006d2e1b71aaf80096624ba9d0399e43c793f8058b913a58cc46e6": 1,
     "440ebb5ed806d7fecae7a0599ae1a0714471a48b0465356e4099b91bf84bf9db": 1,
-    "4fff2dace30b5f54bfd85e9ef3c08cb2821ff02eef1d3948c6072f0f5aa78f84": 1,
-    "5323cfefdae06c3a04ce8e5ccbf666b5e3a894ce7659b40fef0a910336284ee7": 1,
-    "5f44145b66be7083efc6cf05d5e8dff52e4637d7e9ec37f1575454eda0e19016": 1,
-    "6c2c843e54e52d4b05afc195a18fdcdfbfc64fae59ba8b0806f182cf9eac4a90": 1,
-    "714ed7f64b114421d29fa5b0117521f80675ed96b60309b8cbf4769b8ca2be11": 1,
-    "86ac28c626d0dd27539808633beeb2f4f6ff339e727bafc2b291d5f4be8d00e2": 1,
-    "c1c803fc4b65d2807c81a91c6e142f7c3665248b07bf24512f0f88b9bdbbf1a8": 1,
     "fb73293979c6dff0988fc1fbcfad5c2951b561661346df362fda782c7562d268": 1
   },
-  "app/Models/AprobacionesFotoModel.php": {
-    "3f419db8e3d0bbb022e662d4ff93f7ebd27f1dd9507cc5231e8fd43418472114": 1,
-    "f46c28290c6abed02c61d9abbcb85d163297a27b9516295b093d9f90657b9f41": 1,
-    "f88bb0e67798d6db644970b2d9dfa4fffd30fa8f44448599d18606037854c3e3": 1
-  },
-  "app/Models/AuthSessionModel.php": {
-    "e6aa19017abb7013e99ed23171c55c4b3a91fe48f83069608cc206a35be7468a": 1
-  },
   "app/Models/ConfAcreditacionesModel.php": {
-    "bc029defa2ef2831564064c13fde719ea15979d624e61bbc7ae9af26af998ce6": 1,
-    "ebe7efd208e2306034fdd0bf43bf395ed561103587abf7635fb343de27f637bb": 1
+    "bc029defa2ef2831564064c13fde719ea15979d624e61bbc7ae9af26af998ce6": 1
   },
   "app/Models/CtrlAcreditacionesModel.php": {
-    "3b2806140ada6d7e66125eeeacd1c0fbb232c90965f0cae0e5066cdbb7d416d0": 1,
     "d28a0bb26468175a3a458bf715e663f63083b3c2d18d64f2973e11331d37a6c4": 1,
     "f0195323fcb579e2240f67f053026ccf26d3b8934a8ea693e0fc79bad55e0d69": 1
   },
   "app/Models/HistoricoIntentosVerificacionModel.php": {
-    "64f98d1c8bc0a90dd0aa58b20312fbc7c33ebff409484fa8608d1a990fbdaa2c": 1,
-    "c54a9c7b19f11e0a77c5e4e14af5d0f103990a7e101a4e8384d6817aef920a36": 1
-  },
-  "app/Models/TokenRegistroModel.php": {
-    "1fe7d4475d642b809b7e4da4532a21fac1c04075c2893448a61dbbd302ebfdd1": 1,
-    "3d62c6d37f2f4e9b1d040fcb85dd7d051443efb4f6bbd22bc51591c581d53cac": 1,
-    "4ca68f17632f206b54683399fe2a43325ed8c2ad58f78a719084429e3caab427": 1,
-    "5a3099d0328be3db8c9af03ca11b8c23caae49b61e29ed5360e5101d5f3cb24d": 1,
-    "a92035fdd86106c93d824b9eb34cb9e5107856adecb03b7a2148a47dbeec5bd7": 1,
-    "f95bb40c0a2344b9f4322f45d0537d24f508110b7a66590506b31417daf4b744": 1,
-    "fa03e651df0c41d575da109040c4e60e584ae1fe082b34e48a85a55063881a24": 1,
-    "ff922334beedbb5477a076a46ad09f5b6562c2f9394bbe97d5d80d8a090b2320": 1
+    "64f98d1c8bc0a90dd0aa58b20312fbc7c33ebff409484fa8608d1a990fbdaa2c": 1
   },
   "app/Views/errors/cli/error_exception.php": {
     "60995bacab8bcb58eb3067fa3e1d748153733edc70e49fcc57e8eea952e68e11": 1,

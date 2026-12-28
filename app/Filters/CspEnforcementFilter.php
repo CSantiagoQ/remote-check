@@ -37,10 +37,8 @@ final class CspEnforcementFilter implements FilterInterface
             return null;
         }
 
-        // Usar la ruta resuelta, no prefijos de la URL ni el nombre del controlador.
         $ruta = service('router')->getMatchedRoute()[0] ?? null;
         if (in_array($ruta, self::PANTALLAS_VALIDADAS, true)) {
-            // Response::send() compila y emite la política con sus directivas existentes.
             $response->getCSP()->reportOnly(false);
         }
 

@@ -22,7 +22,6 @@ final class CargaImagen
             return false;
         }
 
-        // PHP ya procesó el multipart: CI no dispone del cuerpo para medirlo.
         $tipo = strtolower($request->getHeaderLine('Content-Type'));
         if (str_starts_with($tipo, 'multipart/form-data')) {
             return $longitud !== '';
@@ -50,7 +49,6 @@ final class CargaImagen
 
         $base64 = $inicio === 0 ? $entrada : substr($entrada, $inicio);
         $bytes = base64_decode($base64, true);
-        // Exigir Base64 canónico: sin espacios, caracteres descartados ni relleno ambiguo.
         if ($bytes === false || base64_encode($bytes) !== $base64) {
             return self::error('La imagen no contiene Base64 válido.');
         }
@@ -102,8 +100,6 @@ final class CargaImagen
             return self::error('La imagen no cumple los límites de dimensiones, píxeles o proporción.');
         }
 
-        // Una cabecera válida no garantiza que la imagen completa se pueda decodificar.
-        // Rechazar también los archivos que GD decodifique con advertencias (p. ej., JPEG truncado).
         $advertencia = false;
         set_error_handler(static function () use (&$advertencia): bool {
             $advertencia = true;
@@ -120,7 +116,6 @@ final class CargaImagen
 
         return [
             'success' => true,
-            // La limpieza es de mejor esfuerzo: el respaldo ya pasó todas las validaciones de entrada.
             'imagen_bytes' => self::recodificar($imagen, $bytes, $info[2]) ?? $bytes,
             'imagen_hash_original' => hash('sha256', $bytes),
         ];
@@ -189,7 +184,6 @@ final class CargaImagen
         }
     }
 
-    // Solo interesa Orientation en el IFD0 de EXIF. No se leen otros metadatos ni miniaturas.
     private static function orientacionJpeg(#[\SensitiveParameter] string $bytes): ?int
     {
         $fin = strlen($bytes);

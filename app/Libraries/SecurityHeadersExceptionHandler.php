@@ -32,8 +32,6 @@ final class SecurityHeadersExceptionHandler implements ExceptionHandlerInterface
             (new SecureHeaders())->after($request, $response);
             (new PermissionsPolicyFilter())->after($request, $response);
 
-            // El manejador imprime la vista HTML sin llamar a Response::send().
-            // Para otros formatos, send() se encarga de finalizar y emitir la CSP.
             if (str_contains($request->getHeaderLine('Accept'), 'text/html')) {
                 $response->setContentType('text/html');
                 $response->setProtocolVersion($request->getProtocolVersion());

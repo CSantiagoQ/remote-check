@@ -74,7 +74,6 @@ final class ValidacionEntrada
             return false;
         }
 
-        // DATETIME de MariaDB admite años del 1000 al 9999.
         return (int) $partes[1] >= 1000 && checkdate((int) $partes[2], (int) $partes[3], (int) $partes[1]);
     }
 

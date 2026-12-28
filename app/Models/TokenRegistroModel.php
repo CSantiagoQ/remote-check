@@ -22,7 +22,7 @@ class TokenRegistroModel extends Model
     protected $table            = 'tokens_registro';
     protected $primaryKey       = 'id';
     protected $returnType       = 'object';
-    protected $useTimestamps    = false; // MariaDB gestiona created_at y updated_at.
+    protected $useTimestamps    = false;
     protected $allowedFields    = [
         'token',
         'id_usuario',
@@ -32,17 +32,11 @@ class TokenRegistroModel extends Model
         'estado',
     ];
 
-    /**
-     * Buscar un token por su valor, sin filtrar estado.
-     */
     public function buscarPorToken(string $token): ?object
     {
         return $this->where('token', $token)->first();
     }
 
-    /**
-     * Verificar si ya existe un token vigente/no terminal para un usuario en el periodo actual.
-     */
     public function existeTokenActivo(int $idUsuario, string $periodo): bool
     {
         return $this->enlacesVigentes($periodo)->where('id_usuario', $idUsuario)->countAllResults() > 0;
@@ -78,32 +72,21 @@ class TokenRegistroModel extends Model
             ->where('periodo_numero', $periodo);
     }
 
-    /**
-     * Crear un nuevo token
-     */
     public function crearToken(array $data): int
     {
-        // Quitar fecha_expiracion para que no intente insertarla
         unset($data['fecha_expiracion']);
 
-        // Usar set() para forzar la función SQL
         $this->set('fecha_expiracion', "DATE_ADD(NOW(), INTERVAL 24 HOUR)", false);
 
         $this->insert($data);
         return $this->getInsertID();
     }
 
-    /**
-     * Marcar un token como expirado
-     */
     public function expirarToken(int $idToken): void
     {
         $this->update($idToken, ['estado' => self::ESTADO_EXPIRADO]);
     }
 
-    /**
-     * Validar expiración usando la hora de la base de datos.
-     */
     public function estaExpirado(object $registroToken): bool
     {
         if ($registroToken->estado === self::ESTADO_EXPIRADO) {

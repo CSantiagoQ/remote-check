@@ -49,10 +49,6 @@ class CtrlAcreditacionesModel extends Model
         return $builder->countAllResults();
     }
 
-    /**
-     * Cuenta los fallos locales consecutivos (exito = 'I') de un usuario en un periodo.
-     * Similar a contarFallosConsecutivos pero para el tipo 'I'.
-     */
     public function contarFallosLocales($usuarioId, $periodoNumero)
     {
         // Último registro que no sea fallo local (éxito real o cambio de foto)

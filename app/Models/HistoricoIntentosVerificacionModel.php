@@ -10,10 +10,6 @@ class HistoricoIntentosVerificacionModel extends Model
     protected $primaryKey = 'id';
     protected $returnType = 'object';
 
-    /**
-     * Obtiene los periodos en los que el usuario ha registrado intentos.
-     * Retorna un array indexado de strings (ej. ['2026-02', '2026-01']).
-     */
     public function obtenerPeriodosPorUsuario(int $usuarioId): array
     {
         $db = \Config\Database::connect();

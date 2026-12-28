@@ -130,7 +130,8 @@ _modules/*
 /results/
 /phpunit*.xml
 
-/docs/
+/docs/*
+!/docs/adr/
 /.pi/
 /prototypes/
 

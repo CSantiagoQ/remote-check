@@ -27,9 +27,6 @@ class AprobacionesFotoModel extends Model
         return (int) $this->builder()->where('estado', self::ESTADO_PENDIENTE)->countAllResults();
     }
 
-    /**
-     * Buscar cualquier solicitud (pendiente/rechazada) por token, para bloquear nuevos intentos
-     */
     public function existeSolicitudPorToken(int $idToken): bool
     {
         return $this->where('id_token', $idToken)
@@ -37,18 +34,12 @@ class AprobacionesFotoModel extends Model
             ->countAllResults() > 0;
     }
 
-    /**
-     * Crear solicitud de aprobación
-     */
     public function crearSolicitud(array $data): int
     {
         $this->insert($data);
         return $this->getInsertID();
     }
 
-    /**
-     * Actualizar estado de una solicitud
-     */
     public function actualizarEstado(int $id, string $estado, ?string $motivo = null): void
     {
         $datos = ['estado' => $estado];

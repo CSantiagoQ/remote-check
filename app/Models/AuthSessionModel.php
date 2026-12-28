@@ -29,7 +29,6 @@ class AuthSessionModel extends Model
     public function validar(int $usuario, string $hash, int $ahora, ?int $vence): bool
     {
         if ($vence !== null) {
-            // Solo extiende un registro aún vigente; no lo recrea si otra petición lo revocó.
             $this->comprobarEscritura($this->vigentes($usuario, $ahora)
                 ->where('token_hash', $hash)->where('expires_at <', $vence)
                 ->update(['expires_at' => $vence]));
