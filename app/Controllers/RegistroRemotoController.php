@@ -23,10 +23,7 @@ class RegistroRemotoController extends BaseController
     {
         $this->rekognition = RekognitionFactory::crearCliente(sinReintentos: true);
     }
-    /**
-     * Muestra la bienvenida o el estado del registro remoto.
-     * GET /registro-remoto/{token}
-     */
+
     public function index(?string $token = null)
     {
         if (!ValidacionEntrada::token($token)) {
@@ -50,7 +47,6 @@ class RegistroRemotoController extends BaseController
             return view('user/registro_Remoto/VW_error', ['mensaje' => 'No se encontró el registro del trabajador.']);
         }
 
-        // Verificar si ya está verificado en el periodo actual
         $confModel = new ConfAcreditacionesModel();
         $config = $confModel->obtenerConfiguracion();
         $periodoActivo = $confModel->obtenerPeriodoActivo($config);
@@ -59,7 +55,6 @@ class RegistroRemotoController extends BaseController
         }
 
         if ($registroToken->estado === TokenRegistroModel::ESTADO_APROBADO || $userModel->estaVerificadoEnPeriodo($user, $periodoActivo)) {
-            // Mostrar mensaje de éxito (ya verificado)
             return view('user/registro_Remoto/VW_estado', [
                 'titulo' => '¡Verificación exitosa!',
                 'mensaje' => 'Usted ya ha sido verificado correctamente en el periodo actual.',
@@ -90,7 +85,6 @@ class RegistroRemotoController extends BaseController
             return view('user/registro_Remoto/VW_error', ['mensaje' => 'El enlace ha expirado.']);
         }
 
-        // Verificar límite de intentos especiales (exito='X')
         $intentosFallidos = $this->contarIntentosFallidosEspeciales((int) $user->user_id, (string) $periodoActivo);
 
         $maxIntentos = (int) ($config->max_intentos_remotos ?? 5);
@@ -103,7 +97,6 @@ class RegistroRemotoController extends BaseController
             ]);
         }
 
-        // Verificar si existe solicitud rechazada o pendiente para este token
         $aprobModel = new AprobacionesFotoModel();
         $solicitudExistente = $aprobModel->where('id_token', $registroToken->id)
             ->whereIn('estado', [
@@ -146,17 +139,12 @@ class RegistroRemotoController extends BaseController
         ]);
     }
 
-    /**
-     * Procesar la foto enviada desde el flujo remoto
-     * POST /registro-remoto/procesar-foto
-     */
     public function procesarFoto(): ResponseInterface
     {
         if (!CargaImagen::solicitudTieneTamanoAdmitido($this->request)) {
             return $this->response->setJSON(['success' => false, 'message' => CargaImagen::MENSAJE_TAMANO_SOLICITUD]);
         }
 
-        // Validar token
         $token = $this->request->getPost('token');
         if ($token === null || $token === '') {
             return $this->response->setJSON(['success' => false, 'message' => 'Token requerido']);
@@ -195,12 +183,10 @@ class RegistroRemotoController extends BaseController
             return $this->response->setJSON(['success' => false, 'message' => 'El enlace pertenece a un periodo cerrado']);
         }
 
-        // Verificar que no haya sido verificado ya
         if ($userModel->estaVerificadoEnPeriodo($user, $periodoActivo)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Ya ha sido verificado']);
         }
 
-        // Límite de intentos
         $intentosFallidos = $this->contarIntentosFallidosEspeciales((int) $user->user_id, (string) $periodoActivo);
         $maxIntentos = (int) ($config->max_intentos_remotos ?? 5);
         if ($intentosFallidos >= $maxIntentos) {
@@ -208,13 +194,11 @@ class RegistroRemotoController extends BaseController
             return $this->response->setJSON(['success' => false, 'message' => 'Límite de intentos alcanzado']);
         }
 
-        // Verificar que no haya ya una solicitud pendiente o rechazada
         $aprobModel = new AprobacionesFotoModel();
         if ($aprobModel->existeSolicitudPorToken($registroToken->id)) {
             return $this->response->setJSON(['success' => false, 'message' => 'Ya existe una solicitud para este enlace']);
         }
 
-        // Mantener ambos formatos de envío; una entrada Base64 inválida no cae al archivo alternativo.
         $imagenBase64 = $this->request->getPost('imagen');
         $carga = $imagenBase64 !== null && $imagenBase64 !== ''
             ? CargaImagen::desdeBase64($imagenBase64)
@@ -224,11 +208,7 @@ class RegistroRemotoController extends BaseController
         }
         $imagenBytes = $carga['imagen_bytes'];
 
-        // Validación de calidad facial
         try {
-            //
-            // El valor '80' que se envia a detectarYValidar(), es el Brillo Minimo que se necesita para el Registro Remoto del Usuario.
-            //
             $validacionRostro = ValidacionRostro::detectarYValidar($this->rekognition, $imagenBytes, 80, 'registro remoto');
             if (!$validacionRostro['success']) {
                 $motivo = ($validacionRostro['reason'] ?? '') === 'aws'
@@ -258,7 +238,6 @@ class RegistroRemotoController extends BaseController
                 ]);
             }
 
-            // Si pasa validación: guardar imagen en pendientes privados.
             $nombreArchivo = bin2hex(random_bytes(10)) . '.jpg';
             $rutaCompleta = RutasArchivos::rutaFotoPendiente((int) $registroToken->id, $nombreArchivo);
             if ($rutaCompleta === null || !RutasArchivos::guardarNuevo($rutaCompleta, $imagenBytes)) {
@@ -266,7 +245,6 @@ class RegistroRemotoController extends BaseController
                 return $this->response->setJSON(['success' => false, 'message' => 'No se pudo guardar la imagen.']);
             }
 
-            // Insertar en aprobaciones_fotos
             $aprobModel->crearSolicitud([
                 'id_token'            => $registroToken->id,
                 'id_usuario'     => $user->user_id,
@@ -359,7 +337,6 @@ class RegistroRemotoController extends BaseController
             return view('user/registro_Remoto/VW_error', ['mensaje' => 'El enlace pertenece a un periodo cerrado.']);
         }
 
-        // Verificar que no esté verificado ya
         if ($userModel->estaVerificadoEnPeriodo($user, $periodoActivo)) {
             return view('user/registro_Remoto/VW_estado', [
                 'titulo' => 'Verificación exitosa',
@@ -369,7 +346,6 @@ class RegistroRemotoController extends BaseController
             ]);
         }
 
-        // Los fallos especiales ('X') se cuentan solo en el periodo activo.
         $fallos = $this->contarIntentosFallidosEspeciales((int) $user->user_id, (string) $periodoActivo);
 
         $maxIntentos = (int)($config->max_intentos_remotos ?? 5);

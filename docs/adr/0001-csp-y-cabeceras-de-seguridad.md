@@ -1,23 +1,23 @@
-# 0001. CSP y cabeceras de seguridad
+# 0001. CSP and security headers
 
-- **Fecha de registro:** 2026-12-27
-- **Estado:** vigente en el código
-- **Código:** `app/Filters/CspEnforcementFilter.php`, `app/Filters/PermissionsPolicyFilter.php`, `app/Libraries/SecurityHeadersExceptionHandler.php`
+- **Date recorded:** 2026-12-27
+- **Status:** in effect in the code
+- **Code:** `app/Filters/CspEnforcementFilter.php`, `app/Filters/PermissionsPolicyFilter.php`, `app/Libraries/SecurityHeadersExceptionHandler.php`
 
-## Contexto
+## Context
 
-La CSP se emite en sólo reporte y se puede aplicar en un conjunto cerrado de pantallas validadas. La cámara y el micrófono sólo se permiten donde hay captura. Los errores del framework no siempre pasan por `Response::send()`, que es donde CodeIgniter compila y emite la CSP.
+The CSP is sent in report-only mode and can be enforced on a closed set of validated pages. Camera and microphone access is allowed only where there is capture. Framework errors do not always go through `Response::send()`, which is where CodeIgniter builds and sends the CSP.
 
-## Decisión
+## Decision
 
-1. **Pantallas validadas por ruta resuelta.** `CspEnforcementFilter` compara la ruta que devuelve `getMatchedRoute()`, no prefijos de la URL ni el nombre del controlador.
-2. **El filtro sólo cambia el modo.** Llama a `reportOnly(false)`; `Response::send()` compila y emite la política con sus directivas existentes.
-3. **Micrófono sólo para el anfitrión de vivacidad.** Esa página necesita cámara y micrófono porque delega ambos al detector, que corre en un iframe del mismo origen.
-4. **La captura por enlace se decide por el contenido.** `RegistroRemotoController::captura` presenta con HTTP 200 tanto la captura como los estados y errores del enlace. La cámara se permite sólo si el cuerpo contiene `<video`.
-5. **CSP explícita en los errores HTML.** El manejador de CodeIgniter imprime la vista HTML sin llamar a `Response::send()`, por lo que `SecurityHeadersExceptionHandler` finaliza la CSP y envía las cabeceras antes de delegar. Para otros formatos no lo hace, porque ahí `send()` ya se encarga.
+1. **Validated pages are matched by resolved route.** `CspEnforcementFilter` compares the route returned by `getMatchedRoute()`, not URL prefixes or the controller name.
+2. **The filter only changes the mode.** It calls `reportOnly(false)`; `Response::send()` builds and sends the policy with its existing directives.
+3. **Only the liveness host page gets the microphone.** That page needs camera and microphone because it delegates both to the detector, which runs in a same-origin iframe.
+4. **Link-based capture is decided by content.** `RegistroRemotoController::captura` returns HTTP 200 for the capture page as well as for link states and errors. The camera is allowed only if the body contains `<video`.
+5. **HTML errors get an explicit CSP.** CodeIgniter's handler prints the HTML view without calling `Response::send()`, so `SecurityHeadersExceptionHandler` finalizes the CSP and sends the headers before delegating. It does not do this for other formats, because `send()` already handles them.
 
-## Consecuencias
+## Consequences
 
-- Una pantalla nueva no pasa a modo de bloqueo hasta agregar su ruta exacta a `PANTALLAS_VALIDADAS`.
-- Si la vista de captura deja de usar `<video>`, la cámara quedará denegada en esa página.
-- Al actualizar CodeIgniter hay que comprobar que `ExceptionHandler` siga separando así las respuestas HTML de las demás.
+- A new page is not enforced until its exact route is added to `PANTALLAS_VALIDADAS`.
+- If the capture view stops using `<video>`, the camera will be denied on that page.
+- When upgrading CodeIgniter, check that `ExceptionHandler` still separates HTML responses from the others in this way.

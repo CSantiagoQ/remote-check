@@ -1,24 +1,26 @@
-# 0004. La base de datos como autoridad
+# 0004. The database as the authority
 
-- **Fecha de registro:** 2026-12-27
-- **Estado:** vigente en el código
-- **Código:** `app/Models/TokenRegistroModel.php`, `app/Models/ConfAcreditacionesModel.php`, `app/Models/AuthSessionModel.php`, `app/Libraries/ValidacionEntrada.php`
+- **Date recorded:** 2026-12-27
+- **Status:** in effect in the code
+- **Code:** `app/Models/TokenRegistroModel.php`, `app/Models/ConfAcreditacionesModel.php`, `app/Models/AuthSessionModel.php`, `app/Models/UsuarioModel.php`, `app/Libraries/ValidacionEntrada.php`, `app/Controllers/RekognitionController.php`
 
-## Contexto
+## Context
 
-El periodo activo, la vigencia de los enlaces y las sesiones deben resolverse igual en todas las peticiones, aunque haya operaciones simultáneas o difieran los relojes de PHP y MariaDB.
+The active period, a person's verification status, link validity and sessions must resolve the same way in every request, even with concurrent operations or when the PHP and MariaDB clocks differ.
 
-## Decisión
+## Decision
 
-1. **Una sola fuente para el periodo activo:** `cfg_asistencias.periodo_activo`. La columna `activo` de `asistencias_periodos_history` es auxiliar.
-2. **Los enlaces vencen según el reloj de la base.** `TokenRegistroModel` asigna la expiración con `DATE_ADD(NOW(), INTERVAL 24 HOUR)` y la compara con `NOW()`.
-3. **MariaDB gestiona `created_at` y `updated_at` en `tokens_registro`.** El modelo mantiene `$useTimestamps = false`.
-4. **Renovar una sesión no la recrea.** `AuthSessionModel::validar()` sólo extiende un registro aún vigente con un `UPDATE`. Si otra petición lo revocó, no lo vuelve a crear.
-5. **Las fechas respetan el intervalo de `DATETIME`.** MariaDB admite años del 1000 al 9999, por lo que `ValidacionEntrada::fecha()` rechaza los anteriores a 1000.
+1. **A single source for the active period:** `cfg_asistencias.periodo_activo`. The `activo` column in `asistencias_periodos_history` is auxiliary.
+2. **Links expire by the database clock.** `TokenRegistroModel` sets the expiration with `DATE_ADD(NOW(), INTERVAL 24 HOUR)` and compares it with `NOW()`.
+3. **MariaDB manages `created_at` and `updated_at` in `tokens_registro`.** The model keeps `$useTimestamps = false`.
+4. **Renewing a session does not recreate it.** `AuthSessionModel::validar()` only extends a record that is still valid, using an `UPDATE`. If another request revoked it, it is not created again.
+5. **Dates stay within the `DATETIME` range.** MariaDB supports years 1000 to 9999, so `ValidacionEntrada::fecha()` rejects earlier years.
+6. **`users` determines whether a person is verified in the period.** `UsuarioModel::estaVerificadoEnPeriodo()` checks `verified` and `verified_period`. `asistencias_history` keeps the attempts and is not used for that decision.
 
-## Consecuencias
+## Consequences
 
-- El periodo activo se obtiene con `ConfAcreditacionesModel::obtenerPeriodoActivo()`, no desde el historial de periodos.
-- No se debe calcular ni comparar la expiración de los enlaces con la hora de PHP.
-- El esquema de cada entorno debe definir los valores automáticos de las columnas de auditoría.
-- La vigencia de las sesiones es una excepción al reloj de la base: usa el reloj que recibe `AuthenticatedSession`.
+- The active period is obtained with `ConfAcreditacionesModel::obtenerPeriodoActivo()`, not from the period history.
+- Link expiration must not be calculated or compared using PHP time.
+- The schema in each environment must define the automatic values of the audit columns.
+- Session validity is an exception to the database clock: it uses the clock passed to `AuthenticatedSession`.
+- Recording a successful verification in `asistencias_history` is not enough: `users` must be updated as well.

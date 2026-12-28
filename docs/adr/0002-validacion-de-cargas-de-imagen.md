@@ -1,24 +1,26 @@
-# 0002. Validación de cargas de imagen
+# 0002. Image upload validation
 
-- **Fecha de registro:** 2026-12-27
-- **Estado:** vigente en el código
-- **Código:** `app/Libraries/CargaImagen.php`
+- **Date recorded:** 2026-12-27
+- **Status:** in effect in the code
+- **Code:** `app/Libraries/CargaImagen.php`, `app/Controllers/RegistroRemotoController.php`
 
-## Contexto
+## Context
 
-Las fotos llegan como archivo o como Base64 y se validan antes de enviarlas a Rekognition o guardarlas. También se intenta eliminar su EXIF, que puede incluir la ubicación.
+Photos arrive as a file or as Base64 and are validated before being sent to Rekognition or stored. The application also tries to remove their EXIF data, which can include the location.
 
-## Decisión
+## Decision
 
-1. **`multipart/form-data` exige una longitud declarada.** PHP ya procesó el cuerpo y CodeIgniter no dispone de él para medirlo. Sin `Content-Length` se rechaza la solicitud. En los demás formatos se mide el cuerpo real.
-2. **Base64 canónico.** Se vuelve a codificar el resultado y se compara con la entrada, para no admitir espacios, caracteres descartados ni relleno ambiguo.
-3. **Decodificación completa y sin advertencias.** Una cabecera válida no garantiza que la imagen entera se pueda decodificar. Se rechazan también los archivos que GD decodifica con advertencias, por ejemplo un JPEG truncado.
-4. **La limpieza es de mejor esfuerzo.** Si la recodificación falla, se usa el original: ya pasó todas las validaciones de entrada.
-5. **Del EXIF sólo se lee la orientación.** Se busca `Orientation` en el IFD0 para aplicarla a los píxeles antes de recodificar. No se leen otros metadatos ni miniaturas.
+1. **`multipart/form-data` requires a declared length.** PHP has already processed the body, so CodeIgniter cannot measure it. Requests without `Content-Length` are rejected. For other formats, the actual body is measured.
+2. **Canonical Base64.** The decoded result is encoded again and compared with the input, so that whitespace, discarded characters and ambiguous padding are not accepted.
+3. **Full decoding without warnings.** A valid header does not guarantee that the whole image can be decoded. Files that GD decodes with warnings, such as a truncated JPEG, are also rejected.
+4. **Cleaning is best effort.** If re-encoding fails, the original is used: it has already passed every input validation.
+5. **Only the orientation is read from EXIF.** `Orientation` is looked up in IFD0 so it can be applied to the pixels before re-encoding. No other metadata or thumbnails are read.
+6. **Link-based registration accepts `imagen` (Base64) or `foto` (file).** If `imagen` is present and not empty, it takes precedence. If it is invalid, the request is rejected without trying `foto`.
 
-## Consecuencias
+## Consequences
 
-- Una carga multipart sin `Content-Length` se rechaza aunque la imagen sea válida.
-- Se pueden rechazar imágenes que un visor tolerante sí muestra.
-- Si falla la limpieza, el EXIF original puede llegar a Rekognition y quedar guardado. El fallo no se registra en el log.
-- Si el EXIF no se puede interpretar, la imagen no se recodifica y se conserva el original.
+- A multipart upload without `Content-Length` is rejected even if the image is valid.
+- Some images that a tolerant viewer can display may be rejected.
+- If cleaning fails, the original EXIF data can reach Rekognition and be stored. The failure is not logged.
+- If the EXIF data cannot be interpreted, the image is not re-encoded and the original is kept.
+- A link-based registration client that sends both fields gets an error if `imagen` is invalid, even if `foto` is valid.

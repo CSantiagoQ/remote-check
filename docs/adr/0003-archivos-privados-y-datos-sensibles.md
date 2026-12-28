@@ -1,21 +1,21 @@
-# 0003. Archivos privados y datos sensibles
+# 0003. Private files and sensitive data
 
-- **Fecha de registro:** 2026-12-27
-- **Estado:** vigente en el código
-- **Código:** `app/Libraries/GeneradorPDF.php`, `app/Libraries/RutasArchivos.php`, `app/Filters/DebugToolbarFilter.php`
+- **Date recorded:** 2026-12-27
+- **Status:** in effect in the code
+- **Code:** `app/Libraries/GeneradorPDF.php`, `app/Libraries/RutasArchivos.php`, `app/Filters/DebugToolbarFilter.php`
 
-## Contexto
+## Context
 
-Los nombres anteriores de los antecedentes se formaban con el ID de la persona, completado a cinco dígitos, y la fecha `aammdd`: 11 caracteres como mínimo. Eso exponía datos y permitía colisiones. En el esquema de prueba, `asistencias_history.foto_nombre` es `varchar(20)`. Por otra parte, la barra de depuración recopila los datos de cada solicitud.
+Verification photo names used to combine the person's ID, padded to five digits, with the date as `yymmdd`: at least 11 characters. This exposed data and allowed collisions. In the test schema, `asistencias_history.foto_nombre` is `varchar(20)`. Separately, the debug toolbar collects data from every request.
 
-## Decisión
+## Decision
 
-1. **Nombre aleatorio de 11 caracteres para los antecedentes.** Conserva la longitud mínima del nombre anterior sin codificar el ID ni la fecha. Con `.png` ocupa 15 caracteres.
-2. **Un archivo nuevo nunca sobrescribe otro.** `RutasArchivos::guardarNuevo()` abre con el modo `xb`, de modo que una colisión falla en lugar de reemplazar el archivo de otro registro.
-3. **Sin barra de depuración en solicitudes con imágenes o credenciales sensibles.** `DebugToolbarFilter` omite la barra y su recopilación en esas rutas.
+1. **Random 11-character names for verification photos.** They keep the minimum length of the old names without encoding the ID or the date. With `.png`, they take up 15 characters.
+2. **A new file never overwrites another.** `RutasArchivos::guardarNuevo()` opens files in `xb` mode, so a collision fails instead of replacing the file of another record.
+3. **No debug toolbar on requests with sensitive images or credentials.** `DebugToolbarFilter` skips the toolbar and its data collection on those routes.
 
-## Consecuencias
+## Consequences
 
-- Antes de alargar los nombres de antecedentes hay que comprobar el ancho de `foto_nombre` en la base de destino.
-- Ante una colisión, la operación devuelve un error; no se reintenta con otro nombre.
-- Una ruta nueva que reciba o entregue imágenes o credenciales debe agregarse a `DebugToolbarFilter`.
+- Before making verification photo names longer, check the width of `foto_nombre` in the target database.
+- On a collision, the operation returns an error; it does not retry with another name.
+- Any new route that receives or serves images or credentials must be added to `DebugToolbarFilter`.
