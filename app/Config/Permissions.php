@@ -6,13 +6,6 @@ use CodeIgniter\Config\BaseConfig;
 
 class Permissions extends BaseConfig
 {
-    /**
-     * Permisos asignados por rol.
-     * ADMIN hereda explícitamente las capacidades administrativas y operativas.
-     * USER queda limitado a su área personal.
-     *
-     * @var array<string, list<string>>
-     */
     public array $rolePermissions = [
         'USER' => [
             'dashboard.user',
