@@ -16,7 +16,7 @@ const spanNombre = document.getElementById('nombreUsuarioBarra');
 
 import { iniciarDetector } from './detectorCara.js';
 import { crearControladorInstrucciones, crearControladorBarraProgreso, actualizarUI, crearControladorToast } from './controladorUI.js';
-import { cargarModelos, iniciarCamara, esperarVideoListo, configurarOverlay, capturarBlobEstandarizado } from './utilidadesCamara.js';
+import { prepararCamaraLocal, detenerCamara, configurarOverlay, capturarBlobEstandarizado } from './utilidadesCamara.js';
 import { calcularEAR, evaluarPosicion, miradaDelante, calcularPitch } from './utilidadesGeometria.js';
 import { acercarse } from './utilidadesGeometria.js';
 
@@ -35,8 +35,9 @@ let pasoActual = 0;
 boton.addEventListener("click", iniciar);
 
 async function iniciar() {
+    if (boton.disabled) return;
 
-    Swal.fire({
+    const resultado = await Swal.fire({
         title: '¡ATENCIÓN!',
         html: `
             <div class="verificacion-dialogo-indicaciones">
@@ -53,40 +54,68 @@ async function iniciar() {
         showCancelButton: true,
         cancelButtonText: 'Cancelar',
         reverseButtons: true
-    }).then(async (result) => {
-        if (result.isConfirmed) {
-            uiInicio.classList.add("oculto");
-
-            controlador.reiniciar();
-            barraProgreso.reiniciar();
-
-            barraProgreso.establecerNombre(NOMBRE);
-
-            cargarModelos();
-            iniciarCamara(video);
-
-            Swal.fire({
-                title: "Puede Comenzar con su proceso de Registro",
-                text: "Siga las instrucciones en patanalla",
-                icon: "success"
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    mascaraOvalo.style.visibility = "visible";
-                    toast.mostrar(`${intentoActual} de ${MAX_INTENTOS}`);
-                    iniciarEvaluacion();
-                }
-            });
-        }
     });
+
+    if (resultado.isConfirmed) await activarCamara();
 }
 
-async function iniciarEvaluacion() {
-    await esperarVideoListo(video);
+async function activarCamara() {
+    boton.disabled = true;
+    barraProgreso.reiniciar();
+    barraProgreso.establecerNombre(NOMBRE);
+    controlador.forzar('Activando cámara…', 'Permita el acceso si el navegador lo solicita.');
+
+    try {
+        await prepararCamaraLocal(video);
+    } catch (error) {
+        await ofrecerReintento(error);
+        return;
+    }
+
+    uiInicio.classList.add("oculto");
+    controlador.forzar('Cámara lista', 'Confirme el aviso para comenzar.');
+    await Swal.fire({
+        title: "Puede Comenzar con su proceso de Registro",
+        text: "Siga las instrucciones en pantalla",
+        icon: "success",
+        allowOutsideClick: false,
+        allowEscapeKey: false
+    });
+
+    mascaraOvalo.style.visibility = "visible";
+    toast.mostrar(`${intentoActual} de ${MAX_INTENTOS}`);
+    iniciarEvaluacion();
+}
+
+async function ofrecerReintento(error) {
+    console.error('Error al activar la cámara:', error);
+    detenerCamara(video);
+    controlador.forzar('No se pudo activar la cámara', 'Revise el aviso para continuar.');
+
+    const resultado = await Swal.fire({
+        title: 'No se pudo activar la cámara',
+        text: error.message,
+        icon: 'error',
+        confirmButtonText: 'Reintentar',
+        showCancelButton: true,
+        cancelButtonText: 'Cancelar',
+        allowOutsideClick: false
+    });
+
+    boton.disabled = false;
+    if (resultado.isConfirmed) {
+        await activarCamara();
+    } else {
+        controlador.forzar('Registro de Fotografía', 'Remoto');
+    }
+}
+
+function iniciarEvaluacion() {
     const canvas = document.getElementById('overlay');
     const overlay = configurarOverlay(video, canvas);
     const ctx = canvas.getContext('2d');
 
-    controlador.actualizar("Buscando Rostro", "...");
+    controlador.forzar("Buscando Rostro", "...");
 
     iniciarDetector(video, {
         onDetect: async (deteccion) => {

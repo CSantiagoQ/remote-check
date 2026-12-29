@@ -110,6 +110,7 @@ try {
             ['propiedad', 'Prueba propiedad', 'USER'],
             ['reenvio', 'Prueba reenvio', 'USER'],
             ['cabeceras', 'Prueba cabeceras', 'USER'],
+            ['camara', 'Prueba camara', 'USER'],
             ['admin-secundario', 'Prueba ADMIN secundario', 'ADMIN'],
         ] as [$cuenta, $nombre, $rol]) {
             $insert->execute([$cuenta . '@login.example.invalid', password_hash($fixturePassword, PASSWORD_ARGON2ID), $nombre, $rol]);

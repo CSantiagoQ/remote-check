@@ -1,7 +1,7 @@
 # 0007. Camera capture screens
 
 - **Date recorded:** 2026-12-28
-- **Status:** in effect in the code, except for the gap described below
+- **Status:** in effect in the code
 - **Code:** `public/js/utilidadesCamara.js`, `public/css/procesos-con-Camara.css`, `public/css/checador-ui.css`
 
 ## Context
@@ -15,10 +15,6 @@ Photo registration or change, in-person verification, verification without the l
 3. **The preview gives up height, not the controls.** `--camera-space-reserved` sets aside space for the header and the status, and the preview width is calculated from the remaining height. Each type of screen defines its own value. Self-service reserves more on narrow screens because its navigation wraps.
 4. **The oval outline is separate from the background mask.** The mask cuts out the oval, so an outline drawn in the same pseudo-element would be clipped. `::before` holds the background and `::after` holds the outline.
 5. **Styling does not change the elements used by the scripts.** The capture scripts locate the video, the overlay, the oval, the instructions and the progress bar by ID or class.
-
-## Known gap
-
-Link-based registration does not follow the first rule: it starts loading the models and requests the camera at the same time, without handling failures. This is a bug, not an accepted exception. It is tracked in [issue #11](https://github.com/CSantiagoQ/remote-check/issues/11).
 
 ## Consequences
 

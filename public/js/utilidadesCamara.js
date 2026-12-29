@@ -17,17 +17,6 @@ export async function iniciarCamara(video) {
     video.srcObject = stream;
 }
 
-export async function esperarVideoListo(video) {
-    if (video.videoWidth > 0 && video.videoHeight > 0 && video.readyState >= 2) return;
-    if (video.readyState === 0) {
-        await new Promise(resolve => video.addEventListener('loadedmetadata', resolve, { once: true }));
-    }
-    await video.play();
-    while (video.videoWidth === 0 || video.videoHeight === 0) {
-        await new Promise(resolve => requestAnimationFrame(resolve));
-    }
-}
-
 function esperarConLimite(tarea, milisegundos) {
     let temporizador;
     const limite = new Promise((_, reject) => {

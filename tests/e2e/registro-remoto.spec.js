@@ -1,3 +1,4 @@
+const path = require('node:path');
 const { test, expect } = require('@playwright/test');
 
 const { fotoSintetica, fotoSinteticaConExif, fotoJpegConExifDanado } = require('./support/fotos-sinteticas');
@@ -155,6 +156,104 @@ test('si no se puede limpiar la foto se guarda el original y otro envío no lo r
   });
 });
 
+test('el registro remoto espera los modelos, avisa los fallos de la cámara y permite reintentar', async ({ browser, page: admin, baseURL }) => {
+  const origen = new URL(baseURL);
+  expect(origen.hostname).toBe('127.0.0.1');
+  const publico = await browser.newContext({ baseURL });
+  const persona = await publico.newPage();
+  const soloLocal = (route) => new URL(route.request().url()).origin === origen.origin
+    ? route.continue() : route.abort();
+  const modelos = (url) => url.origin === origen.origin && url.pathname.includes('/models/');
+  const carpetaModelos = path.join(__dirname, '../../public/models');
+  let modelosDisponibles = false;
+
+  try {
+    await admin.context().route('**/*', soloLocal);
+    await publico.route('**/*', soloLocal);
+    await publico.route(modelos, (route) => modelosDisponibles
+      ? route.fulfill({ path: path.join(carpetaModelos, path.basename(new URL(route.request().url()).pathname)) })
+      : route.abort());
+    await publico.addInitScript(() => {
+      window.solicitudesCamara = 0;
+      window.errorCamara = null;
+      navigator.mediaDevices.getUserMedia = async () => {
+        window.solicitudesCamara++;
+        if (window.errorCamara) throw new DOMException('Fallo simulado', window.errorCamara);
+        const lienzo = document.createElement('canvas');
+        lienzo.width = 640;
+        lienzo.height = 480;
+        const contexto = lienzo.getContext('2d');
+        setInterval(() => contexto.fillRect(0, 0, 640, 480), 50);
+        return lienzo.captureStream(20);
+      };
+    });
+
+    await iniciarSesion(admin, 'admin');
+    const enlace = await generarEnlace(admin, 'Prueba camara', origen);
+    await persona.goto(enlace);
+    await persona.getByRole('button', { name: 'Comenzar captura' }).click();
+    await expect(persona.getByRole('heading', { name: 'Captura de foto' })).toBeVisible();
+
+    const encender = persona.getByRole('button', { name: 'Encender Cámara' });
+    const dialogo = persona.getByRole('dialog');
+    const fallo = dialogo.getByRole('heading', { name: 'No se pudo activar la cámara' });
+    const listo = dialogo.getByRole('heading', { name: 'Puede Comenzar con su proceso de Registro' });
+    const reintentar = dialogo.getByRole('button', { name: 'Reintentar', exact: true });
+    const solicitudes = () => persona.evaluate(() => window.solicitudesCamara);
+
+    await test.step('Si los modelos no cargan, la cámara no se solicita', async () => {
+      await encender.click();
+      await dialogo.getByRole('button', { name: 'OK', exact: true }).click();
+      await expect(fallo).toBeVisible();
+      await expect(dialogo).toContainText('No se pudieron cargar los recursos de la cámara.');
+      expect(await solicitudes()).toBe(0);
+    });
+
+    await test.step('Al cancelar se puede volver a encender la cámara', async () => {
+      await dialogo.getByRole('button', { name: 'Cancelar', exact: true }).click();
+      await expect(dialogo).toBeHidden();
+      await expect(encender).toBeEnabled();
+      await encender.click();
+      await dialogo.getByRole('button', { name: 'OK', exact: true }).click();
+      await expect(fallo).toBeVisible();
+    });
+
+    await test.step('Si se niega el permiso, se explica cómo continuar', async () => {
+      modelosDisponibles = true;
+      await persona.evaluate(() => { window.errorCamara = 'NotAllowedError'; });
+      await reintentar.click();
+      await expect(dialogo).toContainText('Permita el acceso a la cámara en la configuración del sitio y reintente.');
+      expect(await solicitudes()).toBe(1);
+      await expect(listo).toHaveCount(0);
+    });
+
+    await test.step('Reintentar sin recargar inicia la búsqueda del rostro', async () => {
+      await persona.evaluate(() => { window.errorCamara = null; });
+      await reintentar.click();
+      await expect(listo).toBeVisible();
+      expect(await solicitudes()).toBe(2);
+      await persona.keyboard.press('Escape');
+      await expect(listo).toBeVisible();
+      await dialogo.getByRole('button', { name: 'OK', exact: true }).click();
+      await expect(persona.locator('.mascaraOvalo')).toHaveCSS('visibility', 'visible');
+      await expect(persona.locator('#linea1')).toContainText('Buscando');
+      await expect(encender).toBeHidden();
+    });
+  } finally {
+    await publico.close();
+  }
+});
+
+async function generarEnlace(admin, nombre, origen) {
+  await admin.getByRole('navigation').getByRole('link', { name: 'Personal', exact: true }).click();
+  await admin.getByRole('row').filter({ hasText: nombre })
+    .getByTitle('Generar enlace remoto', { exact: true }).click();
+  await expect(admin.getByRole('heading', { name: 'Enlace generado' })).toBeVisible();
+  const generado = new URL(await admin.getByRole('dialog').getByRole('textbox').inputValue());
+  expect(generado.origin).toBe(origen.origin);
+  return generado.href;
+}
+
 async function conFotoPendiente({ browser, admin, baseURL }, nombre, comprobar) {
   const origen = new URL(baseURL);
   expect(origen.hostname).toBe('127.0.0.1');
@@ -175,13 +274,7 @@ async function conFotoPendiente({ browser, admin, baseURL }, nombre, comprobar) 
 
     const enlace = await test.step('Generar el enlace en Personal', async () => {
       await iniciarSesion(admin, 'admin');
-      await admin.getByRole('navigation').getByRole('link', { name: 'Personal', exact: true }).click();
-      await admin.getByRole('row').filter({ hasText: nombre })
-        .getByTitle('Generar enlace remoto', { exact: true }).click();
-      await expect(admin.getByRole('heading', { name: 'Enlace generado' })).toBeVisible();
-      const generado = new URL(await admin.getByRole('dialog').getByRole('textbox').inputValue());
-      expect(generado.origin).toBe(origen.origin);
-      return generado.href;
+      return generarEnlace(admin, nombre, origen);
     });
 
     const enviarFoto = await test.step('Enviar la foto sin sesión y consultar el estado pendiente', async () => {
