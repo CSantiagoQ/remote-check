@@ -97,6 +97,32 @@ test('el sexto intento se bloquea después de cinco comparaciones sin coincidenc
   await expect(page.getByRole('link', { name: 'Ver comprobante', exact: true })).toHaveCount(0);
 });
 
+test('los errores del detector se explican por su código y nunca por su texto', async ({ page, baseURL }) => {
+  await abrirVerificacion(page, new URL(baseURL), 'liveness-fallo');
+  const { mensajeServicioFacialNoDisponible } = JSON.parse(await page.locator('script#page-config').textContent());
+  const general = 'No se pudo completar la prueba de vida. Vuelva a intentarlo.';
+  const textoDelSdk = 'The security token included in the request is expired';
+
+  for (const [caso, error, mensaje] of [
+    ['fallo del servicio', { code: 'SERVER_ERROR', payload: 'Rate exceeded' }, mensajeServicioFacialNoDisponible],
+    ['cámara sin permiso', { code: 'CAMERA_ACCESS_ERROR', payload: textoDelSdk }, 'No se pudo usar la cámara. Permita el acceso en su navegador y vuelva a intentarlo.'],
+    ['código desconocido', { code: 'NEW_SDK_ERROR', payload: textoDelSdk }, general],
+    ['sin código', { payload: textoDelSdk }, general],
+  ]) {
+    await test.step(caso, async () => {
+      await page.getByRole('button', { name: 'Activar cámara', exact: true }).click();
+      const detector = page.frameLocator('iframe[title="Verificación con prueba de vida"]');
+      const finalizar = detector.getByRole('button', { name: 'Finalizar detector simulado', exact: true });
+      await expect(finalizar).toBeEnabled();
+      await finalizar.evaluate((_, datos) => {
+        parent.postMessage({ type: 'LIVENESS_ERROR', ...datos }, location.origin);
+      }, error);
+      await expect(page.getByRole('status')).toHaveText(mensaje);
+      await expect(page.getByRole('button', { name: 'Activar cámara', exact: true })).toBeEnabled();
+    });
+  }
+});
+
 async function prepararLiveness(request, modo) {
   const simulador = new URL(process.env.PLAYWRIGHT_E2E_REKOGNITION);
   expect(simulador.hostname).toBe('127.0.0.1');
