@@ -58,6 +58,10 @@ jobs:
         if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
         run: npm run test:comment-lint
 
+      - name: Test browser modules
+        if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
+        run: npm run test:js
+
       - name: Check comments against the ratchet
         if: ${{ !cancelled() && steps.npm.outcome == 'success' }}
         run: npm run lint:comments

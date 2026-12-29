@@ -16,16 +16,15 @@ const enlaceVolver = document.getElementById('volverVerificacion');
 import { iniciarDetector } from './detectorCara.js';
 import { crearControladorInstrucciones, crearControladorBarraProgreso, actualizarUI, obtenerNombreUsuario } from './controladorUI.js';
 import { prepararCamaraLocal, detenerCamara, configurarOverlay, capturarBlobEstandarizado } from './utilidadesCamara.js';
-import { calcularEAR, evaluarPosicion, acercarse, calcularPitch, miradaDelante } from './utilidadesGeometria.js';
+import { evaluarPosicion, acercarse, calcularPitch, miradaDelante } from './utilidadesGeometria.js';
+import { crearEvaluadorOjos } from './aperturaOjos.js';
 
 const controlador = crearControladorInstrucciones(linea1, linea2);
 const barraProgreso = crearControladorBarraProgreso(barraCargaContainer, barraCarga, spanNombre);
+const evaluadorOjos = crearEvaluadorOjos();
 
 const Frames_para_Verificacion = 15;
 let framesVerificacion = 0;
-let EAR_BASE = null;
-let muestrasEAR = [];
-let framesParpadeo = 0;
 let verificacionEnCurso = false;
 let pasoActual = 0;
 
@@ -216,9 +215,9 @@ function iniciarEvaluacion() {
                     barraProgreso.setProgresoObjetivo(80);
                 }
 
-                if (!EAR_BASE) {
+                const ojos = evaluadorOjos.evaluar(deteccion.landmarks);
+                if (!ojos.abiertos) {
                     falloValidacion("Abra los ojos", "y mire a la cámara");
-                    evaluarOjoAbierto(deteccion.landmarks);
                     return;
                 }
                 if (pasoActual < 5) {
@@ -228,9 +227,10 @@ function iniciarEvaluacion() {
 
                 framesVerificacion++;
 
-                if (!verificacionEnCurso && framesVerificacion >= Frames_para_Verificacion) {
+                if (!verificacionEnCurso && framesVerificacion >= Frames_para_Verificacion && ojos.abiertosEnCuadro) {
                     verificacionEnCurso = true;
                     framesVerificacion = 0;
+                    evaluadorOjos.reiniciar();
                     controlador.forzar("Comparando", "identidad...");
                     await verificarIdentidad();
                 }
@@ -241,44 +241,6 @@ function iniciarEvaluacion() {
             controlador.actualizar("Buscando", "rostro...");
         }
     });
-}
-
-function evaluarOjoAbierto(landmarks) {
-    const leftEye = landmarks.getLeftEye();
-    const rightEye = landmarks.getRightEye();
-    const EAR = (calcularEAR(leftEye) + calcularEAR(rightEye)) / 2.0;
-    calibrarEAR(EAR);
-
-    if (!EAR_BASE) {
-        evaluarOjoAbierto(landmarks);
-        return;
-    }
-
-    const caida = (EAR_BASE - EAR) / EAR_BASE;
-    if (caida > 0.05) {
-        framesParpadeo++;
-    } else {
-        framesParpadeo = 0;
-    }
-    return framesParpadeo >= 3;
-}
-
-function calibrarEAR(valor) {
-    if (EAR_BASE !== null) return;
-    muestrasEAR.push(valor);
-    if (muestrasEAR.length > 25) muestrasEAR.shift();
-    if (muestrasEAR.length < 15) return;
-
-    const recientes = muestrasEAR.slice(-15);
-    const promedio = recientes.reduce((a, b) => a + b, 0) / 15;
-    const max = Math.max(...recientes);
-    const min = Math.min(...recientes);
-    const variacion = (max - min) / promedio;
-
-    if (promedio > 0.25 && variacion < 0.05) {
-        EAR_BASE = promedio;
-        muestrasEAR = [];
-    }
 }
 
 async function verificarIdentidad() {
