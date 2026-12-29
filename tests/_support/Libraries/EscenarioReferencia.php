@@ -19,6 +19,7 @@ trait EscenarioReferencia
     private ColeccionSimulada $coleccion;
     private array $rutasPrevias = [];
     private array $personas = [];
+    private ?string $coleccionPrevia = null;
 
     protected function setUp(): void
     {
@@ -28,6 +29,8 @@ trait EscenarioReferencia
             self::markTestSkipped('Esta prueba requiere el grupo tests con SQLite en memoria.');
         }
 
+        $this->coleccionPrevia = $_ENV['AWS_REKOGNITION_COLLECTION'] ?? null;
+        $_ENV['AWS_REKOGNITION_COLLECTION'] = 'coleccion-de-prueba';
         $this->rutasPrevias = $this->rutasPrivadas();
         $this->coleccion = new ColeccionSimulada();
         $this->base = Database::connect('tests');
@@ -45,6 +48,11 @@ trait EscenarioReferencia
     {
         if (isset($this->base)) {
             $this->base->close();
+            if ($this->coleccionPrevia === null) {
+                unset($_ENV['AWS_REKOGNITION_COLLECTION']);
+            } else {
+                $_ENV['AWS_REKOGNITION_COLLECTION'] = $this->coleccionPrevia;
+            }
         }
         foreach (array_reverse(array_diff($this->rutasPrivadas(), $this->rutasPrevias)) as $ruta) {
             if (is_dir($ruta)) {
