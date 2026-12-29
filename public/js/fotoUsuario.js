@@ -7,10 +7,11 @@ const uiInicio = document.getElementById("uiInicio");
 const mascaraOvalo = document.querySelector(".mascaraOvalo");
 const linea1 = document.getElementById("linea1");
 const linea2 = document.getElementById("linea2");
-const barraCargaContainer = document.getElementById('barraCargaContainer');
-const barraCarga = document.getElementById('barraCarga');
-const spanNombre = document.getElementById('nombreUsuarioBarra');
 const registro = document.querySelector('[data-registro-facial]');
+const panelCaptura = registro.querySelector('[data-registro-paso="2"]');
+const preparacion = document.getElementById('registro-preparacion');
+const listaCondiciones = document.getElementById('registro-condiciones');
+const destello = document.getElementById('registro-destello');
 const paneles = [...registro.querySelectorAll('[data-registro-paso]')];
 const pasos = [...registro.querySelectorAll('.registro-facial__steps li')];
 const botonVolver = document.getElementById('registro-volver');
@@ -22,19 +23,19 @@ const revision = document.getElementById('registro-revision-contenido');
 const exito = document.getElementById('registro-exito-contenido');
 
 import { iniciarDetector } from './detectorCara.js';
-import { crearControladorInstrucciones, crearControladorBarraProgreso, actualizarUI, obtenerNombreUsuario } from './controladorUI.js';
-import { prepararCamaraLocal, detenerCamara, configurarOverlay, capturarDataURL } from './utilidadesCamara.js';
+import { crearControladorInstrucciones } from './controladorUI.js';
+import { crearIndicadorCondiciones } from './condicionesCaptura.js';
+import { prepararCamaraLocal, detenerCamara, capturarDataURL } from './utilidadesCamara.js';
 import { evaluarPosicion, acercarse, calcularPitch, miradaDelante } from './utilidadesGeometria.js';
 import { crearEvaluadorOjos } from './aperturaOjos.js';
 
 const controlador = crearControladorInstrucciones(linea1, linea2);
-const barraProgreso = crearControladorBarraProgreso(barraCargaContainer, barraCarga, spanNombre);
+const condiciones = crearIndicadorCondiciones(listaCondiciones.children, registro.querySelectorAll('.registro-facial__oval path'));
 const evaluadorOjos = crearEvaluadorOjos();
 
 const Frames_para_Registro = 15;
 let framesRegistro = 0;
 let registroEnCurso = false;
-let pasoActual = 0;
 let pasoPantalla = 1;
 let detenerDetector = null;
 let capturaPendiente = null;
@@ -76,7 +77,7 @@ async function iniciar() {
 
     boton.disabled = true;
     botonVolver.disabled = true;
-    controlador.forzar('Consultando disponibilidad', 'Preparando el registro facial');
+    controlador.forzar('Consultando disponibilidad', '');
     let preparandoCamara = false;
     let reintentar = false;
 
@@ -99,14 +100,11 @@ async function iniciar() {
         preparandoCamara = true;
         controlador.forzar('Activando cámara…', 'Permita el acceso si el navegador lo solicita.');
         await prepararCamaraLocal(video);
-        uiInicio.classList.add('oculto');
-        mascaraOvalo.style.visibility = 'visible';
-        barraProgreso.reiniciar();
-        obtenerNombreUsuario(BASE_URL, usuarioId).then(barraProgreso.establecerNombre);
+        mostrarCaptura(true);
         iniciarEvaluacion();
     } catch (error) {
         cerrarCaptura();
-        controlador.forzar('No se pudo iniciar el registro', 'Revise el aviso para continuar.');
+        controlador.forzar('No se pudo iniciar', 'Revise el aviso para continuar.');
         const resultado = await Swal.fire({
             title: preparandoCamara ? 'No se pudo activar la cámara' : 'No se pudo iniciar el registro',
             text: preparandoCamara ? error.message : 'No se pudo consultar si el registro está disponible. Verifique la conexión y reintente.',
@@ -123,105 +121,89 @@ async function iniciar() {
         botonVolver.disabled = false;
         if (!video.srcObject) {
             boton.disabled = false;
-            controlador.forzar('Nueva fotografía', 'Active la cámara para continuar.');
+            controlador.forzar('Active la cámara', '');
         }
     }
 
     if (reintentar) void iniciar();
 }
 
-function iniciarEvaluacion() {
-    const canvas = document.getElementById('overlay');
-    const overlay = configurarOverlay(video, canvas);
-    const ctx = canvas.getContext('2d');
+function mostrarCaptura(activa) {
+    panelCaptura.toggleAttribute('data-capturando', activa);
+    uiInicio.classList.toggle('oculto', activa);
+    mascaraOvalo.style.visibility = activa ? 'visible' : 'hidden';
+    boton.hidden = activa;
+    preparacion.hidden = activa;
+    listaCondiciones.hidden = !activa;
+}
 
-    controlador.forzar('Encuadre el rostro', 'Coloque el rostro dentro del óvalo.');
+function mostrarDestello() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    destello.animate([{ opacity: 0.95 }, { opacity: 0 }], { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+}
+
+function iniciarEvaluacion() {
+    controlador.forzar('Coloque el rostro dentro del óvalo', '');
 
     detenerDetector = iniciarDetector(video, {
         onDetect: async (deteccion) => {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
             if (registroEnCurso) {
                 return;
             }
 
             if (deteccion.landmarks) {
-                overlay.drawDetection(deteccion, ctx);
-
                 const distanciaActual = acercarse(deteccion.landmarks);
                 const pitch = calcularPitch(deteccion.landmarks);
-                const centrado = actualizarUI(evaluarPosicion(deteccion.landmarks, video.videoWidth, video.videoHeight), mascaraOvalo) === "verde";
-
-                if (centrado && !barraProgreso.estaIniciada()) {
-                    barraProgreso.iniciar();
-                }
 
                 if (distanciaActual <= 240) {
-                    falloValidacion("Acérquese", "a la cámara");
+                    falloValidacion(0, 'Acérquese a la cámara');
                     return;
                 }
                 if (distanciaActual >= 280) {
-                    falloValidacion("Aléjese", "de la cámara");
+                    falloValidacion(0, 'Aléjese de la cámara');
                     return;
-                }
-                if (pasoActual < 1) {
-                    pasoActual = 1;
-                    barraProgreso.setProgresoObjetivo(20);
                 }
 
-                if (!centrado) {
-                    falloValidacion("Centre la Cara", "dentro del óvalo");
+                if (evaluarPosicion(deteccion.landmarks, video.videoWidth, video.videoHeight) !== 'verde') {
+                    falloValidacion(1, 'Centre la cara dentro del óvalo');
                     return;
-                }
-                if (pasoActual < 2) {
-                    pasoActual = 2;
-                    barraProgreso.setProgresoObjetivo(40);
                 }
 
                 if (!miradaDelante(deteccion.landmarks)) {
-                    falloValidacion("Gire la cabeza", "hacia el frente");
+                    falloValidacion(2, 'Gire la cabeza hacia el frente');
                     return;
-                }
-                if (pasoActual < 3) {
-                    pasoActual = 3;
-                    barraProgreso.setProgresoObjetivo(60);
                 }
 
                 if (pitch <= 0.5) {
-                    falloValidacion("Incline la cabeza", "hacia abajo");
+                    falloValidacion(3, 'Incline la cabeza hacia abajo');
                     return;
                 }
                 if (pitch >= 0.8) {
-                    falloValidacion("Incline la cabeza", "hacia arriba");
+                    falloValidacion(3, 'Incline la cabeza hacia arriba');
                     return;
-                }
-                if (pasoActual < 4) {
-                    pasoActual = 4;
-                    barraProgreso.setProgresoObjetivo(80);
                 }
 
                 const ojos = evaluadorOjos.evaluar(deteccion.landmarks);
                 if (!ojos.abiertos) {
-                    falloValidacion("Abra los ojos", "y mire a la cámara");
+                    falloValidacion(4, 'Abra los ojos y mire a la cámara');
                     return;
                 }
-                if (pasoActual < 5) {
-                    pasoActual = 5;
-                    barraProgreso.setProgresoObjetivo(90);
-                }
 
+                condiciones.actualizar(5);
+                controlador.actualizar('Mantenga la posición', '');
                 framesRegistro++;
 
                 if (!registroEnCurso && framesRegistro >= Frames_para_Registro && ojos.abiertosEnCuadro) {
                     registroEnCurso = true;
                     botonVolver.disabled = true;
                     framesRegistro = 0;
-                    controlador.forzar("Capturando", "fotografía...");
-                    barraProgreso.setProgresoObjetivo(100);
+                    condiciones.forzar(5);
+                    controlador.forzar('Capturando fotografía…', '');
 
                     try {
                         const dataURL = await capturarDataURL(video);
-                        controlador.forzar("Validando", "calidad de imagen...");
+                        mostrarDestello();
+                        controlador.forzar('Validando calidad de imagen…', '');
 
                         const validacion = await validarCalidadImagen(dataURL, usuarioId);
                         if (validacion.accesoDenegado) {
@@ -266,7 +248,8 @@ function iniciarEvaluacion() {
             if (registroEnCurso) {
                 return;
             }
-            controlador.actualizar("Buscando", "rostro...");
+            condiciones.actualizar(0);
+            controlador.actualizar('Buscando rostro…', '');
         }
     });
 }
@@ -305,7 +288,7 @@ async function guardarFoto() {
     try {
         const data = await enviarImagenParaProcesar(imagenDataURL, usuarioId, tokenValidacion);
         if (data.success) {
-            limpiarFotoCapturada();
+            capturaPendiente = null;
             revision.hidden = true;
             exito.hidden = false;
             paneles[2].setAttribute('aria-labelledby', 'registro-exito');
@@ -395,24 +378,21 @@ function cerrarCaptura() {
     detenerDetector?.();
     detenerDetector = null;
     detenerCamara(video);
-    mascaraOvalo.style.visibility = 'hidden';
-    uiInicio.classList.remove('oculto');
+    mostrarCaptura(false);
     boton.disabled = false;
-    controlador.forzar('Nueva fotografía', 'Active la cámara para continuar.');
-    const canvas = document.getElementById('overlay');
-    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    controlador.forzar('Active la cámara', '');
     reiniciarProceso();
 }
 
 function reiniciarProceso() {
     registroEnCurso = false;
-    barraProgreso.reiniciar();
-    pasoActual = 0;
+    condiciones.reiniciar();
     evaluadorOjos.reiniciar();
     framesRegistro = 0;
 }
 
-function falloValidacion(mensaje1, mensaje2) {
-    controlador.actualizar(mensaje1, mensaje2);
+function falloValidacion(cumplidas, mensaje) {
+    condiciones.actualizar(cumplidas);
+    controlador.actualizar(mensaje, '');
     framesRegistro = 0;
 }
