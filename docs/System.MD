@@ -343,6 +343,7 @@ Rules:
 - In the compact in-person verification view, the card shows the name, a thumbnail and the photo status next to the camera, before capture starts. The RFC and CURP can be viewed in **Ver datos**. The preparation includes a short list and the **Ver instrucciones** collapsible.
 - On the capture screens that share the oval, the preview adapts to the available height. The dashed outline and the outer shading reflect the framing state; they do not change the capture or facial validation rules.
 - Photo registration/change, in-person verification, remote verification without liveness and token-based remote registration use `face-api.js` in the browser to detect the face and its landmarks with the Tiny Face Detector and Face Landmark 68 models. They do not load a face recognition model or compute descriptors in the browser; when identity must be compared, the server uses AWS Rekognition.
+- Those four screens share the open-eyes check in `public/js/aperturaOjos.js`. Each detected frame that passes the framing checks adds one sample, and the eyes count as open when at least 12 of the last 15 samples have an eye aspect ratio (EAR) above 0.25. The check continues until the capture, which also requires open eyes in the current frame, and starts over on every attempt. The threshold has not been validated with real faces or phones. The server also rejects photos in which Rekognition reports closed eyes.
 
 ### Photo upload validation
 

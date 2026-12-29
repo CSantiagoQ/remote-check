@@ -4,6 +4,7 @@
   "scripts": {
     "lint:comments": "node tools/comment-lint.mjs",
     "test:comment-lint": "node --test tools/comment-lint.test.mjs",
+    "test:js": "node --test \"tests/js/*.test.mjs\"",
     "test:e2e": "playwright test"
   },
   "devDependencies": {
