@@ -1,6 +1,7 @@
 const path = require('node:path');
 const { test, expect } = require('@playwright/test');
 
+const { comprobarColoresBarra } = require('./support/barra-progreso');
 const { fotoSintetica, fotoSinteticaConExif, fotoJpegConExifDanado } = require('./support/fotos-sinteticas');
 const imagen = fotoSinteticaConExif();
 const jpegOriginal = fotoJpegConExifDanado();
@@ -193,6 +194,8 @@ test('el registro remoto espera los modelos, avisa los fallos de la cámara y pe
     await persona.goto(enlace);
     await persona.getByRole('button', { name: 'Comenzar captura' }).click();
     await expect(persona.getByRole('heading', { name: 'Captura de foto' })).toBeVisible();
+
+    await comprobarColoresBarra(persona);
 
     const encender = persona.getByRole('button', { name: 'Encender Cámara' });
     const dialogo = persona.getByRole('dialog');

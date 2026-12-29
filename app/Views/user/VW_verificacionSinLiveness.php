@@ -41,7 +41,7 @@
                 <div id="barraCargaContainer" class="w3-hide barra-contenedor">
                     <span id="nombreUsuarioBarra" class="barra-etiqueta"></span>
                     <div class="barra-fondo">
-                        <div id="barraCarga" class="w3-indigo barra-relleno"></div>
+                        <div id="barraCarga" class="barra-relleno" data-estado="en-curso"></div>
                     </div>
                 </div>
             </div>

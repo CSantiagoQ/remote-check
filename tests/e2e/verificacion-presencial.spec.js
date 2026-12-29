@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 
+const { comprobarColoresBarra } = require('./support/barra-progreso');
 const { fotoSintetica } = require('./support/fotos-sinteticas');
 const imagen = fotoSintetica(86);
 
@@ -16,6 +17,7 @@ test('el operador verifica a la persona y ella consulta su comprobante presencia
   await operador.getByRole('navigation').getByRole('link', { name: 'Personal', exact: true }).click();
   await operador.getByRole('row').filter({ hasText: 'Prueba presencial' }).getByTitle('Verificar usuario').click();
   await expect(operador.getByRole('heading', { name: 'Verificación Presencial', exact: true })).toBeVisible();
+  await comprobarColoresBarra(operador);
 
   const { csrfHash, currentUserId } = JSON.parse(await operador.locator('script#page-config').textContent());
   const enviar = (buffer) => operador.request.post(new URL('rekognition/verificar-1a1-presencial', origen).href, {

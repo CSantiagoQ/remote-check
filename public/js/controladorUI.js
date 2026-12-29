@@ -90,8 +90,7 @@ export function crearControladorBarraProgreso(barraCargaContainer, barraCarga, s
         if (barraIniciada || !barraCargaContainer || !barraCarga) return;
         barraIniciada = true;
         barraCargaContainer.classList.remove('w3-hide');
-        barraCarga.classList.remove('w3-green', 'w3-red');
-        barraCarga.classList.add('w3-indigo', 'barra-relleno');
+        barraCarga.dataset.estado = 'en-curso';
         barraCarga.style.width = '0%';
         progresoReal = 0;
         if (spanNombre) spanNombre.textContent = nombreActual || 'Usuario';
@@ -103,8 +102,7 @@ export function crearControladorBarraProgreso(barraCargaContainer, barraCarga, s
         if (barraCargaContainer) barraCargaContainer.classList.add('w3-hide');
         if (barraCarga) {
             barraCarga.style.width = '0%';
-            barraCarga.classList.remove('w3-indigo', 'w3-green', 'w3-red');
-            barraCarga.classList.add('w3-indigo', 'barra-relleno');
+            barraCarga.dataset.estado = 'en-curso';
         }
         barraIniciada = false;
         progresoReal = 0;
@@ -134,8 +132,7 @@ export function crearControladorBarraProgreso(barraCargaContainer, barraCarga, s
         intervaloBarra = null;
         if (!barraCarga) return;
         barraCarga.style.width = '100%';
-        barraCarga.classList.remove('w3-indigo');
-        barraCarga.classList.add(exito ? 'w3-green' : 'w3-red');
+        barraCarga.dataset.estado = exito ? 'correcto' : 'fallido';
     }
 
     function estaIniciada() {

@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 
+const { comprobarColoresBarra } = require('./support/barra-progreso');
 const { fotoSintetica } = require('./support/fotos-sinteticas');
 
 test.skip(process.env.PLAYWRIGHT_SIN_LIVENESS !== '1', 'Ejecute php tests/e2e/support/run-login.php --sin-liveness.');
@@ -17,6 +18,7 @@ test('la persona se verifica sin prueba de vida y consulta su comprobante', asyn
   await menu.getByRole('link', { name: 'Verificación sin prueba de vida', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Verificación sin prueba de vida', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Activar cámara', exact: true })).toBeVisible();
+  await comprobarColoresBarra(page);
 
   const { csrfHash, currentUserId } = JSON.parse(await page.locator('script#page-config').textContent());
   const enviar = (foto) => page.request.post(new URL('rekognition/verificar-1a1', origen).href, {
