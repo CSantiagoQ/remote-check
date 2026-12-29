@@ -7,14 +7,12 @@ use App\Models\AprobacionesFotoModel;
 use App\Models\TokenRegistroModel;
 use App\Models\UsuarioModel;
 use App\Models\ConfAcreditacionesModel;
-use App\Models\CtrlAcreditacionesModel;
 use App\Libraries\EntradaDataTables;
-use App\Libraries\GeneradorPDF;
+use App\Libraries\ReferenciaFacial;
 use App\Libraries\RespuestaArchivoPrivado;
 use App\Libraries\RutasArchivos;
 use App\Libraries\RekognitionFactory;
 use App\Libraries\ValidacionEntrada;
-use Aws\Exception\AwsException;
 
 class AprobacionesController extends BaseController
 {
@@ -161,103 +159,38 @@ class AprobacionesController extends BaseController
 
         $rutaPendiente = RutasArchivos::rutaFotoPendiente((int) $token->id, $solicitud->foto_nombre);
         $archivoPendiente = RutasArchivos::archivoLegible($rutaPendiente);
-        $nuevaRutaPerfil = RutasArchivos::rutaFotoPerfil((int) $user->user_id);
         $imagenBytes = $archivoPendiente !== null ? @file_get_contents($archivoPendiente) : false;
 
         if ($imagenBytes === false || $imagenBytes === '') {
             return $this->response->setJSON(['success' => false, 'message' => 'Archivo de imagen no encontrado']);
         }
 
-        $nombreAntecedente = GeneradorPDF::generarNombreFotoAntecedente();
-        $rutaAntecedente = RutasArchivos::rutaAntecedente($periodoActivo, $nombreAntecedente);
-        if ($rutaAntecedente === null) {
+        if (RutasArchivos::partesPeriodo($periodoActivo) === null) {
             return $this->response->setJSON(['success' => false, 'message' => 'Formato de periodo incorrecto.']);
         }
 
-        try {
-            $rekognition = RekognitionFactory::crearCliente();
-            $collectionId = RekognitionFactory::obtenerCollectionId();
-            $indexResult = $rekognition->indexFaces([
-                'CollectionId' => $collectionId,
-                'Image' => ['Bytes' => $imagenBytes],
-                'ExternalImageId' => $user->user_id,
-                'DetectionAttributes' => ['ALL']
-            ]);
-
-            $faceRecords = $indexResult->get('FaceRecords');
-            if (empty($faceRecords)) {
-                return $this->response->setJSON(['success' => false, 'message' => 'No se detectó rostro en la imagen']);
-            }
-            $nuevoFaceId = $faceRecords[0]['Face']['FaceId'];
-
-            $faceIdExistente = $user->face_id ?? null;
-            if ($faceIdExistente) {
-                try {
-                    $rekognition->deleteFaces([
-                        'CollectionId' => $collectionId,
-                        'FaceIds' => [$faceIdExistente]
-                    ]);
-                } catch (AwsException $e) {
-                    log_message('error', 'Error eliminando face anterior: ' . $e->getAwsErrorMessage());
+        $referencia = new ReferenciaFacial(RekognitionFactory::crearCliente(), RekognitionFactory::obtenerCollectionId());
+        $resultado = $referencia->guardar(
+            $user,
+            $imagenBytes,
+            $periodoActivo,
+            'E',
+            alGuardar: static function () use ($aprobModel, $tokenModel, $solicitud, $token): bool {
+                if (!$aprobModel->aprobarPendiente((int) $solicitud->id)) {
+                    return false;
                 }
-            }
-
-            if (!RutasArchivos::guardarNuevo($rutaAntecedente, $imagenBytes)) {
-                log_message('error', 'No se pudo guardar el antecedente privado de la aprobación remota.');
-                return $this->response->setJSON(['success' => false, 'message' => 'No se pudo archivar la imagen.']);
-            }
-
-            $pdfNombre = GeneradorPDF::generarNombreComprobante();
-            $pdfGenerado = GeneradorPDF::generarComprobantePDF([
-                'ruta_foto'       => $rutaAntecedente,
-                'nombre_completo' => trim($user->user_names . ' ' . $user->first_last_name . ' ' . $user->second_last_name),
-                'curp'            => $user->curp ?? 'N/A',
-                'rfc'             => $user->rfc ?? 'N/A',
-                'face_id'         => $nuevoFaceId,
-                'periodo'         => $periodoActivo,
-                'fecha_hora'      => date('d/m/Y H:i:s'),
-                'ruta_pdf'        => RutasArchivos::rutaComprobante($periodoActivo, $pdfNombre),
-            ]);
-            if (!$pdfGenerado) {
-                log_message('error', 'No se pudo generar el PDF para la aprobación remota de ' . $user->user_id);
-            }
-
-            if (!@rename($rutaPendiente, $nuevaRutaPerfil)) {
-                log_message('error', 'No se pudo actualizar la foto privada de perfil en la aprobación remota.');
-                return $this->response->setJSON(['success' => false, 'message' => 'No se pudo actualizar la foto de perfil.']);
-            }
-
-            $ctrlModel = new CtrlAcreditacionesModel();
-            $idAcreditacion = $ctrlModel->insert([
-                'usuario_id' => $user->user_id,
-                'periodo_numero'  => $periodoActivo,
-                'exito'           => 'E',
-                'foto_nombre'     => $nombreAntecedente,
-                'face_id'         => $nuevoFaceId,
-                'pdf_nombre'      => $pdfGenerado ? $pdfNombre : null,
-            ], true);
-
-            $usuarioModel->update($user->user_id, [
-                'face_id' => $nuevoFaceId,
-                'verified' => 'S',
-                'verified_period' => $periodoActivo,
-                'last_attendance_id' => $idAcreditacion
-            ]);
-
-            $aprobModel->actualizarEstado($solicitud->id, AprobacionesFotoModel::ESTADO_APROBADA);
-            $tokenModel->marcarAprobado($token->id);
-
-            return $this->response->setJSON(['success' => true, 'message' => 'Foto aprobada correctamente']);
-        } catch (AwsException $e) {
-            log_message('error', 'Error AWS en aprobación: ' . $e->getAwsErrorMessage());
-            return $this->response->setJSON([
-                'success' => false,
-                'message' => RekognitionFactory::MENSAJE_SERVICIO_NO_DISPONIBLE,
-            ]);
-        } catch (\Exception $e) {
-            log_message('error', 'Error en aprobación: ' . $e->getMessage());
-            return $this->response->setJSON(['success' => false, 'message' => 'Error interno']);
+                $tokenModel->marcarAprobado((int) $token->id);
+                return true;
+            },
+        );
+        if (!$resultado['success']) {
+            return $this->response->setJSON(['success' => false, 'message' => $resultado['message']]);
         }
+        if (!@unlink($archivoPendiente)) {
+            log_message('error', 'No se pudo borrar la foto pendiente de la solicitud aprobada ' . $solicitud->id);
+        }
+
+        return $this->response->setJSON(['success' => true, 'message' => 'Foto aprobada correctamente']);
     }
 
     public function rechazar(string $idSolicitud)

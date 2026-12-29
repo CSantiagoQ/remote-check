@@ -66,10 +66,18 @@ class RutasArchivos
         return is_dir($directorio) || @mkdir($directorio, 0700, true) || is_dir($directorio);
     }
 
-    public static function guardar(string $ruta, string $contenido): bool
+    public static function reemplazar(string $ruta, string $contenido): bool
     {
-        return self::prepararDirectorio(dirname($ruta))
-            && @file_put_contents($ruta, $contenido, LOCK_EX) === strlen($contenido);
+        $temporal = $ruta . '.' . bin2hex(random_bytes(8)) . '.tmp';
+        if (!self::guardarNuevo($temporal, $contenido)) {
+            return false;
+        }
+        if (@rename($temporal, $ruta)) {
+            return true;
+        }
+
+        @unlink($temporal);
+        return false;
     }
 
     public static function guardarNuevo(string $ruta, string $contenido): bool

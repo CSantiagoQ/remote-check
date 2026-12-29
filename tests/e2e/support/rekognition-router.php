@@ -12,6 +12,9 @@ const SESIONES_LIVENESS = [
     'confianza-baja' => '44444444-4444-4444-8444-444444444444',
     'sin-coincidencia' => '55555555-5555-4555-8555-555555555555',
 ];
+const LADO_COINCIDE_EL_FONDO = 85;
+const LADO_COINCIDE_EL_CERCANO = 86;
+const COLECCION = 'e2e-registro-remoto';
 
 $method = $_SERVER['REQUEST_METHOD'];
 $path = $_SERVER['REQUEST_URI'];
@@ -90,13 +93,14 @@ if ($ladoError !== null && ladoCuadrado($input[$captura]['Bytes']) === $ladoErro
 }
 
 $response = match ($operation) {
-    'RekognitionService.DetectFaces' => ['FaceDetails' => [[
+    'RekognitionService.DetectFaces' => ['FaceDetails' => array_map(static fn (float $lado): array => [
+        'BoundingBox' => cuadro($lado),
         'Quality' => ['Brightness' => 95.0, 'Sharpness' => 95.0],
         'Confidence' => 99.0,
         'AgeRange' => ['Low' => 25, 'High' => 45],
         'Gender' => ['Value' => 'Female'],
         'Smile' => ['Value' => false],
-        'Eyeglasses' => ['Value' => false],
+        'Eyeglasses' => ['Value' => $lado < 0.2],
         'Sunglasses' => ['Value' => false],
         'EyesOpen' => ['Value' => true],
         'Pose' => ['Roll' => 0.0, 'Yaw' => 0.0, 'Pitch' => 0.0],
@@ -107,15 +111,10 @@ $response = match ($operation) {
             ['Type' => 'mouthLeft', 'X' => 0.4, 'Y' => 0.7],
             ['Type' => 'mouthRight', 'X' => 0.6, 'Y' => 0.7],
         ],
-    ]]],
-    'RekognitionService.IndexFaces' => ($input['CollectionId'] ?? '') === 'e2e-registro-remoto'
-        ? ['FaceRecords' => [['Face' => ['FaceId' => '11111111-1111-4111-8111-111111111111']]]]
-        : null,
-    'RekognitionService.DeleteFaces' => ($input['CollectionId'] ?? '') === 'e2e-registro-remoto'
-        && ($input['FaceIds'] ?? []) === ['33333333-3333-4333-8333-333333333333']
-        ? ['DeletedFaces' => $input['FaceIds']]
-        : null,
-    'RekognitionService.CompareFaces' => compararFotos($input['TargetImage']['Bytes']),
+    ], tamanosRostros($input['Image']['Bytes']))],
+    'RekognitionService.IndexFaces' => ($input['CollectionId'] ?? '') === COLECCION ? indexarRostros($input) : null,
+    'RekognitionService.DeleteFaces' => ($input['CollectionId'] ?? '') === COLECCION ? borrarRostros($input['FaceIds']) : null,
+    'RekognitionService.CompareFaces' => compararFotos($input['TargetImage']['Bytes'], (float) ($input['SimilarityThreshold'] ?? 80)),
     'RekognitionService.CreateFaceLivenessSession' => ['SessionId' => siguienteSesion($fixture)],
     'RekognitionService.GetFaceLivenessSessionResults' => resultadosLiveness($input['SessionId'] ?? ''),
     default => null,
@@ -164,9 +163,83 @@ function resultadosLiveness(string $sesion): ?array
     ];
 }
 
-function compararFotos(string $captura): array
+function compararFotos(string $captura, float $umbral): array
 {
-    return ['FaceMatches' => ladoCuadrado($captura) === 91 ? [] : [['Similarity' => 98.0]]];
+    $lado = ladoCuadrado($captura);
+    $resultado = ['FaceMatches' => [], 'UnmatchedFaces' => []];
+    foreach (tamanosRostros($captura) as $tamano) {
+        $coincide = match ($lado) {
+            91 => false,
+            LADO_COINCIDE_EL_FONDO => $tamano < 0.2,
+            LADO_COINCIDE_EL_CERCANO => $tamano > 0.2,
+            default => true,
+        };
+        $similitud = $coincide ? 98.0 : 5.0;
+        $rostro = ['BoundingBox' => cuadro($tamano)];
+        if ($similitud >= $umbral) {
+            $resultado['FaceMatches'][] = ['Similarity' => $similitud, 'Face' => $rostro];
+        } else {
+            $resultado['UnmatchedFaces'][] = $rostro;
+        }
+    }
+    usort($resultado['FaceMatches'], static fn (array $a, array $b): int => $b['Similarity'] <=> $a['Similarity']);
+    return $resultado;
+}
+
+function tamanosRostros(string $captura): array
+{
+    return in_array(ladoCuadrado($captura), [LADO_COINCIDE_EL_FONDO, LADO_COINCIDE_EL_CERCANO], true) ? [0.1, 0.5] : [0.5];
+}
+
+function cuadro(float $lado): array
+{
+    return ['Width' => $lado, 'Height' => $lado, 'Left' => 0.1, 'Top' => 0.1];
+}
+
+function indexarRostros(array $input): array
+{
+    $rostros = leerColeccion();
+    $registros = [];
+    foreach (array_slice(tamanosRostros($input['Image']['Bytes']), 0, $input['MaxFaces'] ?? null) as $tamano) {
+        $id = sprintf('11111111-1111-4111-8111-%s', bin2hex(random_bytes(6)));
+        $rostros[$id] = $input['ExternalImageId'];
+        $registros[] = ['Face' => ['FaceId' => $id, 'BoundingBox' => cuadro($tamano)]];
+    }
+    guardarColeccion($rostros);
+    return ['FaceRecords' => $registros];
+}
+
+function borrarRostros(array $ids): array
+{
+    $rostros = leerColeccion();
+    $resultado = ['DeletedFaces' => [], 'UnsuccessfulFaceDeletions' => []];
+    foreach ($ids as $id) {
+        $razon = match (true) {
+            !isset($rostros[$id]) => 'FACE_NOT_FOUND',
+            str_starts_with($id, '77777777-') => 'ASSOCIATED_TO_AN_EXISTING_USER',
+            default => null,
+        };
+        if ($razon !== null) {
+            $resultado['UnsuccessfulFaceDeletions'][] = ['FaceId' => $id, 'Reasons' => [$razon]];
+            continue;
+        }
+        unset($rostros[$id]);
+        $resultado['DeletedFaces'][] = $id;
+    }
+    guardarColeccion($rostros);
+    return $resultado;
+}
+
+function leerColeccion(): array
+{
+    return json_decode(file_get_contents(sys_get_temp_dir() . '/coleccion.json'), true, flags: JSON_THROW_ON_ERROR);
+}
+
+function guardarColeccion(array $rostros): void
+{
+    if (file_put_contents(sys_get_temp_dir() . '/coleccion.json', json_encode($rostros, JSON_THROW_ON_ERROR | JSON_FORCE_OBJECT), LOCK_EX) === false) {
+        throw new RuntimeException('No se pudo guardar la colección sintética.');
+    }
 }
 
 function ladoCuadrado(string $captura): ?int

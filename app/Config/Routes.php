@@ -31,7 +31,6 @@ $routes->get('puede-cambiar-foto/(:num)',            'FotoUsuarioController::pue
 
 $routes->group('rekognition', function ($routes) {
   $routes->post('setup',                     'RekognitionController::setup',                 ['filter' => 'permission:rekognition.maintenance']);
-  $routes->post('indexar',                   'RekognitionController::indexarFotosLocales',   ['filter' => 'permission:rekognition.maintenance']);
   $routes->post('verificar-1a1',             'RekognitionController::verificarUnoAUno',      ['filter' => 'permission:verification.remote']);
   $routes->post('verificar-1a1-presencial',  'RekognitionController::verificarPresencial',   ['filter' => 'permission:verification.local']);
   $routes->get('estado-verificacion/(:num)', 'RekognitionController::estadoVerificacion/$1', ['filter' => 'permission:verification.status,verification.remote']);

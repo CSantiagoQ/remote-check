@@ -302,6 +302,10 @@ async function conFotoPendiente({ browser, admin, baseURL }, nombre, comprobar) 
         expect(await invalida.json()).toMatchObject({ success: false, message: expect.stringContaining('Base64') });
         const errorAWS = await enviarBase64(fotoSintetica(82).toString('base64'));
         expect(await errorAWS.json()).toMatchObject({ success: false, razon: 'aws', intentosRestantes: 4 });
+        const variasPersonas = await enviarBase64(fotoSintetica(86).toString('base64'));
+        expect(await variasPersonas.json()).toMatchObject({
+          success: false, razon: 'validation', message: expect.stringContaining('más de un rostro'), intentosRestantes: 3,
+        });
       }
       const envio = nombre === 'Prueba reenvio'
         ? await enviar('registro_remoto.jpg', jpegOriginal, 'image/jpeg')

@@ -15,7 +15,8 @@ class ValidacionRostro
         $rekognition,
         #[\SensitiveParameter] string $imagenBytes,
         int $brilloMinimoRequerido = 80,
-        string $contextoLog = 'captura'
+        string $contextoLog = 'captura',
+        bool $requiereUnaPersona = true
     ): array {
         try {
             $detectResult = $rekognition->detectFaces([
@@ -39,7 +40,15 @@ class ValidacionRostro
             ];
         }
 
-        $faceDetail = $detectResult['FaceDetails'][0];
+        if ($requiereUnaPersona && count($detectResult['FaceDetails']) > 1) {
+            return [
+                'success' => false,
+                'reason'  => 'validation',
+                'message' => 'Se detectó más de un rostro en la imagen. Tome la foto con una sola persona y sin rostros en el fondo.',
+            ];
+        }
+
+        $faceDetail = self::rostroPrincipal($detectResult['FaceDetails']);
         $validacion = self::validarAtributosRostro($faceDetail, $brilloMinimoRequerido);
         if (!$validacion['valido']) {
             return [
@@ -57,6 +66,24 @@ class ValidacionRostro
             'faceDetail' => $faceDetail,
             'quality' => $faceDetail['Quality'] ?? [],
         ];
+    }
+
+    public static function similitudRostroPrincipal(array|\ArrayAccess $comparacion): float
+    {
+        $rostros = array_map(
+            static fn (array $match): array => ($match['Face'] ?? []) + ['Similarity' => $match['Similarity'] ?? 0],
+            $comparacion['FaceMatches'] ?? [],
+        );
+
+        return (float) (self::rostroPrincipal([...$rostros, ...$comparacion['UnmatchedFaces'] ?? []])['Similarity'] ?? 0);
+    }
+
+    private static function rostroPrincipal(array $rostros): ?array
+    {
+        $area = static fn (array $rostro): float => ($rostro['BoundingBox']['Width'] ?? 0) * ($rostro['BoundingBox']['Height'] ?? 0);
+        usort($rostros, static fn (array $a, array $b): int => $area($b) <=> $area($a));
+
+        return $rostros[0] ?? null;
     }
 
     public static function validarAtributosRostro(array $faceDetail, int $brilloMinimoRequerido = 80): array
