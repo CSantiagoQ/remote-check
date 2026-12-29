@@ -64,14 +64,6 @@ class Security extends BaseConfig
      */
     public int $expires = 7200;
 
-    /**
-     * --------------------------------------------------------------------------
-     * CSRF Regenerate
-     * --------------------------------------------------------------------------
-     *
-     * Keep the token stable across requests. AuthController rotates it on login;
-     * logging out destroys the session and its token.
-     */
     public bool $regenerate = false;
 
     /**

@@ -369,7 +369,6 @@
     "e2b7d20e9de355a6132fed5859f66d0be40e4819a185d2b0aaa32eed075eba3a": 1
   },
   "app/Config/Permissions.php": {
-    "0c017abceb2bb1535f18f702ede100bbbd09f8357e42774d9031e1a2e501f6bc": 1,
     "e026adb676a7b551529ce89edd11a240017781c675a304fdeb03b5e9f3694e48": 1
   },
   "app/Config/Publisher.php": {
@@ -397,7 +396,6 @@
   },
   "app/Config/Security.php": {
     "1477ac89185a57bf66899d2938346281ee0f4897e61e96794899df90e821be3a": 1,
-    "2bb3e8d83ef5c8453142b08d21bdea0fc5d687adfab1cec8782d8f4259179331": 1,
     "3b9406d61da12f59d3ffb01b7d600bc0db6469b7920c430f87479866b9a09b6e": 1,
     "55ea7942e0ffabb67bebdaf8c6c1e78209023a440deecd320a56fbdedf315a2f": 1,
     "837d0834309f29d84fbb752fd57a30ba44287e054931ca9396274ae8d9bec626": 1,
@@ -513,9 +511,6 @@
   },
   "app/Libraries/ValidacionRostro.php": {
     "fb73293979c6dff0988fc1fbcfad5c2951b561661346df362fda782c7562d268": 1
-  },
-  "app/Models/ConfAcreditacionesModel.php": {
-    "bc029defa2ef2831564064c13fde719ea15979d624e61bbc7ae9af26af998ce6": 1
   },
   "app/Models/CtrlAcreditacionesModel.php": {
     "d28a0bb26468175a3a458bf715e663f63083b3c2d18d64f2973e11331d37a6c4": 1

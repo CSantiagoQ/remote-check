@@ -19,11 +19,6 @@ class ConfAcreditacionesModel extends Model
     protected $returnType = 'object';
     protected $useTimestamps = false;
 
-    /**
-     * Obtiene la configuración global (única fila).
-     *
-     * @return object|null
-     */
     public function obtenerConfiguracion()
     {
         return $this->first();
