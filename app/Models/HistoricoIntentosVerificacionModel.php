@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Model;
 
 class HistoricoIntentosVerificacionModel extends Model
@@ -65,16 +66,7 @@ class HistoricoIntentosVerificacionModel extends Model
             $builderFiltrado->where('a.periodo_numero', $periodoFiltro);
         }
 
-        if ($globalSearch !== '') {
-            $builderFiltrado->groupStart()
-                ->like('a.periodo_numero', $globalSearch)
-                ->orLike("CASE WHEN a.exito = 1 THEN 'Éxito' ELSE 'Fallido' END", $globalSearch, 'both', null, false)
-                ->orLike('CAST(a.exito AS CHAR)', $globalSearch, 'both', null, false)
-                ->orLike("DATE_FORMAT(a.created_at, '%d/%m/%Y %H:%i:%s')", $globalSearch, 'both', null, false)
-                ->orLike('CAST(a.contador_fallos AS CHAR)', $globalSearch, 'both', null, false)
-                ->orLike('m.motivo', $globalSearch)
-                ->groupEnd();
-        }
+        $this->aplicarBusqueda($builderFiltrado, $globalSearch);
 
         $recordsFiltered = $builderFiltrado->countAllResults();
 
@@ -97,16 +89,7 @@ class HistoricoIntentosVerificacionModel extends Model
             $builder->where('a.periodo_numero', $periodoFiltro);
         }
 
-        if ($globalSearch !== '') {
-            $builder->groupStart()
-                ->like('a.periodo_numero', $globalSearch)
-                ->orLike("CASE WHEN a.exito = 1 THEN 'Éxito' ELSE 'Fallido' END", $globalSearch, 'both', null, false)
-                ->orLike('CAST(a.exito AS CHAR)', $globalSearch, 'both', null, false)
-                ->orLike("DATE_FORMAT(a.created_at, '%d/%m/%Y %H:%i:%s')", $globalSearch, 'both', null, false)
-                ->orLike('CAST(a.contador_fallos AS CHAR)', $globalSearch, 'both', null, false)
-                ->orLike('m.motivo', $globalSearch)
-                ->groupEnd();
-        }
+        $this->aplicarBusqueda($builder, $globalSearch);
 
         $builder->orderBy($orderField, $orderDir);
         $builder->limit($length, $start);
@@ -118,5 +101,20 @@ class HistoricoIntentosVerificacionModel extends Model
             'recordsTotal' => $recordsTotal,
             'recordsFiltered' => $recordsFiltered,
         ];
+    }
+
+    private function aplicarBusqueda(BaseBuilder $builder, string $busqueda): void
+    {
+        if ($busqueda === '') {
+            return;
+        }
+
+        $builder->groupStart()
+            ->like('a.periodo_numero', $busqueda)
+            ->orLike('a.significado_exito', $busqueda)
+            ->orLike("DATE_FORMAT(a.created_at, '%d/%m/%Y %H:%i:%s')", $busqueda, 'both', null, false)
+            ->orLike('CAST(a.contador_fallos AS CHAR)', $busqueda, 'both', null, false)
+            ->orLike('m.motivo', $busqueda)
+            ->groupEnd();
     }
 }
