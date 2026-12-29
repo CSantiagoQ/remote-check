@@ -209,7 +209,7 @@ Critical fields:
 - `operario_id`
 - `periodo_numero`
 - `exito`
-- `contador_fallos`
+- `contador_fallos`: number of the failure within its own type. `F` and `I` are counted separately since the last successful record in the period; a failure of another type (`F`, `I` or `X`) does not reset them. `X` failures are counted over the whole period, separately with and without an operator.
 - `foto_nombre`
 - `face_id`
 - `pdf_nombre`
