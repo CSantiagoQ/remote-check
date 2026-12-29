@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { readFileSync } = require('node:fs');
+const { comprobarColoresBarra } = require('./support/barra-progreso');
 const { fotoSintetica, fotoSinteticaConExif } = require('./support/fotos-sinteticas');
 
 const fotoNueva = fotoSinteticaConExif(81);
@@ -13,6 +14,39 @@ test('el operador registra y cambia fotos de referencia y los dos resultados que
     ? route.continue() : route.abort());
   await iniciarSesion(page, 'operador');
 
+  await test.step('El aviso de foto faltante usa los colores de la interfaz', async () => {
+    await expect(page.getByRole('navigation').getByRole('link', { name: 'Personal', exact: true })).toBeVisible();
+    await page.goto('./actualizarDatos');
+    await page.getByLabel('Trabajador', { exact: true }).selectOption({ label: 'Prueba foto-registro' });
+    const aviso = page.getByRole('dialog');
+    await expect(aviso.getByRole('heading', { name: 'Aún no hay una foto registrada', exact: true })).toBeVisible();
+    const color = (valor) => aviso.evaluate((dialogo, fondo) => {
+      const muestra = dialogo.appendChild(document.createElement('div'));
+      muestra.style.backgroundColor = fondo;
+      const calculado = getComputedStyle(muestra).backgroundColor;
+      muestra.remove();
+      return calculado;
+    }, valor);
+
+    for (const { boton, fondo, texto } of [
+      { boton: 'Ir a registro', fondo: '--ui-accent', texto: '--ui-on-accent' },
+      { boton: 'Cancelar', fondo: '--ui-border', texto: '--ui-ink' },
+    ]) {
+      const control = aviso.getByRole('button', { name: boton, exact: true });
+      await expect(control).toHaveCSS('background-color', await color(`var(${fondo})`));
+      await expect(control).toHaveCSS('color', await color(`var(${texto})`));
+      await control.hover();
+      await expect(control).toHaveCSS('background-color', await color(`color-mix(in srgb, var(${fondo}), black 10%)`));
+      await page.mouse.move(0, 0);
+      await page.keyboard.press('Tab');
+      await control.focus();
+      await expect(control).toHaveCSS('background-color', await color(`var(${fondo})`));
+      await expect(control).toHaveCSS('outline-color', await color('var(--ui-accent)'));
+    }
+    await aviso.getByRole('button', { name: 'Cancelar', exact: true }).click();
+    await expect(aviso).toBeHidden();
+  });
+
   for (const { nombre, estado, tipo, resultado } of [
     { nombre: 'Prueba foto-registro', estado: 'Sin fotografía registrada', tipo: 'R', resultado: 'Registro' },
     { nombre: 'Prueba foto-cambio', estado: 'Fotografía actual', tipo: 'C', resultado: 'Cambio de foto' },
@@ -24,6 +58,7 @@ test('el operador registra y cambia fotos de referencia y los dos resultados que
       await page.waitForLoadState('domcontentloaded');
       await expect(page.getByRole('heading', { name: 'Registro facial', exact: true })).toBeVisible();
       await expect(page.getByText(estado, { exact: true })).toBeVisible();
+      if (tipo === 'R') await comprobarColoresBarra(page);
       const { csrfHash, currentUserId } = JSON.parse(await page.locator('script#page-config').textContent());
       const referencia = new URL(`usuario/foto/${currentUserId}`, origen);
       if (tipo === 'C') {
