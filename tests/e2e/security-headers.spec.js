@@ -218,13 +218,13 @@ test.describe('pantallas con datos sintéticos', () => {
         contentType: 'text/html; charset=utf-8',
         body: `<!doctype html><button type="button">Cerrar detector simulado</button>
           <script>
-            function avisar(type, payload) { parent.postMessage({ type, payload }, location.origin); }
+            function avisar(type, code) { parent.postMessage({ type, code }, location.origin); }
             window.addEventListener('message', evento => {
               if (evento.origin === location.origin && evento.source === parent && evento.data?.type === 'LIVENESS_INIT') {
                 avisar('LIVENESS_READY');
               }
             });
-            document.querySelector('button').onclick = () => avisar('LIVENESS_ERROR', 'Error simulado');
+            document.querySelector('button').onclick = () => avisar('LIVENESS_ERROR', 'TIMEOUT');
             avisar('LIVENESS_INIT_REQUEST');
           </script>`,
       }));
@@ -248,7 +248,7 @@ test.describe('pantallas con datos sintéticos', () => {
       await sinAvisosCsp(page);
 
       await page.frameLocator('#liveness-iframe').getByRole('button', { name: 'Cerrar detector simulado' }).click();
-      await expect(page.locator('#liveness-status')).toHaveText('Error simulado');
+      await expect(page.locator('#liveness-status')).toHaveText('Su rostro no encajó en el óvalo a tiempo. Vuelva a intentarlo.');
       await expect(contenedor).toBeHidden();
       await expect(temporizador).toBeHidden();
       await expect(page.locator('.checador-header')).toBeVisible();

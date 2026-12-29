@@ -1,6 +1,18 @@
 const BASE_URL = window.BASE_URL;
 const usuarioIdEntrada = String(window.currentUserId ?? '').trim();
 const usuarioId = /^[1-9]\d*$/.test(usuarioIdEntrada) ? usuarioIdEntrada : '';
+const MENSAJE_ERROR_GENERAL = 'No se pudo completar la prueba de vida. Vuelva a intentarlo.';
+const MENSAJES_ERROR_DETECTOR = new Map([
+    ['SERVER_ERROR', window.mensajeServicioFacialNoDisponible],
+    ['CONNECTION_TIMEOUT', 'No se pudo conectar con el servicio de verificación. Revise su conexión y vuelva a intentarlo.'],
+    ['TIMEOUT', 'Su rostro no encajó en el óvalo a tiempo. Vuelva a intentarlo.'],
+    ['CAMERA_ACCESS_ERROR', 'No se pudo usar la cámara. Permita el acceso en su navegador y vuelva a intentarlo.'],
+    ['DEFAULT_CAMERA_NOT_FOUND_ERROR', 'No se encontró ninguna cámara. Conecte una y vuelva a intentarlo.'],
+    ['CAMERA_FRAMERATE_ERROR', 'Su cámara no cumple los requisitos mínimos. Intente con otra cámara u otro dispositivo.'],
+    ['FACE_DISTANCE_ERROR', 'Se acercó a la cámara antes de tiempo. Mantenga la distancia hasta que se le indique y vuelva a intentarlo.'],
+    ['MULTIPLE_FACES_ERROR', 'Se detectó más de un rostro. Asegúrese de estar solo frente a la cámara y vuelva a intentarlo.'],
+    ['MOBILE_LANDSCAPE_ERROR', 'Coloque su dispositivo en posición vertical y vuelva a intentarlo.'],
+]);
 let livenessSessionId = null;
 let inicioLivenessPendiente = null;
 let detectorLivenessListo = false;
@@ -86,11 +98,7 @@ window.addEventListener('message', async (event) => {
 
     if (data?.type === 'LIVENESS_ERROR') {
         cerrarCaptura();
-        const falloServicio = data.payload === 'Problema del servidor. Inténtalo de nuevo más tarde.'
-            || data.payload === 'Invalid region in FaceLivenessDetector or credentials are scoped to the wrong region.'
-            || (typeof data.payload === 'string' && /^The security token included in the request is (invalid|expired)/i.test(data.payload));
-        volverAPreparacion(falloServicio ? window.mensajeServicioFacialNoDisponible
-            : data.payload || 'No se pudo completar la prueba de vida. Vuelva a intentarlo.');
+        volverAPreparacion(MENSAJES_ERROR_DETECTOR.get(data.code) || MENSAJE_ERROR_GENERAL);
         return;
     }
 
