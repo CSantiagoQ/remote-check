@@ -126,6 +126,7 @@ Typical CodeIgniter 4 MVC architecture:
 - `app/Controllers/Admin/`: modules for approvals, link generation, periods and attempt limit configuration.
 - `app/Models/`: DB models.
 - `app/Libraries/`: shared utilities.
+- `app/Commands/`: `php spark` maintenance commands for Rekognition (section 6).
 - `app/Views/`: PHP views.
 - `app/Views/plantilla/VW_menu.php`: base layout with role-based menu.
 - `app/Views/operador/VW_listadoPersonal.php` and `public/js/listadoPersonal.js`: list screen and data loading.
@@ -156,7 +157,9 @@ Typical CodeIgniter 4 MVC architecture:
 - `App\Libraries\CargaImagen`
   - validates HTTP photo uploads before sending them to Rekognition; the limits are defined in `app/Config/CargasImagen.php` (section 6).
 - `App\Libraries\ValidacionRostro`
-  - reusable face detection+validation.
+  - reusable face detection+validation. It requires a single face by default; 1:1 verifications use the largest one.
+- `App\Libraries\ReferenciaFacial`
+  - indexes and saves a reference photo with its history, PDF and `users` status, and deletes the face that is no longer used ([ADR 0011](adr/0011-one-face-per-person.md)).
 - `App\Libraries\RekognitionFactory`
   - centralized creation of the AWS client and resolution of the collection ID; defines `MENSAJE_SERVICIO_NO_DISPONIBLE` for the identity flows.
 
@@ -362,11 +365,14 @@ Rules:
   - eye/nose/mouth landmarks present
   - confidence >= 80
   - pose within ±15 degrees
+- Number of faces:
+  - registration/change/special remote: a photo with more than one face is rejected
+  - normal/local verification: only the largest face is validated and compared, and it must reach 90% similarity; other people in the photo are ignored
 - Minimum brightness:
   - registration/change/special remote: `80`
   - normal/local verification: `60`
 
-New face mismatches are stored and returned as «El rostro no coincide con la foto de referencia.», with the similarity detail when applicable. The history shows the failure reason as it was stored, even if it contains earlier terminology. For in-person failures with a recorded reason, it prepends `Presencial:`.
+New face mismatches are stored and returned as «El rostro no coincide con la foto de referencia.». The history shows the failure reason as it was stored, even if it contains earlier terminology. For in-person failures with a recorded reason, it prepends `Presencial:`.
 
 If Rekognition fails during detection or the 1:1 comparison, including because of a timeout reported by the SDK, the server returns the common service-unavailable message and records a single failure for the person being verified in the active period (`F` in self-service, `I` in person). The failure consumes one attempt from the corresponding quota, just like a rejection for facial quality or a mismatch.
 
@@ -378,9 +384,10 @@ If Rekognition fails during detection or the 1:1 comparison, including because o
 
 - `FotoUsuarioController` receives a Base64 PNG capture and the `user_id` identifier.
 - Prevalidation checks the face quality and returns `token_validacion` if accepted. It is single-use, lasts five minutes and is bound to the session, the person, the active period and the SHA-256 of the original capture bytes, not of the re-encoded image.
-- For an eligible request, processing validates the upload with `CargaImagen` before checking `token_validacion`: an invalid upload keeps its own error even if the prevalidation token is missing. A valid upload requires the prevalidation token for that same capture before indexing in Rekognition. Rejections due to the upload or the prevalidation token do not call AWS or record attempts. If a change is saved, an attempt is made to delete the previous `face_id`.
+- For an eligible request, processing validates the upload with `CargaImagen` before checking `token_validacion`: an invalid upload keeps its own error even if the prevalidation token is missing. A valid upload requires the prevalidation token for that same capture before indexing in Rekognition. Rejections due to the upload or the prevalidation token do not call AWS or record attempts. The previous face is deleted from Rekognition only after the change is saved.
 - Each request that fails facial validation or indexing records a single `X` for the photographed person and the active period, with the operator in `operario_id`. No quota of its own is applied, and the verification and link-based registration quotas are not affected.
 - Stores the profile in `writable/uploads/fotos/{id}.png` and the archived photo, with a random name, in `writable/uploads/fotos/antecedentes/{anio}/{periodo}/`. The 1:1 verification uses that profile as the reference and archives its capture in the same archive directory for the period.
+- If archiving, the database or the profile photo fails, the new face is removed and the previous photo, `face_id` and status are kept. These failures do not record an attempt.
 - Tries to generate the PDF in `writable/uploads/comprobantesVerificaciones/{anio}/{periodo}/`. If it is not generated, the accreditation is saved without an associated receipt. Photo registration or change updates the account's verification status.
 
 ### Special token-based remote flow
@@ -410,18 +417,27 @@ If Rekognition fails during detection or the 1:1 comparison, including because o
 - Rejected requests hide the `.btn-visualizar` button.
 - Approve:
   - indexes the face
-  - deletes the previous face if it exists
   - copies the archived photo
   - generates the PDF
-  - moves the photo to the profile
-  - inserts `asistencias_history` with `exito = E`
-  - updates `verified = 'S'`, `verified_period`, `face_id` and `last_attendance_id` in `users`
-  - marks the request as approved
-  - marks the token as `aprobado`
+  - in one transaction: inserts `asistencias_history` with `exito = E`; updates `verified = 'S'`, `verified_period`, `face_id` and `last_attendance_id` in `users`; marks the request as approved and the token as `aprobado`; and copies the photo to the profile
+  - deletes the previous face, if it exists, and the pending photo
+  - if a step fails before the commit, the new face is removed and the request stays `pendiente` with its photo, so approval can be retried
 - Reject:
   - deletes the pending photo
   - marks the request `rechazada` with `aprobaciones_fotos.motivo_rechazo`, without recording a reason in `asistencias_motivos_history`
   - marks the token as `fallo`.
+
+### Rekognition maintenance commands
+
+Both commands only report what they would do unless `--ejecutar` is added. The reasons for their design are in [ADR 0011](adr/0011-one-face-per-person.md).
+
+- `php spark rekognition:indexar-fotos` registers in bulk the photos in `writable/uploads/fotos/noCargadas/`, named `{user_id}.png`, `.jpg` or `.jpeg`.
+  - Applies the upload and face checks of registration. Saves the photo as the reference `{user_id}.png`, records `R` or `C` without an operator, and marks the person as verified in the active period.
+  - Deletes the original once everything is saved. A photo that fails or is skipped stays in the folder and does not record an attempt.
+  - Skips people who are inactive, already verified in the period or waiting for an approval, and those with more than one photo. It stops if there is no active period.
+- `php spark rekognition:limpiar-rostros` lists the faces in the collection that no `users.face_id` records.
+  - With `--ejecutar`, it asks for confirmation, waits 120 seconds, checks `users` again and deletes those that are still left over.
+  - The collection must belong only to the configured database's environment.
 
 ---
 
@@ -541,7 +557,7 @@ Relevant permissions:
 
 - A password policy, secure account creation and reset, attempt limiting and MFA for `ADMIN` are still pending. Shared test passwords must not be used for real accounts.
 - Destruction of the previous ID applies on authentication, not on periodic session renewal. Invalidation of other sessions when the password, role or account status changes remains to be defined.
-- The sensitive routes `rekognition/setup`/`indexar` are under the `rekognition.maintenance` permission for `ADMIN` only; it is advisable to keep them disabled or further protected in production if they are no longer used.
+- The sensitive route `rekognition/setup` is under the `rekognition.maintenance` permission for `ADMIN` only; it is advisable to keep it disabled or further protected in production if it is no longer used.
 
 ---
 
@@ -590,7 +606,7 @@ Both POSTs expect AJAX requests (`X-Requested-With: XMLHttpRequest`). If the giv
 
 ### Rekognition/verification
 
-- `POST /rekognition/setup` and `POST /rekognition/indexar` -> require `rekognition.maintenance` (`ADMIN`) and a CSRF token; they are not accepted via GET.
+- `POST /rekognition/setup` -> requires `rekognition.maintenance` (`ADMIN`) and a CSRF token; it is not accepted via GET.
 - `POST /rekognition/verificar-1a1`
 - `POST /rekognition/verificar-1a1-presencial`
 - `GET /rekognition/estado-verificacion/{id}`
@@ -683,6 +699,7 @@ DataTables: `EntradaDataTables` validates the parameters consumed by the staff l
 - `tests/database/UsuarioCredencialesTest.php` passed with in-memory SQLite. It checks the acceptance of Argon2id and the rejection of incorrect credentials, plain text, other algorithms, inactive accounts and ambiguous active emails. It does not query the migrated local database.
 - `tests/feature/LimitesIntentosTest.php` passed on in-memory SQLite: it checks saving with the active account's credential, rejection without persisted changes, attempt control, the filters and the dialog's JSON contract. In Chromium, with simulated responses, waiting with the dialog open, the error below the password, the retry and reduced motion were verified on desktop and mobile.
 - `tests/unit/ValidacionEntradaTest.php`, `tests/unit/EntradaDataTablesTest.php` and `tests/feature/ValidacionEntradasTest.php` cover field formats, types and limits, valid cases, the rejection contracts and the precedence of the photo upload error. The integration checks use in-memory SQLite; they do not replace the MariaDB check of the E2E flows.
+- `tests/feature/ReferenciaFacialTest.php`, `tests/feature/RekognitionComandosTest.php` and `tests/unit/ValidacionRostroTest.php` passed with in-memory SQLite and simulated AWS. They cover delete, archive, profile photo and database failures while saving a reference, overlapping requests, both maintenance commands and the choice of the largest face. The commands have not been run with `--ejecutar` against MariaDB or real AWS.
 - The 25 Playwright tests in `tests/e2e/` passed with Chromium, the dedicated E2E account in local MariaDB, disposable databases, synthetic accounts with Argon2id, and real storage and PDFs. In the facial scenarios AWS is simulated and the capture or the detector is replaced; the physical camera, framing, real AWS, Apache and staging were not validated:
   - **Session:** form, login, destination, access to **Mi cuenta** by role and local logout for `USER`, `OPERADOR` and `ADMIN`. A credential rejection does not navigate or move the card or the button, with or without reduced motion. With two `ADMIN` sessions, the notice and the global logout are checked; the logout denies subsequent access without affecting another account.
   - **Link-based registration:** submission, approval and rejection, the owner's receipt, control of which administrator can approve, and blocking of resubmission during the review without duplicating the request or replacing the pending photo. With a simulated camera, a failed model load does not request the camera, a denied permission shows its message, and both can be retried without reloading the page.
@@ -756,6 +773,7 @@ DataTables: `EntradaDataTables` validates the parameters consumed by the staff l
 - Prefer `GeneradorPDF` for the names of PDFs/associated photos.
 - Prefer `RekognitionFactory` for AWS.
 - Prefer `ValidacionRostro::detectarYValidar()` for face detection.
+- Use `ReferenciaFacial::guardar()` to save a reference photo.
 - Use `ConfAcreditacionesModel::obtenerPeriodoActivo()` for the active period.
 - Use `UsuarioModel::estaVerificadoEnPeriodo()` for the verified condition.
 
@@ -799,6 +817,7 @@ DataTables: `EntradaDataTables` validates the parameters consumed by the staff l
 
 - The mass reset of the verification status in `users` can be costly if there are many records.
 - Filesystem operations are not transactional with the DB.
+- A face that AWS does not delete stays in the collection until `rekognition:limpiar-rostros --ejecutar` is run. Nothing schedules that command.
 - Synchronous AWS calls can slow down requests.
 
 ### Code smells/debt

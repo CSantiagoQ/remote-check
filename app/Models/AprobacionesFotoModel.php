@@ -27,6 +27,21 @@ class AprobacionesFotoModel extends Model
         return (int) $this->builder()->where('estado', self::ESTADO_PENDIENTE)->countAllResults();
     }
 
+    public function tienePendiente(int $idUsuario): bool
+    {
+        return $this->builder()->where('id_usuario', $idUsuario)
+            ->where('estado', self::ESTADO_PENDIENTE)
+            ->countAllResults() > 0;
+    }
+
+    public function aprobarPendiente(int $id): bool
+    {
+        return $this->builder()->where('id', $id)
+            ->where('estado', self::ESTADO_PENDIENTE)
+            ->update(['estado' => self::ESTADO_APROBADA])
+            && $this->db->affectedRows() === 1;
+    }
+
     public function existeSolicitudPorToken(int $idToken): bool
     {
         return $this->where('id_token', $idToken)

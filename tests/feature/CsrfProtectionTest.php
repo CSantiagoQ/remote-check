@@ -90,7 +90,7 @@ final class CsrfProtectionTest extends CIUnitTestCase
         $get = $routes->getRoutes('GET');
         $post = $routes->getRoutes('POST');
 
-        foreach (['logout', 'logout-all', 'rekognition/setup', 'rekognition/indexar'] as $path) {
+        foreach (['logout', 'logout-all', 'rekognition/setup'] as $path) {
             $this->assertArrayNotHasKey($path, $get);
             $this->assertArrayHasKey($path, $post);
         }

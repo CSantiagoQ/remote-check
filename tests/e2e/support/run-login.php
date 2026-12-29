@@ -129,12 +129,19 @@ try {
             prepararPersonaConFoto($db, $insert, $fixturePassword, $runtime, $cuenta);
         }
     }
+    $coleccion = [];
     if ($fotoUsuario) {
         $insert->execute(['foto-registro@login.example.invalid', password_hash($fixturePassword, PASSWORD_ARGON2ID), 'Prueba foto-registro', 'USER']);
-        foreach (['foto-cambio', 'foto-verificada', 'foto-intentos'] as $cuenta) {
+        foreach ([
+            'foto-cambio' => '33333333-3333-4333-8333-333333333333',
+            'foto-verificada' => '33333333-3333-4333-8333-333333333334',
+            'foto-intentos' => '33333333-3333-4333-8333-333333333335',
+            'foto-borrado' => '77777777-7777-4777-8777-777777777777',
+        ] as $cuenta => $faceId) {
             prepararPersonaConFoto($db, $insert, $fixturePassword, $runtime, $cuenta);
             $idCambio = $db->insert_id;
-            $db->query("UPDATE users SET face_id = '33333333-3333-4333-8333-333333333333' WHERE user_id = $idCambio");
+            $db->query("UPDATE users SET face_id = '$faceId' WHERE user_id = $idCambio");
+            $coleccion[$faceId] = (string) $idCambio;
         }
     }
     if ($periodoBloqueado) {
@@ -161,6 +168,9 @@ try {
     $rekognitionLog = $runtime . '/rekognition.log';
     $rekognitionTraffic = $runtime . '/rekognition-traffic.log';
     if ($usaSimulador) {
+        if (file_put_contents($runtime . '/coleccion.json', json_encode($coleccion, JSON_THROW_ON_ERROR | JSON_FORCE_OBJECT)) === false) {
+            throw new RuntimeException('No se pudo preparar la colección sintética.');
+        }
         $rekognitionAddress = direccionLibre($host);
         $rekognitionURL = 'http://' . $rekognitionAddress;
         $simulador = proc_open(
@@ -287,6 +297,9 @@ try {
             fwrite(STDERR, "El simulador no recibió todas las operaciones del escenario.\n");
             $result = 1;
         }
+        if ($result === 0 && ($registroRemoto || $fotoUsuario) && !coleccionCoincide($db, $runtime . '/coleccion.json')) {
+            $result = 1;
+        }
     }
 } catch (mysqli_sql_exception $e) {
     fwrite(STDERR, 'No se pudo preparar la base temporal MariaDB (código ' . $e->getCode() . ").\n");
@@ -331,6 +344,29 @@ function prepararPersonaConFoto(mysqli $db, mysqli_stmt $insert, string $passwor
     if ((!is_dir($fotos) && !mkdir($fotos, 0700, true)) || file_put_contents($fotos . '/' . $id . '.png', $imagen) !== strlen($imagen)) {
         throw new RuntimeException('No se pudo preparar la foto sintética de referencia.');
     }
+}
+
+function coleccionCoincide(mysqli $db, string $archivo): bool
+{
+    $rostros = json_decode(file_get_contents($archivo), true, flags: JSON_THROW_ON_ERROR);
+    $registrados = array_column(
+        $db->query('SELECT face_id, user_id FROM users WHERE face_id IS NOT NULL')->fetch_all(MYSQLI_ASSOC),
+        'user_id',
+        'face_id',
+    );
+    $sobrantes = array_filter(
+        array_diff_key($rostros, $registrados),
+        static fn (string $id): bool => !str_starts_with($id, '77777777-'),
+        ARRAY_FILTER_USE_KEY,
+    );
+    $ausentes = array_diff_key($registrados, $rostros);
+    fwrite(STDOUT, 'Rostros en la colección: ' . count($rostros) . '. Registrados: ' . count($registrados) . PHP_EOL);
+    if ($sobrantes === [] && $ausentes === []) {
+        return true;
+    }
+
+    fwrite(STDERR, 'La colección no coincide con users.face_id. Sobrantes: ' . count($sobrantes) . '. Ausentes: ' . count($ausentes) . PHP_EOL);
+    return false;
 }
 
 function prepararDatosCsp(mysqli $db): void

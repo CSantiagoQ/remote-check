@@ -16,6 +16,8 @@ use App\Libraries\ValidacionEntrada;
 
 class RekognitionController extends BaseController
 {
+    private const SIMILITUD_MINIMA = 90;
+
     private $rekognition;
     private $collectionId;
 
@@ -35,49 +37,6 @@ class RekognitionController extends BaseController
         } catch (AwsException $e) {
             return "Error o la colección ya existe: " . $e->getAwsErrorMessage();
         }
-    }
-
-    public function indexarFotosLocales()
-    {
-        $path = RutasArchivos::directorioFotosNoCargadas();
-        if (!is_dir($path)) {
-            return $this->response->setJSON(['error' => 'No existe el directorio de fotos para indexar.']);
-        }
-
-        $files = glob($path . '*.{jpg,jpeg,png,JPG,JPEG,PNG}', GLOB_BRACE) ?: [];
-        $resultados = [];
-
-        foreach ($files as $filePath) {
-            $file = basename($filePath);
-            $archivo = RutasArchivos::archivoLegible($filePath);
-            $imageData = $archivo !== null ? @file_get_contents($archivo) : false;
-            if ($imageData === false || $imageData === '') {
-                $resultados[] = "Omitido: $file -> No se pudo leer la imagen.";
-                continue;
-            }
-
-            $externalId = pathinfo($file, PATHINFO_FILENAME);
-
-            try {
-                $result = $this->rekognition->indexFaces([
-                    'CollectionId'        => $this->collectionId,
-                    'DetectionAttributes' => ['ALL'],
-                    'ExternalImageId'     => $externalId,
-                    'Image'               => ['Bytes' => $imageData],
-                ]);
-
-                if (!empty($result['FaceRecords'])) {
-                    $faceId = $result['FaceRecords'][0]['Face']['FaceId'];
-                    $resultados[] = "Procesado: $file -> FaceID: $faceId (ID Empleado: $externalId)";
-                } else {
-                    $resultados[] = "Omitido: $file -> No se detectó ningún rostro.";
-                }
-            } catch (AwsException $e) {
-                $resultados[] = "Error en $file: " . $e->getAwsErrorMessage();
-            }
-        }
-
-        return $this->response->setJSON($resultados);
     }
 
     public function verificarUnoAUno()
@@ -194,7 +153,7 @@ class RekognitionController extends BaseController
         string $tipoVerificacion
     ): array {
         $rekognition = RekognitionFactory::crearCliente(sinReintentos: true);
-        $validacionRostro = ValidacionRostro::detectarYValidar($rekognition, $imagenCapturada, 60, 'captura');
+        $validacionRostro = ValidacionRostro::detectarYValidar($rekognition, $imagenCapturada, 60, 'captura', requiereUnaPersona: false);
         if (!$validacionRostro['success']) {
             $motivo = match ($validacionRostro['reason']) {
                 'aws' => RegistroIntentosAcreditacion::MOTIVO_FALLO_AWS,
@@ -216,7 +175,7 @@ class RekognitionController extends BaseController
             $compareResult = $rekognition->compareFaces([
                 'SourceImage'      => ['Bytes' => $imagenReferencia],
                 'TargetImage'      => ['Bytes' => $imagenCapturada],
-                'SimilarityThreshold' => 90,
+                'SimilarityThreshold' => 0,
             ]);
         } catch (AwsException $e) {
             log_message('error', 'Error AWS compareFaces: ' . $e->getAwsErrorMessage());
@@ -224,23 +183,9 @@ class RekognitionController extends BaseController
             return ['success' => false, 'razon' => 'aws', 'message' => RekognitionFactory::MENSAJE_SERVICIO_NO_DISPONIBLE];
         }
 
-        $matchEncontrado = false;
-        $maximaSimilitud = 0;
-        foreach ($compareResult['FaceMatches'] ?? [] as $match) {
-            $sim = $match['Similarity'] ?? 0;
-            if ($sim > $maximaSimilitud) {
-                $maximaSimilitud = $sim;
-            }
-            if ($sim >= 90) {
-                $matchEncontrado = true;
-            }
-        }
-
-        if (!$matchEncontrado) {
-            $detalleSimilitud = $maximaSimilitud > 0
-                ? ' Similitud máxima: ' . round($maximaSimilitud, 2) . '%'
-                : '';
-            $motivoFallo = 'El rostro no coincide con la foto de referencia.' . $detalleSimilitud;
+        $similitud = ValidacionRostro::similitudRostroPrincipal($compareResult);
+        if ($similitud < self::SIMILITUD_MINIMA) {
+            $motivoFallo = 'El rostro no coincide con la foto de referencia.';
             $this->registrarIntentoFallido($targetId, $periodoActivo, $motivoFallo, $operarioId);
             return ['success' => false, 'message' => $motivoFallo];
         }
@@ -309,7 +254,7 @@ class RekognitionController extends BaseController
         return [
             'success'         => true,
             'message'         => 'MATCH_EXITOSO',
-            'similitud'       => round($maximaSimilitud, 2) . '%',
+            'similitud'       => round($similitud, 2) . '%',
             'ruta_foto'       => base_url('mis-verificaciones/verificacion/foto/' . $intentoId),
             'pdf_url'         => $pdfGenerado ? base_url('verificacion/comprobante/' . $intentoId) : null,
             'detalles_rostro' => [

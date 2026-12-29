@@ -16,8 +16,9 @@ test('el operador registra y cambia fotos de referencia y los dos resultados que
   for (const { nombre, estado, tipo, resultado } of [
     { nombre: 'Prueba foto-registro', estado: 'Sin fotografía registrada', tipo: 'R', resultado: 'Registro' },
     { nombre: 'Prueba foto-cambio', estado: 'Fotografía actual', tipo: 'C', resultado: 'Cambio de foto' },
+    { nombre: 'Prueba foto-borrado', estado: 'Fotografía actual', tipo: 'C', resultado: 'Cambio de foto' },
   ]) {
-    await test.step(resultado, async () => {
+    await test.step(`${resultado}: ${nombre}`, async () => {
       const persona = await buscarEnPersonal(page, nombre);
       await persona.getByTitle('Registrar imagen', { exact: true }).click();
       await page.waitForLoadState('domcontentloaded');
@@ -181,6 +182,9 @@ test('los fallos del registro especial presencial se guardan sin bloquear ni alt
   for (let i = 0; i < 3; i++) {
     expect(await subir('validar-calidad', datos(82))).toMatchObject({ success: false, razon: 'aws' });
   }
+  expect(await subir('validar-calidad', datos(86))).toMatchObject({
+    success: false, razon: 'validation', message: expect.stringContaining('más de un rostro'),
+  });
   const validada = await subir('validar-calidad', datos(84));
   expect(validada).toMatchObject({ success: true, token_validacion: expect.any(String) });
   expect(await subir('procesar-imagen', { ...datos(84), token_validacion: validada.token_validacion }))
@@ -192,7 +196,7 @@ test('los fallos del registro especial presencial se guardan sin bloquear ni alt
 
   const fila = await buscarEnPersonal(page, 'Prueba foto-intentos');
   await fila.getByTitle('Ver historial', { exact: true }).click();
-  await expect(page.getByRole('cell', { name: 'Fallido de Especial', exact: true })).toHaveCount(4);
+  await expect(page.getByRole('cell', { name: 'Fallido de Especial', exact: true })).toHaveCount(5);
   await expect(page.getByRole('cell', { name: 'Fallo Interno', exact: true })).toHaveCount(1);
 
   const trafico = readFileSync(process.env.PLAYWRIGHT_E2E_REKOGNITION_TRAFFIC, 'utf8').split(/\r?\n/);

@@ -61,6 +61,42 @@ class UsuarioModel extends Model
         ]);
     }
 
+    public function obtenerRostros(): array
+    {
+        $filas = $this->builder()->select('face_id')
+            ->where('face_id IS NOT NULL')->where('face_id !=', '')
+            ->get()->getResultArray();
+
+        return array_column($filas, 'face_id');
+    }
+
+    public function rostroEnUso(string $faceId): bool
+    {
+        return $this->builder()->where('face_id', $faceId)->countAllResults() > 0;
+    }
+
+    public function registrarReferencia(object $usuario, string $faceId, string $periodo, int $intentoId): bool
+    {
+        $builder = $this->builder()->where('user_id', $usuario->user_id);
+        $rostroAnterior = (string) ($usuario->face_id ?? '');
+        if ($rostroAnterior === '') {
+            $builder->groupStart()->where('face_id', null)->orWhere('face_id', '')->groupEnd();
+        } else {
+            $builder->where('face_id', $rostroAnterior);
+        }
+        $builder->groupStart()
+            ->where('verified', null)->orWhere('verified !=', 'S')
+            ->orWhere('verified_period', null)->orWhere('verified_period !=', $periodo)
+            ->groupEnd();
+
+        return $builder->update([
+            'face_id'            => $faceId,
+            'verified'           => 'S',
+            'last_attendance_id' => $intentoId,
+            'verified_period'    => $periodo,
+        ]) && $this->db->affectedRows() === 1;
+    }
+
     public function estaVerificadoEnPeriodo(?object $usuario, ?string $periodoActivo): bool
     {
         return $usuario !== null

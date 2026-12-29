@@ -71,7 +71,12 @@ final class CargaImagen
             return self::error('El archivo de imagen está vacío.');
         }
 
-        $bytes = @file_get_contents($archivo->getTempName(), false, null, 0, CargasImagen::MAX_BYTES_IMAGEN + 1);
+        return self::desdeRuta($archivo->getTempName());
+    }
+
+    public static function desdeRuta(string $ruta): array
+    {
+        $bytes = @file_get_contents($ruta, false, null, 0, CargasImagen::MAX_BYTES_IMAGEN + 1);
         if ($bytes === false) {
             return self::error('No se pudo leer el archivo de imagen.');
         }

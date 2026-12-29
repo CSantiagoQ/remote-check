@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
 const { fotoSintetica } = require('./support/fotos-sinteticas');
-const imagen = fotoSintetica();
+const imagen = fotoSintetica(86);
 
 test.skip(process.env.PLAYWRIGHT_PRESENCIAL !== '1', 'Ejecute php tests/e2e/support/run-login.php --presencial.');
 
@@ -18,14 +18,18 @@ test('el operador verifica a la persona y ella consulta su comprobante presencia
   await expect(operador.getByRole('heading', { name: 'Verificación Presencial', exact: true })).toBeVisible();
 
   const { csrfHash, currentUserId } = JSON.parse(await operador.locator('script#page-config').textContent());
-  const respuesta = await operador.request.post(new URL('rekognition/verificar-1a1-presencial', origen).href, {
+  const enviar = (buffer) => operador.request.post(new URL('rekognition/verificar-1a1-presencial', origen).href, {
     maxRedirects: 0,
     headers: { 'X-CSRF-TOKEN': csrfHash, 'X-Requested-With': 'XMLHttpRequest' },
     multipart: {
       user_id: String(currentUserId),
-      foto_test: { name: 'presencial.png', mimeType: 'image/png', buffer: imagen },
+      foto_test: { name: 'presencial.png', mimeType: 'image/png', buffer },
     },
   });
+  const soloCoincideElFondo = await enviar(fotoSintetica(85));
+  expect(await soloCoincideElFondo.json()).toMatchObject({ success: false, message: 'El rostro no coincide con la foto de referencia.' });
+
+  const respuesta = await enviar(imagen);
   expect(respuesta.status()).toBe(200);
   expect(await respuesta.json()).toMatchObject({ success: true, resultado: 'MATCH_EXITOSO' });
 

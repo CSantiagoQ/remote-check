@@ -23,13 +23,15 @@ The Playwright tests exercise login, facial flows, periods and the CSP through r
 ### Simulation
 
 8. **Only the capture is replaced.** Tests submit synthetic images or replace the embedded detector or the camera module. The page's message handler, the submission, the comparison and the storage are the real ones. The dialog test also simulates the verification response, because it only checks the dialogs.
-9. **Rekognition and STS are simulated over HTTP.** The simulator does not identify faces or store images. The side of a square image, in pixels, selects the result:
+9. **Rekognition and STS are simulated over HTTP.** The simulator does not identify faces or store images; it only keeps the IDs of the indexed faces. The side of a square image, in pixels, selects the result:
 
    | Side | Result |
    |---|---|
    | 82 | `DetectFaces` returns HTTP 500 |
    | 83 | `CompareFaces` returns HTTP 500 |
    | 84 | `IndexFaces` returns HTTP 500 |
+   | 85 | Two faces; only the small one in the background matches |
+   | 86 | Two faces; only the large one matches |
    | 91 | `CompareFaces` finds no match |
 
    The size is used because it survives the conversion to PNG. The 500 error is repeatable, so a retry by the SDK would be visible in the traffic log.
@@ -47,9 +49,11 @@ The Playwright tests exercise login, facial flows, periods and the CSP through r
 18. **A single CSP is checked in two ways.** The test counts header lines and also rejects commas, because two policies can be joined in one line.
 19. **Photo registration waits for `DOMContentLoaded`.** The page's module attaches the button handlers after the document is parsed.
 
+20. **The collection is compared with `users` at the end.** In the photo and link registration scenarios, `run-login.php` fails if a face is missing or left over. IDs that start with `77777777-` simulate a face that AWS refuses to delete and are the only leftovers allowed.
+
 ## Consequences
 
 - A new platform variable needed by PHP, Node or the browser must be added to the list in `run-login.php`.
-- New synthetic images must avoid sides 82, 83, 84 and 91 unless they need those results.
+- New synthetic images must avoid sides 82 to 86 and 91 unless they need those results.
 - A new Rekognition operation must be added to the simulator, which answers 501 to unknown ones.
 - These tests do not validate the physical camera, the framing, the real detector or AWS.
