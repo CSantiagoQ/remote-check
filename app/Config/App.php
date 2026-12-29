@@ -16,9 +16,6 @@ class App extends BaseConfig
      *
      * E.g., http://example.com/
      */
-    // public string $baseURL = 'http://localhost:8080/';
-
-    // La raíz pública real del sitio expuesta por el servidor web.
     public string $baseURL = 'https://remote-check/';
 
     /**
@@ -136,7 +133,6 @@ class App extends BaseConfig
      * @see https://www.php.net/manual/en/timezones.php for list of timezones
      *      supported by PHP.
      */
-    //public string $appTimezone = 'UTC';
     public string $appTimezone = 'America/Mazatlan';
 
     /**
@@ -161,10 +157,7 @@ class App extends BaseConfig
      * secure, the user will be redirected to a secure version of the page
      * and the HTTP Strict Transport Security (HSTS) header will be set.
      */
-
-    // Cambio a TRUE para certificado local
     public bool $forceGlobalSecureRequests = true;
-    //public bool $forceGlobalSecureRequests = false;
 
     /**
      * --------------------------------------------------------------------------
