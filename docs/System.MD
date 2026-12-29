@@ -606,6 +606,7 @@ Both 1:1 verification POSTs receive `foto_test` (file) and `user_id` in a `multi
 - `GET /actualizarDatos/getPersonaData/{id}` -> returns `success: true`, `user_names`, `phone_number`, `email` and `rfc` when it finds the person. Null values in those four fields are returned as empty strings.
 - `GET /mis-verificaciones` and `GET /mis-verificaciones/obtener-datos` -> own history and data for `USER`.
 - `GET /mis-verificaciones/{id}` and `GET /mis-verificaciones/{id}/obtener-datos` -> history of the selected person and data for `OPERADOR|ADMIN`.
+- The general search of both histories covers the period, the displayed status (`significado_exito`), the date as `dd/mm/yyyy hh:mm:ss`, the failure number and the stored reason. It does not cover the internal `exito` codes or the text the screen adds to the reason, such as `Presencial:`.
 - `GET /mis-verificaciones/verificacion/foto/{id}` -> archived photo of a successful accreditation; `{id}` identifies the accreditation. Requires `history.own.view` for the owner or `history.staff.view` for `OPERADOR|ADMIN`.
 - `GET /verificacion/comprobante/{id}` -> PDF of a successful accreditation. The owner requires `receipt.own.view`. `OPERADOR|ADMIN` require `receipt.staff.view` and must match the `operario_id` of an in-person verification (`P`), registration (`R`) or photo change (`C`).
 
@@ -702,7 +703,7 @@ DataTables: `EntradaDataTables` validates the parameters consumed by the staff l
   export E2E_DB_PASSWORD
   ```
 
-  Run each period scenario and the attempt limits scenario separately:
+  Run each period scenario, the attempt limits scenario and the history scenario separately:
 
   ```sh
   php tests/e2e/support/run-login.php --registro-remoto --presencial --liveness --sin-liveness --foto-usuario
@@ -710,6 +711,7 @@ DataTables: `EntradaDataTables` validates the parameters consumed by the staff l
   php tests/e2e/support/run-login.php --periodo-bloqueado
   php tests/e2e/support/run-login.php --periodo-reinicio
   php tests/e2e/support/run-login.php --limites-intentos
+  php tests/e2e/support/run-login.php --historial
   ```
 
   Without options, `php tests/e2e/support/run-login.php` runs only the session suite.

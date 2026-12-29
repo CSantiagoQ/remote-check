@@ -139,6 +139,9 @@ jobs:
       - name: Attempt limits
         run: php tests/e2e/support/run-login.php --limites-intentos
 
+      - name: History search
+        run: php tests/e2e/support/run-login.php --historial
+
       - name: CSP enforcement
         run: php tests/e2e/support/run-login.php --csp-enforcement
 

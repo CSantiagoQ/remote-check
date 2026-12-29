@@ -18,6 +18,7 @@ $abrirPeriodo = in_array('--periodos', $argv, true);
 $periodoBloqueado = in_array('--periodo-bloqueado', $argv, true);
 $periodoReinicio = in_array('--periodo-reinicio', $argv, true);
 $limitesIntentos = in_array('--limites-intentos', $argv, true);
+$historial = in_array('--historial', $argv, true);
 $escenariosPeriodo = count(array_filter([$abrirPeriodo, $periodoBloqueado, $periodoReinicio]));
 $periodos = $escenariosPeriodo > 0;
 $cspEnforcement = in_array('--csp-enforcement', $argv, true);
@@ -29,6 +30,10 @@ if (($cspEnforcement && $cspReportOnly) || ($csp && ($usaRekognition || $periodo
 }
 if (($periodos && $usaRekognition) || $escenariosPeriodo > 1 || ($limitesIntentos && ($periodos || $usaRekognition))) {
     fwrite(STDERR, "Ejecute cada escenario de periodos o límites de intentos por separado.\n");
+    exit(1);
+}
+if ($historial && ($usaRekognition || $periodos || $limitesIntentos || $csp)) {
+    fwrite(STDERR, "Ejecute el escenario del historial por separado.\n");
     exit(1);
 }
 $usaSimulador = $usaRekognition || $periodoBloqueado || $periodoReinicio;
@@ -79,7 +84,7 @@ try {
     $db->query("CREATE DATABASE `$database` CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci");
     $created = true;
     $db->select_db($database);
-    $esquemas = ($usaRekognition || $periodos || $csp)
+    $esquemas = ($usaRekognition || $periodos || $csp || $historial)
         ? ['schema-login.sql', 'schema-registro-remoto.sql']
         : ['schema-login.sql'];
     foreach ($esquemas as $esquema) {
@@ -147,6 +152,9 @@ try {
     if ($csp) {
         prepararDatosCsp($db);
     }
+    if ($historial) {
+        prepararHistorial($db);
+    }
 
     $rekognitionURL = 'http://127.0.0.1:1';
     $rekognitionLog = $runtime . '/rekognition.log';
@@ -197,7 +205,7 @@ try {
     }
 
     $browserEnv = $platform + ['PLAYWRIGHT_BASE_URL' => $baseURL, 'PLAYWRIGHT_LOGIN_PASSWORD' => $fixturePassword];
-    $specs = ($registroRemoto || (!$usaRekognition && !$periodos && !$limitesIntentos)) ? ['tests/e2e/login.spec.js'] : [];
+    $specs = ($registroRemoto || (!$usaRekognition && !$periodos && !$limitesIntentos && !$historial)) ? ['tests/e2e/login.spec.js'] : [];
     if ($csp) {
         $browserEnv['PLAYWRIGHT_CSP_MODE'] = $cspEnforcement ? 'enforce' : 'report';
         $specs = ['tests/e2e/csp-enforcement.spec.js'];
@@ -205,6 +213,10 @@ try {
     if ($limitesIntentos) {
         $browserEnv['PLAYWRIGHT_LIMITES_INTENTOS'] = '1';
         $specs[] = 'tests/e2e/limites-intentos.spec.js';
+    }
+    if ($historial) {
+        $browserEnv['PLAYWRIGHT_HISTORIAL'] = '1';
+        $specs[] = 'tests/e2e/historial.spec.js';
     }
     if ($registroRemoto) {
         $browserEnv['PLAYWRIGHT_REGISTRO_REMOTO'] = '1';
@@ -333,6 +345,30 @@ function prepararDatosCsp(mysqli $db): void
     $token = $db->insert_id;
     $db->query("INSERT INTO aprobaciones_fotos (id_token, id_usuario, id_admin_generador, foto_nombre, estado)
         VALUES ($token, $revision, $admin, '$revision.png', 'aprobada')");
+}
+
+function prepararHistorial(mysqli $db): void
+{
+    $usuario = (int) $db->query("SELECT user_id FROM users WHERE email = 'user@login.example.invalid'")->fetch_column();
+    $otraPersona = (int) $db->query("SELECT user_id FROM users WHERE email = 'operador@login.example.invalid'")->fetch_column();
+    $intento = $db->prepare('INSERT INTO asistencias_history (usuario_id, periodo_numero, exito, contador_fallos, created_at) VALUES (?, ?, ?, ?, ?)');
+    $motivo = $db->prepare('INSERT INTO asistencias_motivos_history (acreditacion_id, motivo) VALUES (?, ?)');
+    foreach ([
+        [$usuario, '2019-12', 'A', null, '2019-12-31 08:00:00', null],
+        [$usuario, '2020-01', 'P', null, '2020-01-02 08:00:00', null],
+        [$usuario, '2020-01', 'R', null, '2020-01-03 08:00:00', null],
+        [$usuario, '2020-01', 'C', null, '2020-01-04 08:00:00', null],
+        [$usuario, '2020-01', 'E', null, '2020-01-05 08:00:00', null],
+        [$usuario, '2020-01', 'F', 37, '2020-01-06 08:00:00', 'Luz insuficiente'],
+        [$usuario, '2020-01', 'I', 1, '2020-01-07 08:00:00', 'Rostro ausente'],
+        [$usuario, '2019-12', 'X', 1, '2019-12-30 08:00:00', 'Captura borrosa'],
+        [$otraPersona, '2020-01', 'R', null, '2020-01-03 08:00:00', null],
+    ] as [$persona, $periodo, $exito, $contador, $fecha, $texto]) {
+        $intento->execute([$persona, $periodo, $exito, $contador, $fecha]);
+        if ($texto !== null) {
+            $motivo->execute([$db->insert_id, $texto]);
+        }
+    }
 }
 
 function direccionLibre(string $host): string
