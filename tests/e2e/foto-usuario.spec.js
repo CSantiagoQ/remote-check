@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { readFileSync } = require('node:fs');
-const { comprobarColoresBarra } = require('./support/barra-progreso');
+const path = require('node:path');
 const { fotoSintetica, fotoSinteticaConExif } = require('./support/fotos-sinteticas');
 
 const fotoNueva = fotoSinteticaConExif(81);
@@ -58,7 +58,6 @@ test('el operador registra y cambia fotos de referencia y los dos resultados que
       await page.waitForLoadState('domcontentloaded');
       await expect(page.getByRole('heading', { name: 'Registro facial', exact: true })).toBeVisible();
       await expect(page.getByText(estado, { exact: true })).toBeVisible();
-      if (tipo === 'R') await comprobarColoresBarra(page);
       const { csrfHash, currentUserId } = JSON.parse(await page.locator('script#page-config').textContent());
       const referencia = new URL(`usuario/foto/${currentUserId}`, origen);
       if (tipo === 'C') {
@@ -236,6 +235,101 @@ test('los fallos del registro especial presencial se guardan sin bloquear ni alt
 
   const trafico = readFileSync(process.env.PLAYWRIGHT_E2E_REKOGNITION_TRAFFIC, 'utf8').split(/\r?\n/);
   expect(trafico.filter((operacion) => operacion === 'RekognitionService.IndexFaces.error')).toHaveLength(1);
+});
+
+test('la captura guía a la persona con las cinco condiciones y termina con la foto guardada', async ({ page, baseURL }) => {
+  const origen = new URL(baseURL);
+  expect(origen.hostname).toBe('127.0.0.1');
+  await page.context().route('**/*', (route) => new URL(route.request().url()).origin === origen.origin
+    ? route.continue() : route.abort());
+  await page.route('**/models/*', (route) => route.fulfill({
+    path: path.join(__dirname, '../../public/models', path.basename(new URL(route.request().url()).pathname)),
+  }));
+  await page.route('**/js/detectorCara.js', (route) => route.fulfill({
+    contentType: 'text/javascript',
+    body: `export function iniciarDetector(video, { onDetect, onNoDetect }) {
+      const temporizador = setInterval(() => {
+        if (window.rostroPrueba) onDetect({ landmarks: window.rostroPrueba });
+        else onNoDetect();
+      }, 20);
+      return () => clearInterval(temporizador);
+    }`,
+  }));
+  const responder = (ruta, cuerpo) => page.route(ruta, (route) => route.fulfill({ json: cuerpo }));
+  await responder('**/puede-cambiar-foto/*', { permitido: true });
+  await responder('**/foto-usuario/validar-calidad', { success: true, token_validacion: 'prueba' });
+  await responder('**/foto-usuario/procesar-imagen', { success: true, tipo: 'R' });
+  await page.addInitScript(() => {
+    if (!navigator.mediaDevices) return;
+    navigator.mediaDevices.getUserMedia = async () => {
+      const lienzo = Object.assign(document.createElement('canvas'), { width: 640, height: 480 });
+      const ctx = lienzo.getContext('2d');
+      setInterval(() => {
+        ctx.fillStyle = '#ccd4cd';
+        ctx.fillRect(0, 0, 640, 480);
+      }, 30);
+      return lienzo.captureStream(30);
+    };
+    window.mostrarRostro = ({ ancho = 260, x = 320, giro = 0, menton = 354, ojos = 0.3 } = {}) => {
+      const ojo = (centro) => [[-20, 0], [-8, -1], [8, -1], [20, 0], [8, 1], [-8, 1]]
+        .map(([dx, lado]) => ({ x: centro + dx, y: 210 + lado * 20 * ojos }));
+      const contorno = Array.from({ length: 17 }, (_, i) => ({ x: x - ancho / 2 + (ancho * i) / 16, y: i === 8 ? menton : 260 }));
+      const nariz = [220, 240, 250, 264].map((y) => ({ x, y }));
+      nariz[3].x += giro;
+      window.rostroPrueba = {
+        getJawOutline: () => contorno, getNose: () => nariz,
+        getLeftEye: () => ojo(x - 60), getRightEye: () => ojo(x + 60),
+      };
+    };
+  });
+  await iniciarSesion(page, 'operador');
+  const persona = await buscarEnPersonal(page, 'Prueba foto-intentos');
+  await persona.getByTitle('Registrar imagen', { exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Registro facial', exact: true })).toBeVisible();
+  await page.waitForLoadState('domcontentloaded');
+  await page.getByRole('button', { name: 'Confirmar y continuar', exact: true }).click();
+
+  const indicacion = page.locator('#linea1');
+  const condiciones = page.getByRole('list', { name: 'Condiciones de la fotografía' });
+  const activar = page.getByRole('button', { name: 'Activar cámara', exact: true });
+  await expect(condiciones).toBeHidden();
+  await activar.click();
+  await expect(indicacion).toHaveText('Buscando rostro…');
+  await expect(activar).toBeHidden();
+
+  const comprobar = async (rostro, texto, cumplidas) => {
+    await page.evaluate((datos) => window.mostrarRostro(datos), rostro);
+    await expect(indicacion).toHaveText(texto);
+    for (const grupo of [condiciones.getByRole('listitem'), page.locator('.registro-facial__oval path')]) {
+      await expect.poll(() => grupo.evaluateAll((elementos) => elementos.filter((e) => e.dataset.estado === 'cumplida').length)).toBe(cumplidas);
+    }
+  };
+  await comprobar({ ancho: 200 }, 'Acérquese a la cámara', 0);
+  await comprobar({ ancho: 300 }, 'Aléjese de la cámara', 0);
+  await comprobar({ x: 400 }, 'Centre la cara dentro del óvalo', 1);
+  await comprobar({ giro: 30 }, 'Gire la cabeza hacia el frente', 2);
+  await comprobar({ menton: 400 }, 'Incline la cabeza hacia abajo', 3);
+  await comprobar({ menton: 320 }, 'Incline la cabeza hacia arriba', 3);
+  await comprobar({ ojos: 0.1 }, 'Abra los ojos y mire a la cámara', 4);
+  await comprobar({ ancho: 200 }, 'Acérquese a la cámara', 0);
+
+  await page.getByRole('button', { name: 'Volver a datos', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirmar y continuar', exact: true }).click();
+  await expect(indicacion).toHaveText('Active la cámara');
+  await expect(condiciones).toBeHidden();
+  await activar.click();
+  await comprobar({ giro: 30 }, 'Gire la cabeza hacia el frente', 2);
+
+  await page.evaluate(() => window.mostrarRostro());
+  await expect(page.getByRole('heading', { name: 'Revise la fotografía', exact: true })).toBeVisible();
+  const foto = page.getByAltText('Nueva fotografía capturada', { exact: true });
+  await expect(foto).toHaveJSProperty('naturalWidth', 320);
+  expect(await page.locator('#video').evaluate((video) => video.srcObject)).toBeNull();
+  await page.getByRole('button', { name: 'Guardar foto', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Fotografía guardada', exact: true })).toBeVisible();
+  await expect(foto).toHaveJSProperty('naturalWidth', 320);
+  await page.getByRole('link', { name: 'Volver al listado', exact: true }).click();
+  await expect(page).toHaveURL(new URL('listado-personal', origen).href);
 });
 
 async function iniciarSesion(pagina, cuenta) {
