@@ -36,6 +36,7 @@ $rutaActual = trim(uri_string(), '/');
   <link rel="stylesheet" href="<?= base_url('css/w3.css') ?>">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css">
   <link rel="stylesheet" href="<?= base_url('css/checador-ui.css') ?>">
+  <script src="<?= base_url('js/menuPrincipal.js') ?>" defer></script>
 </head>
 
 <body class="checador-app">
@@ -46,27 +47,22 @@ $rutaActual = trim(uri_string(), '/');
         Checador remoto
       </span>
 
-      <?php if (session()->get('logged_in')): ?>
-        <form method="post" action="<?= base_url('logout') ?>">
-          <?= csrf_field() ?>
-          <button type="submit" class="ui-logout">
-            <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>
-            Cerrar sesión
-          </button>
-        </form>
-      <?php endif; ?>
-    </div>
-
-    <?php if ($items !== []): ?>
-      <nav class="ui-header-nav" aria-label="Navegación principal">
-        <div class="ui-shell ui-nav-links">
+      <?php if ($items !== []): ?>
+        <nav class="ui-nav-links" aria-label="Navegación principal">
           <?php foreach ($items as $ruta => $label): ?>
             <?php $activa = $rutaActual === $ruta || ($ruta !== '' && str_starts_with($rutaActual, $ruta . '/')); ?>
             <a href="<?= base_url($ruta) ?>"<?= $activa ? ' aria-current="page"' : '' ?>><?= esc($label) ?></a>
           <?php endforeach; ?>
-        </div>
-      </nav>
-    <?php endif; ?>
+        </nav>
+      <?php endif; ?>
+
+      <?php if (session()->get('logged_in')): ?>
+        <form class="ui-header-session" method="post" action="<?= base_url('logout') ?>">
+          <?= csrf_field() ?>
+          <button type="submit" class="ui-logout">Cerrar sesión</button>
+        </form>
+      <?php endif; ?>
+    </div>
   </header>
 
   <main class="checador-main">

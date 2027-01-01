@@ -1,120 +1,145 @@
 <?= $this->extend('plantilla/VW_menu') ?>
 <?= $this->section('content') ?>
 
-<link rel="stylesheet" href="<?= base_url('css/procesos-con-Camara.css') ?>">
-
-<link rel="stylesheet" href="<?= base_url('css/barra-progreso.css') ?>">
+<link rel="stylesheet" href="<?= base_url('css/verificacion-presencial.css') ?>">
 
 <?php
 $userId = $userId ?? null;
 $tieneFoto = $userId && \App\Libraries\RutasArchivos::archivoLegible(\App\Libraries\RutasArchivos::rutaFotoPerfil((int) $userId)) !== null;
-$fotoSrc = base_url($tieneFoto ? 'usuario/foto/' . $userId : 'assets/imagenes/user-icon-holder.webp');
+$fotoSrc = base_url('usuario/foto/' . $userId);
 $nombreCompleto = trim((string) ($user->full_name ?? $userName ?? ''));
 if ($nombreCompleto === '') {
     $nombreCompleto = $userId ? 'ID ' . $userId : 'Persona sin identificar';
 }
 $rfc = $user->rfc ?? 'N/A';
 $curp = $user->curp ?? 'N/A';
-$estadoFoto = $tieneFoto ? 'Fotografía de referencia' : 'Sin foto de referencia';
+$condiciones = [
+    'Distancia' => 'Distancia correcta',
+    'Centro' => 'Rostro centrado',
+    'Mirada' => 'Mirada al frente',
+    'Cabeza' => 'Cabeza derecha',
+    'Ojos' => 'Ojos abiertos',
+];
 ?>
 
-<section class="camera-page camera-operator camera-local camera-verification">
+<section class="camera-page presencial" data-presencial data-fase="lista" aria-labelledby="titulo-presencial">
 
-    <header class="proceso-encabezado">
-        <div class="proceso-icono" aria-hidden="true"><i class="fa-solid fa-user-check"></i></div>
-        <h1 class="ui-title">Verificación Presencial</h1>
-    </header>
-
-    <div class="camera-grid">
-
-        <div>
-            <div class="ui-panel camera-panel camara-card">
-                <div class="camera-local-identity">
-                    <img class="camera-local-identity__photo" src="<?= esc($fotoSrc) ?>" alt="" width="48" height="64">
-                    <div class="camera-local-identity__copy">
-                        <h2 class="camera-verification__identity-title">Datos del trabajador</h2>
-                        <p class="camera-verification__identity-name"><?= esc($nombreCompleto) ?></p>
-                        <p class="camera-local-identity__state"><?= esc($estadoFoto) ?></p>
-                        <details class="camera-local-identity__details">
-                            <summary>Ver datos</summary>
-                            <dl>
-                                <dt>RFC</dt>
-                                <dd><?= esc($rfc) ?></dd>
-                                <dt>CURP</dt>
-                                <dd><?= esc($curp) ?></dd>
-                            </dl>
-                        </details>
-                    </div>
-                </div>
-                <div id="estado" class="camera-status">
-                    <div role="status" aria-atomic="true">
-                        <div id="linea1" class="linea-texto">Validación de identidad</div>
-                        <div id="linea2" class="linea-texto">Lista para comparar</div>
-                    </div>
-                    <div id="intentosVerificacion" role="status"></div>
-                    <a id="volverVerificacion" href="<?= base_url('listado-personal') ?>" hidden>Volver al listado</a>
-                </div>
-                <div id="contenedorCamara">
-                    <div class="camara-wrapper">
-                        <video id="video" autoplay muted playsinline></video>
-                        <canvas id="overlay"></canvas>
-                        <div class="mascaraOvalo"></div>
-                        <div id="uiInicio">
-                            <button id="btnAbrirCamara" class="ui-primary-button camera-start">
-                                Iniciar verificación
-                            </button>
-                        </div>
-                        <div id="barraCargaContainer" class="w3-hide barra-contenedor">
-                            <span id="nombreUsuarioBarra" class="barra-etiqueta"></span>
-                            <div class="barra-fondo">
-                                <div id="barraCarga" class="barra-relleno" data-estado="en-curso"></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+    <section class="presencial__ficha" aria-labelledby="identidad-verificacion">
+        <h1 id="titulo-presencial">Verificación presencial</h1>
+        <div class="presencial__miniatura">
+            <?php if ($tieneFoto): ?>
+                <img src="<?= esc($fotoSrc) ?>" alt="" width="320" height="570">
+            <?php else: ?>
+                <span class="presencial__sin-foto" aria-hidden="true"><i class="fa-solid fa-user"></i></span>
+            <?php endif; ?>
         </div>
+        <h2 id="identidad-verificacion">Datos del trabajador</h2>
+        <p class="presencial__nombre"><?= esc($nombreCompleto) ?></p>
+        <p class="presencial__estado-foto"><?= $tieneFoto ? 'Fotografía de referencia' : 'Sin foto de referencia' ?></p>
+        <dl>
+            <div>
+                <dt>RFC</dt>
+                <dd><?= esc($rfc) ?></dd>
+            </div>
+            <div>
+                <dt>CURP</dt>
+                <dd><?= esc($curp) ?></dd>
+            </div>
+        </dl>
+    </section>
 
-        <div class="camera-verification__support">
-            <section class="ui-panel camera-panel camera-profile camera-local-profile-desktop" aria-labelledby="identidad-verificacion">
+    <div class="presencial__retrato" aria-hidden="true">
+        <div class="presencial__mitad presencial__mitad--referencia">
+            <?php if ($tieneFoto): ?>
+                <div class="presencial__toma"><img src="<?= esc($fotoSrc) ?>" alt="" width="320" height="570"></div>
+            <?php else: ?>
+                <span class="presencial__sin-foto"><i class="fa-solid fa-user"></i></span>
+            <?php endif; ?>
+        </div>
+        <div class="presencial__mitad presencial__mitad--captura">
+            <div class="presencial__toma">
+                <video id="video" autoplay muted playsinline></video>
+                <canvas id="captura" width="320" height="570"></canvas>
+                <svg class="presencial__guias" viewBox="0 0 320 570" focusable="false">
+                    <path d="M44 165H20M44 405H20M276 165h24M276 405h24"/>
+                </svg>
+            </div>
+            <div class="presencial__apagada"><i class="fa-solid fa-video"></i><span>Cámara apagada</span></div>
+        </div>
+        <span class="presencial__eje"></span>
+        <span class="presencial__junta"></span>
+        <?php if ($tieneFoto): ?>
+            <span class="presencial__etiqueta presencial__etiqueta--referencia">Referencia</span>
+        <?php endif; ?>
+        <span class="presencial__etiqueta presencial__etiqueta--captura">Captura</span>
+        <div class="presencial__sello presencial__sello--coincide"><i class="fa-solid fa-check"></i><span id="similitud"></span></div>
+        <div class="presencial__sello presencial__sello--difiere"><i class="fa-solid fa-xmark"></i><span>No coincide</span></div>
+    </div>
+
+    <div class="presencial__estado">
+        <div class="presencial__mensaje" role="status" aria-atomic="true">
+            <p id="indicacion" class="presencial__indicacion" tabindex="-1"><span id="linea1">Lista para</span> <strong id="linea2">comparar</strong></p>
+            <p id="detalle" class="presencial__detalle">Confirme que la persona frente a usted es la del expediente.</p>
+        </div>
+        <div class="presencial__pie">
+            <ol id="condiciones" class="presencial__condiciones" aria-label="Condiciones de la captura">
+                <?php foreach ($condiciones as $breve => $completa): ?>
+                    <li data-estado="pendiente">
+                        <span class="presencial__condicion-completa"><?= esc($completa) ?></span>
+                        <span class="presencial__condicion-breve"><?= esc($breve) ?></span>
+                        <i class="fa-solid fa-check" aria-hidden="true"></i>
+                    </li>
+                <?php endforeach; ?>
+            </ol>
+            <dl id="datos-captura" class="presencial__datos" hidden>
                 <div>
-                    <h2 id="identidad-verificacion" class="camera-verification__identity-title">Datos del trabajador</h2>
-                    <p class="camera-verification__identity-name"><?= esc($nombreCompleto) ?></p>
+                    <dt>Iluminación</dt>
+                    <dd data-dato="brillo"></dd>
                 </div>
-                <div class="foto-contexto"><?= esc($estadoFoto) ?></div>
-                <div class="contenedor-foto">
-                    <img src="<?= esc($fotoSrc) ?>" alt="" class="foto-referencia">
+                <div>
+                    <dt>Calidad de imagen</dt>
+                    <dd data-dato="calidad"></dd>
                 </div>
-                <?php if ($tieneFoto): ?>
-                    <p class="foto-ayuda">La captura se comparará con esta fotografía.</p>
-                <?php endif; ?>
-                <ul class="camera-list">
-                    <li><strong>RFC:</strong> <?= esc($rfc) ?></li>
-                    <li><strong>CURP:</strong> <?= esc($curp) ?></li>
-                </ul>
-            </section>
-
-            <section class="camera-panel camera-verification__preparation" aria-labelledby="preparacion-verificacion">
-                <h2 id="preparacion-verificacion" class="ui-section-title">Antes de iniciar</h2>
+                <div>
+                    <dt>Edad estimada</dt>
+                    <dd data-dato="edad"></dd>
+                </div>
+                <div>
+                    <dt>Género</dt>
+                    <dd data-dato="genero"></dd>
+                </div>
+                <div>
+                    <dt>Sonrisa</dt>
+                    <dd data-dato="sonrisa"></dd>
+                </div>
+            </dl>
+            <div id="acciones" class="presencial__acciones">
+                <button type="button" id="btnAbrirCamara" class="ui-primary-button">Iniciar verificación</button>
+                <a id="verComprobante" class="ui-primary-button" target="_blank" rel="noopener" hidden>Ver comprobante</a>
+                <a id="registrarFoto" class="ui-primary-button" hidden>Registrar foto</a>
+                <a id="volverVerificacion" class="presencial__secundario" href="<?= base_url('listado-personal') ?>">Volver al listado</a>
+            </div>
+            <section class="presencial__preparacion" aria-labelledby="preparacion-verificacion">
+                <h2 id="preparacion-verificacion">Antes de iniciar</h2>
                 <ul class="camera-verification__checklist">
-                    <li>Fondo claro </li>
-                    <li>Luz de frente </li>
-                    <li>Rostro despejado </li>
+                    <li>Fondo claro</li>
+                    <li>Luz de frente</li>
+                    <li>Rostro despejado</li>
                 </ul>
                 <details class="camera-verification__instructions">
-                    <summary>Ver instrucciones</summary>
+                    <summary id="verInstrucciones">Ver instrucciones</summary>
                     <ol>
                         <li><strong>Prepare el espacio.</strong> Use un fondo blanco o, si no es posible, uno claro. Encienda el aro de luz para iluminar el rostro sin sombras. Evite que quede una ventana iluminada detrás de la persona.</li>
                         <li><strong>Despeje el rostro.</strong> Pida a la persona que se quite lentes, gorra, cubrebocas y cualquier objeto que cubra su cara, y que recoja el cabello para dejar el rostro visible de la frente a la barbilla.</li>
                         <li><strong>Active la cámara.</strong> Seleccione <strong>Iniciar verificación</strong> y permita el acceso si el navegador lo solicita.</li>
-                        <li><strong>Centre el rostro.</strong> Pídale que mire a la cámara con los ojos abiertos y centre su cara dentro del óvalo hasta que se ilumine en verde. Debe ser la única persona en pantalla.</li>
+                        <li><strong>Centre el rostro.</strong> Pídale que mire a la cámara con los ojos abiertos y centre su cara entre las marcas hasta que se iluminen en verde. Debe ser la única persona en pantalla.</li>
                         <li><strong>Siga las indicaciones.</strong> Lea los mensajes junto a la cámara y pídale que se mueva despacio. La captura se comparará automáticamente con la fotografía de referencia.</li>
-                        <li><strong>Revise el resultado.</strong> Si no se confirma la identidad, puede volver al listado o reintentar si quedan intentos.</li>
+                        <li><strong>Revise el resultado.</strong> Si las dos mitades del rostro se separan, no se confirmó la identidad. Puede volver al listado o reintentar si quedan intentos.</li>
                     </ol>
                 </details>
             </section>
+            <p id="intentosVerificacion" class="presencial__intentos" role="status"></p>
         </div>
-
     </div>
 
 </section>
