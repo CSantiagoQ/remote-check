@@ -1,10 +1,10 @@
 # Diseño de Checador remoto
 
-Referencia visual: [Verificación presencial](app/Views/operador/VW_verificacionLocal.php), con estilos en [checador-ui.css](public/css/checador-ui.css).
+Referencia visual: [Verificación presencial](app/Views/operador/VW_verificacionLocal.php), con estilos en [verificacion-presencial.css](public/css/verificacion-presencial.css) y los colores de [checador-ui.css](public/css/checador-ui.css).
 
 ## Tipografía
 
-- **En las fichas de identidad para operadores, el encabezado de sección debe ser visible en escritorio y móvil, y distinguirse del nombre de la persona.** Use un encabezado semántico más pequeño, con peso `600` y `--ui-muted`. Muestre el nombre en un renglón separado, más grande, con peso `700` y `--ui-ink`.
+- **En las fichas de identidad para operadores, el encabezado de sección debe ser visible en escritorio y móvil, y distinguirse del nombre de la persona.** Use un encabezado semántico más pequeño, con peso `600` y `--ui-muted`. Muestre el nombre en un renglón separado, más grande y con `--ui-ink`: con peso `300` cuando se presenta en gran tamaño, como en la verificación presencial de escritorio, y con peso `700` en tamaños compactos.
   Razón: el encabezado identifica la sección; el nombre debe poder reconocerse de un vistazo.
   <!-- 2026-12-04: "It looks pretty much the same as the name of the worker, we need to difference them" -->
 

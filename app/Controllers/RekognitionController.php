@@ -187,7 +187,7 @@ class RekognitionController extends BaseController
         if ($similitud < self::SIMILITUD_MINIMA) {
             $motivoFallo = 'El rostro no coincide con la foto de referencia.';
             $this->registrarIntentoFallido($targetId, $periodoActivo, $motivoFallo, $operarioId);
-            return ['success' => false, 'message' => $motivoFallo];
+            return ['success' => false, 'razon' => 'no_coincide', 'message' => $motivoFallo];
         }
 
         if (RutasArchivos::partesPeriodo($periodoActivo) === null) {
