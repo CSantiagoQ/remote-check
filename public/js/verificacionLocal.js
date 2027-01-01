@@ -112,6 +112,7 @@ async function iniciar() {
     }
 
     iniciando = true;
+    pantalla.toggleAttribute('data-con-captura', false);
     let preparandoCamara = false;
     mostrarEstado('consultando', 'Consultando', 'disponibilidad', 'Preparando la verificación facial.');
 
@@ -225,6 +226,7 @@ async function mostrarCaptura(blob) {
     const imagen = await createImageBitmap(blob);
     captura.getContext('2d').drawImage(imagen, 0, 0, captura.width, captura.height);
     imagen.close();
+    pantalla.toggleAttribute('data-con-captura', true);
 }
 
 async function verificarIdentidad() {

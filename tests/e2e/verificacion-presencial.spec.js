@@ -32,6 +32,8 @@ test('la pantalla guía la captura y muestra el resultado sin diálogos', async 
   const condiciones = page.getByRole('list', { name: 'Condiciones de la captura' });
   const volver = page.getByRole('link', { name: 'Volver al listado', exact: true });
   const reintentar = page.getByRole('button', { name: 'Reintentar', exact: true });
+  const captura = page.locator('#captura');
+  const camaraApagada = page.getByText('Cámara apagada', { exact: true });
   const camaraActiva = () => page.locator('#video').evaluate((video) => video.srcObject !== null);
   const rostro = (datos) => page.evaluate((valores) => window.mostrarRostro(valores), datos);
 
@@ -83,7 +85,7 @@ test('la pantalla guía la captura y muestra el resultado sin diálogos', async 
     expect(await camaraActiva()).toBe(false);
   });
 
-  await test.step('Si no se pueden consultar los intentos, se consultan de nuevo sin enviar otra captura', async () => {
+  await test.step('Si no se pueden consultar los intentos, se consultan de nuevo con la misma captura a la vista', async () => {
     resultado = { success: false, razon: 'aws', message: 'El servicio no está disponible.' };
     await reintentar.click();
     await expect(pantalla).toHaveAttribute('data-fase', 'guiando');
@@ -91,10 +93,20 @@ test('la pantalla guía la captura y muestra el resultado sin diálogos', async 
     await expect(indicacion).toHaveText('Servicio no disponible');
     const consultar = page.getByRole('button', { name: 'Consultar intentos de nuevo', exact: true });
     await expect(consultar).toBeVisible();
+    await expect(captura).toBeVisible();
+    await expect(camaraApagada).toBeHidden();
     estadoDisponible = true;
     estado = permitido(1);
     await consultar.click();
     await expect(page.getByText('Intentos disponibles: 1 de 3', { exact: true })).toBeVisible();
+    await expect(captura).toBeVisible();
+  });
+
+  await test.step('Al reintentar se retira la captura anterior', async () => {
+    await page.evaluate(() => { window.rostroPrueba = null; });
+    await reintentar.click();
+    await expect(pantalla).toHaveAttribute('data-fase', 'guiando');
+    await expect(captura).toBeHidden();
   });
 
   await test.step('Una coincidencia muestra la similitud y el comprobante', async () => {
@@ -102,8 +114,9 @@ test('la pantalla guía la captura y muestra el resultado sin diálogos', async 
       success: true, similitud: '99.24%', pdf_url: new URL('verificacion/comprobante/1', origen).href,
       detalles_rostro: { edad_estimada: '32-40', genero: 'Female', sonrisa: 'No', brillo: 86.1, calidad_imagen: 94.38 },
     };
-    await reintentar.click();
+    await rostro({});
     await expect(indicacion).toHaveText('Identidad confirmada');
+    await expect(captura).toBeVisible();
     await expect(page.getByText('99.24% de similitud', { exact: true })).toBeVisible();
     await expect(page.locator('#datos-captura')).toContainText('Femenino');
     await expect(page.getByRole('link', { name: 'Ver comprobante', exact: true })).toHaveAttribute('href', resultado.pdf_url);

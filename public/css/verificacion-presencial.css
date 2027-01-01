@@ -71,7 +71,7 @@
 .presencial__toma video { transform: scaleX(-1); }
 .presencial__toma :is(video, canvas) { visibility: hidden; }
 .presencial[data-fase="guiando"] .presencial__toma video { visibility: visible; }
-.presencial:is([data-fase="comparando"], [data-fase="exito"], [data-fase="fallo"]) .presencial__toma canvas { visibility: visible; }
+.presencial[data-con-captura] .presencial__toma canvas { visibility: visible; }
 
 .presencial__apagada {
     position: absolute;
@@ -85,7 +85,7 @@
     text-align: center;
 }
 .presencial__apagada i { font-size: 1.6rem; }
-.presencial:is([data-fase="guiando"], [data-fase="comparando"], [data-fase="exito"], [data-fase="fallo"]) .presencial__apagada { display: none; }
+.presencial:is([data-fase="guiando"], [data-con-captura]) .presencial__apagada { display: none; }
 
 .presencial :is(.presencial__guias, .presencial__eje) { --guia: #fff; opacity: 0; pointer-events: none; transition: opacity 160ms ease-out; }
 .presencial:has(.presencial__condiciones li:nth-child(2)[data-estado="cumplida"]) :is(.presencial__guias, .presencial__eje) { --guia: var(--ui-accent); }
@@ -121,7 +121,7 @@
 .presencial__etiqueta--referencia { left: 1.25rem; }
 .presencial__etiqueta--captura { right: 1.25rem; }
 .presencial[data-fase="guiando"] .presencial__etiqueta,
-.presencial:not([data-fase="comparando"], [data-fase="exito"], [data-fase="fallo"]) .presencial__etiqueta--captura { opacity: 0; }
+.presencial:not([data-con-captura]) .presencial__etiqueta--captura { opacity: 0; }
 
 .presencial__sello {
     position: absolute;
